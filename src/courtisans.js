@@ -1,5 +1,5 @@
 /**
- * src/quanc.js
+ * src/courtisans.js
  * 游戏核心逻辑定义（boardgame.io Game 对象）。
  *
  * 规则概要：
@@ -17,7 +17,7 @@
  *   · 领地得分：每张牌按其家族命运计 ±权重（得宠 +w，失宠 -w，中立 0），累加为玩家总分，最高分获胜。
  */
 
-import { createDeck, shuffleDeck, drawFromDeck, FAMILIES } from './quanc-cards.js';
+import { createDeck, shuffleDeck, drawFromDeck, FAMILIES } from './courtisans-cards.js';
 
 // boardgame.io 用于标记非法操作的常量（本地定义，避免服务端额外打包依赖）
 const INVALID_MOVE = 'INVALID_MOVE';
@@ -296,7 +296,7 @@ export function computeTaskResults(G) {
  * 构建全新的大厅初始状态（setup 与「返回房间」共用，保证房间可重复利用）。
  * 牌堆移除推迟到 startGame，按实际参与人数计算。
  */
-function freshQuancG(ctx, random, logLine) {
+function freshCourtisansG(ctx, random, logLine) {
   return {
     deck: buildShuffledDeck(random),
     removedCount: 0,
@@ -323,14 +323,14 @@ function freshQuancG(ctx, random, logLine) {
 /**
  * boardgame.io Game 定义。
  */
-export const QuancGame = {
-  name: 'quanc-card-game',
+export const CourtisansGame = {
+  name: 'courtisans',
   minPlayers: 2,
   maxPlayers: 5,
 
   setup: ({ ctx, random }) => {
     // 房间固定创建 5 个座位，实际人数在房主开局时才确定；
-    return freshQuancG(ctx, random, '房间已创建：最多 5 人，至少 2 人即可开局，等待玩家加入。');
+    return freshCourtisansG(ctx, random, '房间已创建：最多 5 人，至少 2 人即可开局，等待玩家加入。');
   },
 
   /**
@@ -692,7 +692,7 @@ export const QuancGame = {
       if (!G.ended && playerID !== (G.hostID ?? '0')) return INVALID_MOVE;
       const hostID = G.hostID ?? '0';
       const endedByHost = !G.ended;
-      const fresh = freshQuancG(ctx, random, endedByHost
+      const fresh = freshCourtisansG(ctx, random, endedByHost
         ? '房主已结束本局，房间已重置，可开始新一局。'
         : '本局已结束，房间已重置，可开始新一局。');
       for (const k of Object.keys(G)) delete G[k];
@@ -735,4 +735,4 @@ export const QuancGame = {
   },
 };
 
-export default QuancGame;
+export default CourtisansGame;

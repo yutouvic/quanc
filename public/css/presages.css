@@ -13,10 +13,10 @@
 .ps-round-sub { font-size: 12px; opacity: 0.65; }
 .ps-status {
   align-self: center;
-  padding: 4px 12px; border-radius: 999px;
-  background: rgba(255,217,102,0.12);
-  border: 1px solid rgba(255,217,102,0.4);
-  color: #ffd966; font-size: 12px; font-weight: 600;
+  padding: 6px 16px; border-radius: 999px;
+  background: rgba(255,217,102,0.18);
+  border: 1px solid rgba(255,217,102,0.6);
+  color: #ffd966; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;
 }
 
 /* ---------- 律法提示 ---------- */
@@ -264,7 +264,13 @@
 /* ---------- 玩家区域（复用 base.css 的 .territory / .active / data-turn-text） ---------- */
 .ps-player { display: flex; flex-direction: column; gap: 7px; }
 .ps-player .territory-head { margin-bottom: 0; }
-.ps-player-team { font-size: 11px; color: var(--tc); font-weight: 700; flex: 0 0 auto; }
+.ps-player-team {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--tc); font-weight: 700; flex: 0 0 auto;
+}
+.ps-team-trophies { display: inline-flex; align-items: center; gap: 2px; }
+.ps-team-trophy { filter: grayscale(1); opacity: 0.4; line-height: 1; }
+.ps-team-trophy.is-won { filter: none; opacity: 1; }
 .ps-player-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; opacity: 0.82; }
 .ps-stat-done { color: #9ad6a8; opacity: 1; }
 /* 玩家框内已打出的牌：统一使用 mini 小卡样式 */
@@ -299,6 +305,10 @@
 .ps-played-detail-title { font-size: 11px; font-weight: 700; color: var(--c); filter: brightness(1.3); }
 .ps-played-detail-text { font-size: 10.5px; line-height: 1.5; opacity: 0.85; }
 .ps-played-detail-note { font-size: 10px; line-height: 1.5; opacity: 0.6; }
+
+/* ---------- 手牌区：单行展示，超出后横向滚动 ---------- */
+#hand.ps-hand { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+#hand.ps-hand > .ps-card { flex: 0 0 auto; }
 
 /* ---------- 底部操作面板 ---------- */
 .ps-panel-title {

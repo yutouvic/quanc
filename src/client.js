@@ -6,7 +6,7 @@
 import { Client } from 'boardgame.io/client';
 import { isValidPlayerName, randomPlayerName, PLAYER_NAME_ERROR } from './player-name.js';
 import { SocketIO } from 'boardgame.io/multiplayer';
-import { QuancGame, computeFamilyFates, pLabel, getTask } from './quanc.js';
+import { CourtisansGame, computeFamilyFates, pLabel, getTask } from './courtisans.js';
 import { Red7Game, RED7_COLORS, computeWinningIds, ruleKeyCards, effectiveRuleIndex } from './red7.js';
 import { RegicideGame, RG_SUITS, rgDiscardValue } from './regicide.js';
 import {
@@ -17,13 +17,13 @@ import {
   presagesResolutionPreview,
 } from './presages.js';
 import { GAMES, getGame } from './games.js';
-import { FAMILIES, getFamily } from './quanc-cards.js';
-import { FAMILY_ICONS, TYPE_ICONS, BACK_EMBLEM, PRESAGES_TIMING_ICONS } from './quanc-icons.js';
+import { FAMILIES, getFamily } from './courtisans-cards.js';
+import { FAMILY_ICONS, TYPE_ICONS, BACK_EMBLEM, PRESAGES_TIMING_ICONS } from './courtisans-icons.js';
 
 const API_BASE = `${window.location.protocol}//${window.location.host}`;
 /** 会话存储键：保存当前房间与座位凭证，用于刷新后自动恢复。 */
-const SESSION_KEY = 'quanc_session';
-const PLAYER_NAME_KEY = 'quanc_player_name';
+const SESSION_KEY = 'courtisans_session';
+const PLAYER_NAME_KEY = 'courtisans_player_name';
 
 let client = null;
 let currentState = null;     // 最近一次渲染所用的状态
@@ -40,7 +40,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '63';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '66';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -127,6 +127,7 @@ async function readErrorMessage(res, fallback) {
     return serverMsg || '房间当前无法加入';
   }
   if (res.status === 403) {
+    if (/踢出|房主身份/.test(serverMsg)) return serverMsg;
     if (/游戏已开始/.test(serverMsg)) return '游戏已开始，无法加入';
     if (/昵称已被/.test(serverMsg)) return serverMsg;
     return '请先填写昵称';
@@ -142,7 +143,7 @@ function playerRange() {
 }
 
 async function createMatch() {
-  // 房间座位数随游戏的 maxPlayers 自适应（Quanc=5、Red7=4）
+  // 房间座位数随游戏的 maxPlayers 自适应（Courtisans=5、Red7=4）
   const numPlayers = currentGame.game.maxPlayers;
   const res = await fetch(`${API_BASE}/games/${gameName()}/create`, {
     method: 'POST',
@@ -182,6 +183,16 @@ async function leaveMatch(matchID, playerID, credentials) {
     body: JSON.stringify({ playerID: Number(playerID), credentials }),
   });
   return res.ok;
+}
+
+/** 房主将另一名玩家踢出等待大厅。 */
+async function kickMatch(matchID, playerID, credentials, targetPlayerID) {
+  const res = await fetch(`${API_BASE}/games/${gameName()}/${matchID}/kick`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ playerID: Number(playerID), credentials, targetPlayerID: Number(targetPlayerID) }),
+  });
+  if (!res.ok) throw new Error(await readErrorMessage(res, '踢出房间失败'));
 }
 
 // ---------- 家族 / 卡牌渲染 ----------
@@ -860,7 +871,7 @@ function renderGameover(G) {
   scrollToGameover(box);
 }
 
-function renderQuanc(state) {
+function renderCourtisans(state) {
   if (!state) return;
   currentState = state;
   const { G, ctx, playerID } = state;
@@ -2033,17 +2044,18 @@ function renderPresagesTable(state) {
   // 轮次与状态
   const status = G.ended
     ? '本局已结束'
-    : G.pending
-      ? `等待 ${nicknames.get(String(G.pending.playerID)) || `玩家 ${G.pending.playerID}`} 作出选择`
-      : G.turnConfirm
-        ? '全员已出牌，等待确认结束回合'
-        : `轮到 ${nicknames.get(String(G.playStage)) || `玩家 ${G.playStage}`} 出牌`;
+    : G.finalCompare
+      ? '最终比牌，等待全员确认'
+      : G.pending
+        ? `等待 ${nicknames.get(String(G.pending.playerID)) || `玩家 ${G.pending.playerID}`} 作出选择`
+        : G.turnConfirm
+          ? '全员已出牌，等待确认结束回合'
+          : `轮到 ${nicknames.get(String(G.playStage)) || `玩家 ${G.playStage}`} 出牌`;
   container.appendChild(el('div', { class: 'ps-round-head' }, [
     el('div', { class: 'ps-round-main' }, [
       el('div', { class: 'ps-round-title', text: `第 ${G.round} 轮 · 第 ${G.turnNo} 回合` }),
       el('div', { class: 'ps-round-sub', text: '先赢得 2 轮的小队获胜 · 禁止任何形式的沟通' }),
     ]),
-    el('div', { class: 'ps-status', text: status }),
   ]));
 
   if (G.law) {
@@ -2090,6 +2102,9 @@ function renderPresagesTable(state) {
     ]));
   }
 
+  // 当前阶段状态放在上一回合摘要下方，便于集中查看结算与后续流程
+  container.appendChild(el('div', { class: 'ps-status', text: status }));
+
   if (G.reserve != null) {
     container.appendChild(el('div', {
       class: 'ps-reserve',
@@ -2098,7 +2113,7 @@ function renderPresagesTable(state) {
   }
 }
 
-/** Presages 玩家区域：与 Quanc/Red7 一致使用 .territory 样式，打出的牌显示在各自框内。 */
+/** Presages 玩家区域：与 Courtisans/Red7 一致使用 .territory 样式，打出的牌显示在各自框内。 */
 function renderPresagesPlayers(state) {
   const G = state.G;
   const playerID = state.playerID;
@@ -2110,7 +2125,8 @@ function renderPresagesPlayers(state) {
     const isMe = id === playerID;
     const team = G.teamOf[id];
     const color = PRESAGES_TEAM_COLORS[team] || '#8b8b8b';
-    // 与 Quanc/Red7 一致：当前应行动（出牌或待选择）的玩家金色高亮 + 角标
+    const teamWinCount = Math.min(2, G.teamWins[team] || 0);
+    // 与 Courtisans/Red7 一致：当前应行动（出牌或待选择）的玩家金色高亮 + 角标
     const isCurrent = !G.ended && (G.playStage === id || (G.pending && G.pending.playerID === id));
     const turnText = isCurrent ? (isMe ? '轮到你了' : '该玩家行动中') : '';
     const cls = ['territory', 'ps-player'];
@@ -2120,19 +2136,54 @@ function renderPresagesPlayers(state) {
       .map((entry, index) => ({ entry, index }))
       .filter((item) => item.entry.owner === id)
       .sort((a, b) => b.entry.card.number - a.entry.card.number);
+    const finalCompare = G.finalCompare;
+    const isFinalCandidate = !!finalCompare && finalCompare.candidateIds.includes(id);
+    const finalHand = isFinalCandidate && Array.isArray(G.players[id].hand) ? G.players[id].hand : [];
+    let playedContent;
+    if (finalCompare) {
+      if (!isFinalCandidate) {
+        playedContent = [el('span', { class: 'empty-hint', text: '不参与最终比牌' })];
+      } else if (finalHand.length === 0) {
+        playedContent = [el('span', {
+          class: 'empty-hint',
+          text: `空手牌 · 0 点${finalCompare.winnerId === id ? ' · 比牌获胜' : ''}`,
+        })];
+      } else {
+        playedContent = finalHand.map((card) => {
+          const isWinner = finalCompare.winnerId === id;
+          const cardNode = presagesCardNode(card, { mini: true, winning: isWinner });
+          if (!isWinner) return cardNode;
+          return el('div', { class: 'ps-played-item' }, [
+            cardNode,
+            el('div', { class: 'ps-preview' }, [
+              el('span', { class: 'ps-preview-chip ps-preview-win', text: '比牌获胜' }),
+            ]),
+          ]);
+        });
+      }
+    } else {
+      playedContent = playedEntries.length === 0
+        ? [el('span', { class: 'empty-hint', text: '尚未出牌' })]
+        : playedEntries.map((item) => presagesFieldNode(item.entry, item.index, playerID, G.pending, preview));
+    }
+    const stats = [el('span', { class: 'ps-stat', text: `手牌剩余 ${psHandCount(G, id)}` })];
+    if (isFinalCandidate) stats.push(el('span', { class: 'ps-stat ps-stat-done', text: '最终比牌' }));
     const boxChildren = [
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
-        el('span', { class: 'ps-player-team', style: `--tc:${color}`, text: `小队${PRESAGES_TEAM_SYMBOLS[team] || ''}${' 🏆'.repeat(G.teamWins[team] || 0)}` }),
+        el('span', { class: 'ps-player-team', style: `--tc:${color}` }, [
+          el('span', { text: `小队${PRESAGES_TEAM_SYMBOLS[team] || ''}` }),
+          el('span', {
+            class: 'ps-team-trophies', role: 'img', 'aria-label': `小队已赢得 ${teamWinCount} 轮`,
+          }, Array.from({ length: 2 }, (_, index) => el('span', {
+            class: `ps-team-trophy${index < teamWinCount ? ' is-won' : ''}`,
+            text: '🏆',
+            'aria-hidden': 'true',
+          }))),
+        ]),
       ]),
-      el('div', { class: 'ps-player-stats' }, [
-        el('span', { class: 'ps-stat', text: `手牌 ${psHandCount(G, id)}` }),
-      ]),
-      el('div', { class: 'ps-played' },
-        playedEntries.length === 0
-          ? [el('span', { class: 'empty-hint', text: '尚未出牌' })]
-          : playedEntries.map((item) => presagesFieldNode(item.entry, item.index, playerID, G.pending, preview)),
-      ),
+      el('div', { class: 'ps-player-stats' }, stats),
+      el('div', { class: 'ps-played' }, playedContent),
     ];
     // 区域内有已打出的牌时，在底部显示每张牌的效果描述与细则（样式同 ps-detail）
     if (playedEntries.length > 0) {
@@ -2140,7 +2191,7 @@ function renderPresagesPlayers(state) {
         playedEntries.map(({ entry }) => {
           const meta = PRESAGES_COLOR_META[entry.card.color] || PRESAGES_COLOR_META.green;
           const rows = [
-            el('div', { class: 'ps-played-detail-title', text: `${entry.card.number}《${entry.card.name}》` }),
+            el('div', { class: 'ps-played-detail-title', text: `${entry.card.number}《${entry.card.name}》 · ${meta.name}` }),
             el('div', { class: 'ps-played-detail-text', text: entry.card.effect }),
           ];
           if (entry.card.note) {
@@ -2279,12 +2330,16 @@ function renderPresagesPanel(state) {
   const nicknames = nicknameMap();
   const nameOf = (id) => nicknames.get(String(id)) || `玩家 ${id}`;
 
-  // 全员出牌后的结算确认阶段：闲置 5 秒提醒点击「结束回合」（浮层样式同 Red7）
+  // 回合结算与最终比牌确认阶段：闲置 5 秒提醒确认（浮层样式同 Red7）
   const awaitingConfirm = !!G.turnConfirm && G.playOrder.includes(playerID) && !G.turnConfirm[playerID];
-  if (awaitingConfirm) {
+  const awaitingFinalConfirm = !!G.finalCompare && G.playOrder.includes(playerID) && !G.finalCompare.confirmed[playerID];
+  if (awaitingConfirm || awaitingFinalConfirm) {
     if (!endTurnHintTimer) {
       endTurnHintTimer = setTimeout(
-        () => showEndTurnHint('全员已出牌，是否结束本回合？', () => client.moves.confirmTurnEnd()),
+        () => showEndTurnHint(
+          awaitingFinalConfirm ? '最终比牌已完成，是否确认结束本轮？' : '全员已出牌，是否结束本回合？',
+          () => (awaitingFinalConfirm ? client.moves.confirmFinalCompare() : client.moves.confirmTurnEnd()),
+        ),
         5000,
       );
     }
@@ -2394,6 +2449,31 @@ function renderPresagesPanel(state) {
         luck: '《运气》触发：请选择一张手牌弃掉（不能弃《恐惧》）。',
       };
       container.appendChild(el('div', { class: 'ps-panel-hint', text: hints[pending.type] || '请完成选择。' }));
+    }
+    return;
+  }
+
+  // 多人最终比牌：候选手牌已公开，全体玩家确认后才结算本轮
+  if (G.finalCompare) {
+    const confirmed = G.playOrder.filter((id) => G.finalCompare.confirmed[id]).length;
+    const total = G.playOrder.length;
+    const isPlayer = G.playOrder.includes(playerID);
+    const iConfirmed = isPlayer && !!G.finalCompare.confirmed[playerID];
+    container.appendChild(el('div', {
+      class: 'ps-panel-hint',
+      text: `最终比牌：${nameOf(G.finalCompare.winnerId)} 获胜。全体确认后完成本轮结算。`,
+    }));
+    if (isPlayer) {
+      container.appendChild(el('div', { class: 'ps-panel-row' }, [
+        el('button', {
+          class: `btn ${iConfirmed ? 'btn-ghost' : 'btn-primary'}`,
+          text: iConfirmed ? `已确认，等待其他玩家（${confirmed}/${total}）` : `确认结束（${confirmed}/${total}）`,
+          disabled: iConfirmed ? 'disabled' : false,
+          onClick: () => client.moves.confirmFinalCompare(),
+        }),
+      ]));
+    } else {
+      container.appendChild(el('div', { class: 'ps-panel-hint', text: `等待玩家确认最终比牌（${confirmed}/${total}）。` }));
     }
     return;
   }
@@ -2543,7 +2623,7 @@ function renderPresages(state) {
 }
 
 const GAME_RENDERERS = {
-  [QuancGame.name]: renderQuanc,
+  [CourtisansGame.name]: renderCourtisans,
   [Red7Game.name]: renderRed7,
   [RegicideGame.name]: renderRegicide,
   [PresagesGame.name]: renderPresages,
@@ -2563,8 +2643,8 @@ function red7CardLocations(G) {
   return map;
 }
 
-/** Quanc：提取每张牌当前的逻辑位置。 */
-function quancCardLocations(G) {
+/** Courtisans：提取每张牌当前的逻辑位置。 */
+function courtisansCardLocations(G) {
   const map = new Map();
   for (const id of Object.keys(G.players || {})) {
     const p = G.players[id];
@@ -2627,7 +2707,7 @@ function renderGame(state) {
     [RegicideGame.name]: regicideCardLocations,
     [PresagesGame.name]: presagesCardLocations,
   };
-  const locFn = (currentGame && locFns[currentGame.game.name]) || quancCardLocations;
+  const locFn = (currentGame && locFns[currentGame.game.name]) || courtisansCardLocations;
   const currLocs = locFn(G);
   const firstRender = prevCardLocations.size === 0;
 
@@ -2765,7 +2845,7 @@ function renderLobby(state) {
   const allReady = filledSeats.every(s => readyMap[String(s.id)]);
   const canStart = joined >= minStart && allOnline && allReady;
   const hostID = String(state.G.hostID ?? '0');
-  const isHost = roomInfo && roomInfo.playerID === hostID;
+  const isHost = roomInfo && String(roomInfo.playerID) === hostID;
 
   countEl.textContent = `玩家 ${joined}/${total} · ${canStart ? '全员就位，可以开局' : joined < minStart ? `至少 ${minStart} 人开局` : '等待就位'}`;
 
@@ -2787,7 +2867,7 @@ function renderLobby(state) {
     let stateText = '空位 · 等待加入';
     if (filled) stateText = ready ? (online ? '已就位' : '已准备 · 重连中…') : '准备中…';
 
-    seatsEl.appendChild(el('div', { class: cls.join(' ') }, [
+    const seatChildren = [
       el('div', { class: 'seat-head' }, [
         el('span', { class: 'seat-no player-tag' }, [el('span', { text: '座位' }), playerNoBadge(s.id)]),
         ...badges,
@@ -2797,7 +2877,26 @@ function renderLobby(state) {
         el('span', { class: `dot ${online ? 'dot-on' : filled ? 'dot-off' : 'dot-empty'}` }),
         el('span', { text: stateText }),
       ]),
-    ]));
+    ];
+    if (isHost && filled && !isMe) {
+      seatChildren.push(el('button', {
+        class: 'btn btn-sm btn-leave',
+        text: '踢出房间',
+        onClick: async (event) => {
+          if (!window.confirm(`确定要将「${s.name}」踢出房间吗？`)) return;
+          const button = event.currentTarget;
+          button.disabled = true;
+          statusEl.textContent = '';
+          try {
+            await kickMatch(currentMatchID, roomInfo.playerID, roomInfo.credentials, s.id);
+          } catch (e) {
+            statusEl.textContent = e.message;
+            button.disabled = false;
+          }
+        },
+      }));
+    }
+    seatsEl.appendChild(el('div', { class: cls.join(' ') }, seatChildren));
   });
 
   if (joined < minStart) {
@@ -2927,7 +3026,7 @@ function renderLibrary() {
       libraryCover(g, index),
       el('div', { class: 'game-card-body' }, [
         el('div', { class: 'library-title-row' }, [
-          el('h3', { class: 'game-card-title', text: g.title }),
+          el('h3', { class: 'game-card-title', text: `${g.title} · ${g.chineseTitle}` }),
           el('span', { class: 'library-available', text: '可联机' }),
         ]),
         el('div', { class: 'game-card-tagline', text: g.tagline }),
@@ -2940,7 +3039,7 @@ function renderLibrary() {
 
 function libraryCover(game, index) {
   const key = game.template.replace('template-', '');
-  const artwork = key === 'quanc'
+  const artwork = key === 'courtisans'
     ? ['狮', '鹰', '鹿'].map(name => el('div', { class: 'library-cover-card library-crest' }, [el('img', { src: `assets/${name}.svg`, alt: '' })]))
     : key === 'presages'
       ? [1, 17, 26].map(number => el('img', { class: 'library-cover-card library-omen', src: `assets/presages/${number}.webp`, alt: '' }))
@@ -3013,7 +3112,7 @@ function showGameScreen() {
     $('#lobby').style.display = 'none';
     $('#game').style.display = 'block';
   }
-  $('#game-title').textContent = currentGame ? currentGame.title : '';
+  $('#game-title').textContent = currentGame ? `${currentGame.title} · ${currentGame.chineseTitle}` : '';
   $('#match-id').textContent = currentMatchID;
   // 进行中仅当前房主可结束；本局结束后所有玩家都可返回房间大厅
   const isHost = !!roomInfo && roomInfo.playerID === String(currentState?.G.hostID ?? '0');
@@ -3030,12 +3129,18 @@ function roomTransport(options) {
     transport.socket.on('roomClosed', (matchID, { message }) => {
       if (currentMatchID === matchID) resetToLibrary(message || '房间已关闭。');
     });
+    transport.socket.on('playerKicked', (matchID, { playerID, message }) => {
+      if (currentMatchID !== matchID || !roomInfo || String(roomInfo.playerID) !== String(playerID)) return;
+      resetToLibrary(message || '你已被房主踢出房间。');
+    });
   };
   return transport;
 }
 
 /** 创建 / 加入成功后进入房间：立刻建立游戏连接，在大厅阶段等待房主开始。 */
 function enterRoom(matchID, playerID, credentials, playerName) {
+  // 加入接口与历史会话可能返回不同的座位 ID 类型，统一后再用于房主权限与客户端身份判断
+  playerID = String(playerID);
   ensureGameCSS(currentGame); // 覆盖创建/加入/会话恢复所有路径
   roomInfo = { matchID, playerID, credentials };
   if (playerName) currentPlayerName = playerName;

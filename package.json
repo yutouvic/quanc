@@ -1,5 +1,5 @@
 {
-  "name": "quanc-card-game",
+  "name": "courtisans-card-game",
   "version": "0.1.0",
   "description": "A 2-5 player turn-based card game built with boardgame.io",
   "type": "module",

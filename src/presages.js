@@ -176,6 +176,7 @@ function freshPresagesG(ctx, logLine) {
     field: [],             // [{ card, owner }]
     playedSet: {},         // 本回合已出牌的玩家
     turnConfirm: null,     // 全员出牌后的结算确认：null=未进入；{ playerID: true }=各玩家确认状态
+    finalCompare: null,    // 多人最终比牌：{ candidateIds, winnerId, confirmed }
     playStage: null,       // 当前应出牌的玩家
     actingPlayer: null,    // 本次普通出牌的玩家（用于效果结算后推进顺序）
     leader: null,          // 本回合先手玩家
@@ -637,7 +638,7 @@ function finalizeTurnEnd(G, ctx, random, events) {
     return;
   }
 
-  // 常规轮结束：有人只剩 1 张手牌；多人同时只剩 1 张时比较手牌数值
+  // 常规轮结束：有人只剩 1 张手牌；多人候选时公开比牌，并在全员确认后结算
   const candidates = G.playOrder.filter((id) => G.players[id].hand.length <= 1);
   if (candidates.length > 0) {
     let best = null;
@@ -646,6 +647,13 @@ function finalizeTurnEnd(G, ctx, random, events) {
       const hand = G.players[id].hand;
       const value = hand.length > 0 ? Math.max(...hand.map((c) => c.number)) : 0;
       if (value > bestValue) { bestValue = value; best = id; }
+    }
+    if (candidates.length > 1) {
+      G.finalCompare = { candidateIds: [...candidates], winnerId: best, confirmed: {} };
+      G.playStage = null;
+      G.actingPlayer = null;
+      pushLog(G, `最终比牌结果：${playerName(G, best)} 获胜，等待全员确认结束本轮。`);
+      return;
     }
     awardRound(G, ctx, random, events, best, '手牌仅剩 1 张');
     return;
@@ -719,7 +727,7 @@ export const PresagesGame = {
 
   setup: ({ ctx }) => freshPresagesG(
     ctx,
-    '房间已创建：Presages 支持 4-6 人，需 4 人以上就位后由房主开局。',
+    '房间已创建：Presages（奥秘小队）支持 4-6 人，需 4 人以上就位后由房主开局。',
   ),
 
   phases: {
@@ -732,7 +740,7 @@ export const PresagesGame = {
       moves: {
         /**
          * 玩家进入房间后自动标记已准备。
-         * 与 Quanc 一致：幂等 + ignoreStaleStateID（多人同时进入时各自的 lobbyReady
+         * 与 Courtisans 一致：幂等 + ignoreStaleStateID（多人同时进入时各自的 lobbyReady
          * 可能携带同一个旧 stateID，后到者会被以「invalid stateID」拒绝；
          * 该 move 只写自己的 ready 标记，可安全忽略陈旧 stateID）。
          */
@@ -1196,6 +1204,23 @@ export const PresagesGame = {
           },
         },
 
+        /** 多人最终比牌：公开展示候选手牌，全体玩家确认后才结算本轮。 */
+        confirmFinalCompare: {
+          client: false,
+          move: ({ G, ctx, playerID, random, events }) => {
+            const finalCompare = G.finalCompare;
+            if (ctx.phase !== 'play' || G.ended || G.pending || !finalCompare) return INVALID;
+            if (!G.playOrder.includes(playerID) || finalCompare.confirmed[playerID]) return INVALID;
+            finalCompare.confirmed[playerID] = true;
+            if (G.playOrder.every((id) => finalCompare.confirmed[id])) {
+              const winnerId = finalCompare.winnerId;
+              G.finalCompare = null;
+              awardRound(G, ctx, random, events, winnerId, '手牌仅剩 1 张');
+            }
+            return undefined;
+          },
+        },
+
         /** 结束本局并返回大厅（游戏结束后任意玩家、进行中仅房主）。 */
         backToLobby: backToLobbyMove,
       },
@@ -1207,8 +1232,9 @@ export const PresagesGame = {
     const players = {};
     for (const id of Object.keys(G.players)) {
       const p = G.players[id];
+      const isFinalCandidate = !!G.finalCompare && G.finalCompare.candidateIds.includes(id);
       players[id] = {
-        hand: id === playerID ? p.hand : p.hand.length,
+        hand: id === playerID || isFinalCandidate ? p.hand : p.hand.length,
       };
     }
 

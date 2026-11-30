@@ -253,7 +253,7 @@
 .board-col, .territory-cards { perspective: 600px; }
 .card.card-flip { animation: card-flip 0.6s ease; }
 
-/* ========== 结束结算（Quanc） ========== */
+/* ========== 结束结算（Courtisans） ========== */
 .go-scores { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
 .go-row {
   display: flex; flex-direction: column; gap: 2px;
@@ -311,7 +311,7 @@
 .fate-disfavored .fate-badge { color: #f08f8f; }
 .fate-neutral .fate-badge { color: #cfcfcf; }
 
-/* ========== Quanc 响应式 ========== */
+/* ========== Courtisans 响应式 ========== */
 @media (max-width: 768px) {
   /* 卡牌与小牌内容同步缩小 */
   .card-emblem { width: 46px; height: 46px; font-size: 31px; }

@@ -11,24 +11,26 @@
  * 因此这里统一以 game.name 作为游戏库的查找键，避免重复维护一套 id。
  */
 
-import { QuancGame } from './quanc.js';
+import { CourtisansGame } from './courtisans.js';
 import { Red7Game } from './red7.js';
 import { RegicideGame } from './regicide.js';
 import { PresagesGame } from './presages.js';
 
 export const GAMES = [
   {
-    title: 'Quanc',
+    title: 'Courtisans',
+    chineseTitle: '宫廷权谋',
     tagline: '2-5 人 · 拔河机制',
     description: '六大家族争名逐利，是扶持，是制衡，还是打压？间谍潜伏、刺客暗算、贵族权重，阴谋一触即发。',
     icon: '🦁',
     color: '#d6c01bff',
-    game: QuancGame,
-    css: 'css/quanc.css',
-    template: 'template-quanc',
+    game: CourtisansGame,
+    css: 'css/courtisans.css',
+    template: 'template-courtisans',
   },
   {
     title: 'Red7',
+    chineseTitle: '红7',
     tagline: '2-4 人 · 可变规则 · 中途淘汰',
     description: '计划不如变化快。7个点数、7种颜色，规则组合千变万化。淘汰你的对手，坚持活到最后。',
     icon: '🌈',
@@ -39,6 +41,7 @@ export const GAMES = [
   },
   {
     title: 'Regicide',
+    chineseTitle: '弑君者',
     tagline: '2-4 人 · 合作游戏 · 全体生存',
     description: '全体玩家合力齐心击败 12 位敌人，巧妙运用花色和组合，抵御魔王的进攻，不能丢下任何一个队友，否则你们就会落败。',
     icon: '⚔️',
@@ -49,6 +52,7 @@ export const GAMES = [
   },
   {
     title: 'Presages',
+    chineseTitle: '奥秘小队',
     tagline: '4-6 人 · 团队对抗 · 奥秘对决',
     description: '玩家结成小队，在禁止沟通的默契中出牌、结算奥秘效果，率先赢得两轮的小队获胜。',
     icon: '🔮',

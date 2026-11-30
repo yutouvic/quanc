@@ -2,7 +2,7 @@
  * src/server.js
  * boardgame.io 游戏服务器。
  *
- * - 注册 QuancGame 游戏
+ * - 注册 GAMES 中的游戏
  * - 提供大厅 API（创建/加入对局等）
  * - 通过 WebSocket 与客户端实时同步
  * - 同时托管 public/ 目录下的前端静态资源
@@ -164,12 +164,84 @@ server.app.middleware.unshift(async (ctx, next) => {
   await next();
 });
 
-// Serialize membership changes with moves, then update host, readiness and timers.
+/** 房主将另一名玩家移出等待大厅；调用方已在对应房间队列内串行执行。 */
+async function handleKick(ctx, gameName, matchID, metadata) {
+  if (!metadata || metadata.gameName !== gameName) {
+    ctx.status = 404;
+    ctx.body = '房间不存在';
+    return;
+  }
+  const { state } = await server.db.fetch(matchID, { state: true });
+  if (!state) {
+    ctx.status = 404;
+    ctx.body = '房间不存在';
+    return;
+  }
+
+  let body;
+  try {
+    const raw = await readRawBody(ctx.req);
+    body = JSON.parse(raw.toString('utf8') || '{}');
+  } catch {
+    body = null;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    ctx.status = 400;
+    ctx.body = '请求格式错误';
+    return;
+  }
+
+  const lobby = state.G && state.G.lobby;
+  if (!state.ctx || state.ctx.phase !== 'lobby' || !lobby || lobby.started) {
+    ctx.status = 403;
+    ctx.body = '游戏已开始，无法踢出玩家';
+    return;
+  }
+  const requesterID = String(body.playerID ?? '');
+  const hostID = String(state.G.hostID ?? '0');
+  if (requesterID !== hostID) {
+    ctx.status = 403;
+    ctx.body = '仅房主可以踢出玩家';
+    return;
+  }
+  const host = metadata.players && metadata.players[requesterID];
+  if (!host || !host.name || host.credentials !== body.credentials) {
+    ctx.status = 403;
+    ctx.body = '房主身份验证失败';
+    return;
+  }
+
+  const targetID = String(body.targetPlayerID ?? '');
+  if (targetID === hostID) {
+    ctx.status = 400;
+    ctx.body = '房主不能踢出自己';
+    return;
+  }
+  const target = metadata.players && metadata.players[targetID];
+  if (!target || !target.name) {
+    ctx.status = 400;
+    ctx.body = '目标玩家不在房间中';
+    return;
+  }
+
+  delete target.name;
+  delete target.credentials;
+  await server.db.setMetadata(matchID, metadata);
+  server.app._io.of(gameName).to(matchID).emit('playerKicked', matchID, {
+    playerID: targetID,
+    message: '你已被房主踢出房间。',
+  });
+  ctx.status = 200;
+  ctx.body = {};
+}
+
+// 成员变更与游戏 move 共用房间队列，成功后统一更新房主、准备状态和连接。
 server.app.middleware.unshift(async (ctx, next) => {
-  const match = /^\/games\/([^/]+)\/([^/]+)\/(join|leave)$/.exec(ctx.path);
+  const match = /^\/games\/([^/]+)\/([^/]+)\/(join|leave|kick)$/.exec(ctx.path);
   if (ctx.method !== 'POST' || !match) return next();
   const gameName = decodeURIComponent(match[1]);
   const matchID = decodeURIComponent(match[2]);
+  const action = match[3];
   await rooms.enqueue(matchID, async () => {
     const { metadata } = await server.db.fetch(matchID, { metadata: true });
     if (metadata && metadata.gameName !== gameName) {
@@ -177,7 +249,8 @@ server.app.middleware.unshift(async (ctx, next) => {
       ctx.body = '房间不存在';
       return;
     }
-    await next();
+    if (action === 'kick') await handleKick(ctx, gameName, matchID, metadata);
+    else await next();
     if (ctx.status === 200) await rooms.refresh(matchID, gameName);
   });
 });

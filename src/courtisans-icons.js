@@ -1,5 +1,5 @@
 /**
- * src/quanc-icons.js
+ * src/courtisans-icons.js
  * 统一的纹章 SVG 图标：家族徽章为 assets 描摹的填充剪影，卡牌类型图标为 stroke 线稿，
  * 均通过 currentColor 上色。
  *

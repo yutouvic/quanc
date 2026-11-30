@@ -1,6 +1,6 @@
 /**
  * src/regicide.js
- * Regicide（弑君）合作游戏核心逻辑（boardgame.io Game 对象）。
+ * Regicide（弑君者）合作游戏核心逻辑（boardgame.io Game 对象）。
  *
  * 规则概要（2-4 人合作，共抗 12 个敌人：4 J → 4 Q → 4 K）：
  * - 54 张牌：4 花色（红桃/方块/梅花/黑桃）×（A, 2-10, J, Q, K）+ 2 张小丑。

@@ -99,9 +99,13 @@ body { background: var(--ui-paper); color: var(--ui-ink); }
 #game .fate-neutral .fate-badge { background: transparent; color: var(--ui-ink); border: none; box-shadow: none; }
 #game .fate-favored .fate-badge { background: transparent; color: #2e7d32; border: none; box-shadow: none; }
 #game .fate-disfavored .fate-badge { background: transparent; color: #b83f35; border: none; box-shadow: none; }
-#game :is(.task-item.task-done, .go-task.go-task-done) { background: #e7efdb; border-color: #b5c99e; }
-#game :is(.task-status, .go-task:not(.go-task-done) .go-task-status) { color: var(--ui-muted); }
-#game :is(.task-done .task-status, .go-task-done .go-task-status) { color: #426b35; }
+#game .task-item:not(.task-done) { background: #efefeb; border-color: #c8cdc4; }
+#game .task-item.task-done { background: #d8e9c8; border-color: #7fa663; }
+#game .go-task.go-task-done { background: #e7efdb; border-color: #b5c99e; }
+#game .go-task:not(.go-task-done) .go-task-status { color: var(--ui-muted); }
+#game .task-item:not(.task-done) .task-status { color: #7b8378; }
+#game .task-done .task-status { color: #2f6b25; }
+#game .go-task-done .go-task-status { color: #426b35; }
 #game .gameover-box { background: #f3ecd6; border-color: #cbbb87; border-radius: 8px; }
 #game :is(.gameover-box h2, .go-score, .go-detail, .go-fam-head .go-fam-total) { color: #735b28; }
 #game :is(.go-row, .go-task, .go-fam-table) { background: #faf9ee; border-color: #dce1d1; }
