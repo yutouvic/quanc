@@ -188,6 +188,36 @@
     </footer>
   </template>
 
-  <script src="client.js?v=111"></script>
+  <!-- Magical Athlete 游戏界面模板 -->
+  <template id="template-magical-athlete">
+    <div class="ma-layout">
+      <div id="ma-status" class="ma-status"></div>
+      <div id="ma-race-stage" class="ma-race-stage" role="status" aria-atomic="true" hidden>
+        <span class="ma-race-stage-label">阶段</span>
+        <strong id="ma-race-stage-value" class="ma-race-stage-value"></strong>
+      </div>
+      <div id="ma-dice-result" class="ma-dice-result" role="status" hidden></div>
+      <main id="ma-track" class="ma-track"></main>
+      <aside id="ma-panel" class="ma-panel"></aside>
+      <div id="ma-players" class="ma-players"></div>
+      <div id="ma-pool" class="ma-pool"></div>
+      <details class="ma-log-section" open>
+        <summary>战报</summary>
+        <div id="ma-log" class="ma-log"></div>
+      </details>
+      <dialog id="ma-skill-dialog" class="ma-skill-dialog" aria-labelledby="ma-skill-title">
+        <header class="ma-skill-header">
+          <div>
+            <h2 id="ma-skill-title"></h2>
+            <p id="ma-skill-owner"></p>
+          </div>
+          <button id="ma-skill-close" class="btn" type="button" aria-label="关闭角色技能">关闭</button>
+        </header>
+        <div id="ma-skill-content"></div>
+      </dialog>
+    </div>
+  </template>
+
+  <script src="client.js?v=133"></script>
 </body>
 </html>

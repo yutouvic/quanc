@@ -15,6 +15,7 @@ import { CourtisansGame } from './courtisans.js';
 import { Red7Game } from './red7.js';
 import { RegicideGame } from './regicide.js';
 import { PresagesGame } from './presages.js';
+import { MagicalAthleteGame } from './magical-athlete.js';
 
 export const GAMES = [
   {
@@ -60,6 +61,17 @@ export const GAMES = [
     game: PresagesGame,
     css: 'css/presages.css',
     template: 'template-presages',
+  },
+  {
+    title: 'Magical Athlete',
+    chineseTitle: '胡闹运动会',
+    tagline: '2-6 人 · 骰子竞速 · 能力大乱斗',
+    description: '一代 36 名选手各有技能。蛇形选秀组队，在温和赛道和狂野赛道交替跑完四场比赛，累计最高分获胜。',
+    icon: '🏃',
+    color: '#ff8f3f',
+    game: MagicalAthleteGame,
+    css: 'css/magical-athlete.css',
+    template: 'template-magical-athlete',
   },
 ];
 
