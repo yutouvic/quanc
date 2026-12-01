@@ -368,22 +368,80 @@
 }
 
 
+.ma-panel-post {
+  gap: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  border-color: #dec58f;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #38260f;
+  box-shadow: 0 8px 28px #38260f12;
+}
+
+.ma-post-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 0 20px;
+  border-bottom: 1px solid #e9dabc;
+}
+
+.ma-post-trophy {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff0bb, #f3d48a);
+  font-size: 38px;
+}
+
+.ma-post-eyebrow {
+  color: #886329;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+
 .ma-post-title {
-  font-size: 16px;
-  font-weight: 700;
+  margin: 6px 0;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ma-post-subtitle {
+  margin: 0;
+  color: #79664b;
+  font-size: 13px;
+}
+
+.ma-post-standings {
+  display: grid;
+  gap: 8px;
 }
 
 .ma-rank-line {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  padding: 12px 14px;
+  border: 1px solid #e9dfcc;
+  border-left: 4px solid var(--c);
+  border-radius: 10px;
+  background: #fffefb;
+}
+
+.ma-rank-winner {
+  background: #fff0c7;
+  border-color: #dec58f;
+  border-left-color: var(--c);
 }
 
 .ma-rank-me {
-  outline: 1px solid rgba(255, 255, 255, 0.35);
+  outline: 2px solid #a37b37;
+  outline-offset: 2px;
 }
 
 .ma-rank-no {
@@ -394,11 +452,19 @@
 
 .ma-rank-name {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ma-rank-score {
-  font-weight: 600;
+  flex: none;
+  font-weight: 700;
+  font-size: 18px;
 }
+
+.ma-post-section-title { margin: 8px 0 0; font-size: 15px; }
+
+.ma-post-actions { display: flex; justify-content: flex-end; padding-top: 4px; }
 
 /* ---------- 玩家面板 ---------- */
 
@@ -671,8 +737,45 @@
 
 .ma-medals {
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
   font-size: 13px;
+}
+
+.ma-medal-card {
+  padding: 14px;
+  border: 1px solid #e9dfcc;
+  border-radius: 12px;
+  background: #fffefb;
+}
+
+.ma-medal-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: #79664b;
+  font-size: 12px;
+}
+
+.ma-medal-result {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  padding: 8px 0;
+}
+
+.ma-medal-result + .ma-medal-result { border-top: 1px solid #f0e8d9; }
+.ma-medal-label { grid-row: span 2; color: #886329; }
+.ma-medal-racer, .ma-medal-owner { overflow-wrap: anywhere; }
+.ma-medal-owner { color: #79664b; font-size: 12px; }
+
+@media (max-width: 420px) {
+  .ma-post-hero { gap: 12px; }
+  .ma-post-trophy { width: 52px; height: 52px; font-size: 28px; border-radius: 16px; }
+  .ma-post-actions .btn { width: 100%; }
 }
 
 

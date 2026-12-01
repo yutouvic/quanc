@@ -923,6 +923,7 @@ function resetPresagesSelection() {
 function resetGameUIState() {
   maAnimationEpoch++;
   maPreviousLogs = null;
+  maLatestState = null;
   document.querySelectorAll('.ma-animation').forEach(node => node.remove());
   maLineupIndex = null;
   maLineup = [];
@@ -2925,6 +2926,7 @@ let maLineup = [];
 function renderMaPanel(G, ctx, playerID) {
   const panel = $('#ma-panel');
   const phase = ctx.phase;
+  panel.classList.toggle('ma-panel-post', phase === 'post');
   const race = G.race;
   const button = (text, onClick, disabled = false) => el('button', {
     type: 'button', class: 'btn btn-primary', text, onClick, disabled,
@@ -2979,20 +2981,47 @@ function renderMaPanel(G, ctx, playerID) {
 
   if (phase === 'post') {
     const entries = Object.entries(G.totalScores || {}).sort((a, b) => b[1] - a[1]);
-    panel.appendChild(el('div', { class: 'ma-post-title', text: `获胜：${G.results.winnerIds.map(maPlayerName).join('、')}` }));
+    const winners = G.results.winnerIds;
+    panel.appendChild(el('header', { class: 'ma-post-hero' }, [
+      el('span', { class: 'ma-post-trophy', text: '🏆', 'aria-hidden': 'true' }),
+      el('div', {}, [
+        el('div', { class: 'ma-post-eyebrow', text: '胡闹运动会 · 最终战绩' }),
+        el('h2', { class: 'ma-post-title', text: `${winners.map(maPlayerName).join('、')}${winners.length > 1 ? ' 并列获胜' : ' 获胜！'}` }),
+        el('p', { class: 'ma-post-subtitle', text: `${G.history.length} 场精彩竞速，恭喜${winners.length > 1 ? '各位冠军' : '冠军'}！` }),
+      ]),
+    ]));
+    const standings = el('div', { class: 'ma-post-standings' });
     entries.forEach(([pid, score]) => {
       const rank = 1 + entries.filter(([, other]) => other > score).length;
-      panel.appendChild(el('div', {
-        class: `ma-rank-line${String(pid) === String(playerID) ? ' ma-rank-me' : ''}`,
+      const isMe = String(pid) === String(playerID);
+      standings.appendChild(el('div', {
+        class: `ma-rank-line${isMe ? ' ma-rank-me' : ''}${rank === 1 ? ' ma-rank-winner' : ''}`,
+        style: `--c:${maColor(pid)}`,
       }, [
         el('span', { class: 'ma-rank-no', text: `#${rank}` }),
-        el('span', { class: 'ma-rank-name', text: maPlayerName(pid) }),
+        el('span', { class: 'ma-rank-name', text: maPlayerName(pid) + (isMe ? '（你）' : '') }),
         el('span', { class: 'ma-rank-score', text: `${score} 分` }),
       ]));
     });
+    panel.appendChild(standings);
+    panel.appendChild(el('h3', { class: 'ma-post-section-title', text: '每场荣誉榜' }));
+    const medal = (racerId, label) => {
+      const owner = Object.entries(G.players).find(([, player]) => player.team.includes(racerId))?.[0];
+      return el('div', { class: 'ma-medal-result' }, [
+        el('span', { class: 'ma-medal-label', text: label }),
+        el('strong', { class: 'ma-medal-racer', text: racerId ? maRacerName(racerId) : '暂无选手' }),
+        el('span', { class: 'ma-medal-owner', text: owner != null ? maPlayerName(owner) : '—' }),
+      ]);
+    };
     panel.appendChild(el('div', { class: 'ma-medals' }, G.history.map(({ trackId, gold, silver }, index) =>
-      el('div', { text: `第 ${index + 1} 场 · ${TRACK_BY_ID[trackId].nameCn} · 🥇 ${gold ? maRacerName(gold) : '—'} · 🥈 ${silver ? maRacerName(silver) : '—'}` }))));
-    panel.appendChild(backToLobbyButton());
+      el('article', { class: 'ma-medal-card' }, [
+        el('div', { class: 'ma-medal-heading' }, [
+          el('span', { text: `第 ${index + 1} 场` }),
+          el('span', { text: TRACK_BY_ID[trackId]?.nameCn ?? trackId }),
+        ]),
+        medal(gold, '🥇 金牌'), medal(silver, '🥈 银牌'),
+      ]))));
+    panel.appendChild(el('div', { class: 'ma-post-actions' }, [backToLobbyButton()]));
   }
 }
 
@@ -3025,6 +3054,24 @@ let maAnimationEpoch = 0;
 let maPreviousLogs = null;
 let maDisplayedRace = null;
 let maAnimationQueue = Promise.resolve();
+let maLatestState = null;
+
+function discardMaAnimations() {
+  maAnimationEpoch++;
+  maAnimationQueue = Promise.resolve();
+  for (const node of document.querySelectorAll('.ma-animation')) {
+    for (const animation of node.getAnimations({ subtree: true })) animation.cancel();
+    node.remove();
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  // 隐藏时使队列失效，回来时直接同步最新状态，不补播旧动作。
+  discardMaAnimations();
+  if (currentGame?.game.name !== MagicalAthleteGame.name || !maLatestState) return;
+  maPreviousLogs = (maLatestState.G.log ?? []).map(entry => JSON.stringify(entry));
+  drawMagicalAthlete(maLatestState);
+});
 
 async function animateMaRoll(event, reduceMotion = false) {
   const board = $('#ma-track');
@@ -3106,10 +3153,11 @@ function maRollFromLog(entry, raceIndex) {
 }
 
 function renderMagicalAthlete(state) {
+  maLatestState = state;
   const epoch = maAnimationEpoch;
   const logs = state.G.log ?? [];
   const keys = logs.map(entry => JSON.stringify(entry));
-  if (maPreviousLogs === null) {
+  if (maPreviousLogs === null || document.hidden) {
     maPreviousLogs = keys;
     drawMagicalAthlete(state);
     return;
@@ -3143,6 +3191,8 @@ function renderMagicalAthlete(state) {
 /** Magical Athlete 主渲染入口（按 phase 分发）。 */
 function drawMagicalAthlete(state) {
   if (!state) return;
+  // 重绘会暂时清空赛道，保留视口位置，避免行动结算后页面跳动。
+  const scrollPosition = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
   maDisplayedRace = state.G.race?.index;
   currentState = state;
   const { G, ctx, playerID } = state;
@@ -3171,6 +3221,7 @@ function drawMagicalAthlete(state) {
   renderMaPlayers(G, ctx, playerID);
   renderMaPanel(G, ctx, playerID);
   renderMaLog(G);
+  window.scrollTo(scrollPosition);
 }
 
 const GAME_RENDERERS = {
