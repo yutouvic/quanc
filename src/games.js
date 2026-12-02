@@ -21,6 +21,7 @@ export const GAMES = [
   {
     title: 'Courtisans',
     chineseTitle: '宫廷权谋',
+    cover: 'assets/library/courtisans.webp',
     tagline: '2-5 人 · 拔河机制',
     description: '六大家族争名逐利，是扶持，是制衡，还是打压？间谍潜伏、刺客暗算、贵族权重，阴谋一触即发。',
     icon: '🦁',
@@ -32,6 +33,7 @@ export const GAMES = [
   {
     title: 'Red7',
     chineseTitle: '红7',
+    cover: 'assets/library/red7.webp',
     tagline: '2-4 人 · 可变规则 · 中途淘汰',
     description: '计划不如变化快。7个点数、7种颜色，规则组合千变万化。淘汰你的对手，坚持活到最后。',
     icon: '🌈',
@@ -43,6 +45,7 @@ export const GAMES = [
   {
     title: 'Regicide',
     chineseTitle: '弑君者',
+    cover: 'assets/library/regicide.webp',
     tagline: '2-4 人 · 合作游戏 · 全体生存',
     description: '全体玩家合力齐心击败 12 位敌人，巧妙运用花色和组合，抵御魔王的进攻，不能丢下任何一个队友，否则你们就会落败。',
     icon: '⚔️',
@@ -54,6 +57,7 @@ export const GAMES = [
   {
     title: 'Presages',
     chineseTitle: '奥秘小队',
+    cover: 'assets/library/presages.webp',
     tagline: '4-6 人 · 团队对抗 · 奥秘对决',
     description: '玩家结成小队，在禁止沟通的默契中出牌、结算奥秘效果，率先赢得两轮的小队获胜。',
     icon: '🔮',
@@ -65,8 +69,9 @@ export const GAMES = [
   {
     title: 'Magical Athlete',
     chineseTitle: '胡闹运动会',
+    cover: 'assets/library/magical-athlete.webp',
     tagline: '2-6 人 · 骰子竞速 · 能力大乱斗',
-    description: '一代 36 名选手各有技能。蛇形选秀组队，在温和赛道和狂野赛道交替跑完四场比赛，累计最高分获胜。',
+    description: '两代共 72 名选手、4 条赛道与 13 张扭扭卡。可选择一代、二代或混玩，蛇形选秀组队，竞逐四场比赛的累计积分。',
     icon: '🏃',
     color: '#ff8f3f',
     game: MagicalAthleteGame,

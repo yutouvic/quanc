@@ -32,32 +32,18 @@ body.library-home { background: #f6f4ed; color: #293f31; }
 #library .btn-primary:hover, #join-dialog .btn-primary:hover { background: #244730; box-shadow: none; transform: none; }
 #library #open-join-btn { border: 1px solid #c5ccba; background: transparent; color: #315b40; padding: 12px 18px; font-size: 12px; }
 #library #open-join-btn:hover { background: #ebeedf; }
-.library-section-heading { margin-bottom: 22px; }
-.library-section-heading h2 { font-size: 20px; font-weight: 700; }
-.library-section-heading h2 span { margin-left: 10px; padding: 3px 6px; border: 1px solid #cdd3bf; border-radius: 4px; font-size: 11px; font-weight: 400; color: #7f8c70; vertical-align: middle; }
-.library-section-heading p { margin-top: 8px; font-size: 11px; color: #909484; }
 #library .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 #library .game-card { min-width: 0; padding: 0; gap: 0; border: 1px solid #e0e2d4; border-radius: 8px; background: #fffdf6; box-shadow: none; overflow: hidden; }
 #library .game-card::before, #library .game-card::after { content: none; }
 #library .game-card:hover { border-color: #c6cfb9; box-shadow: none; transform: none; }
-.library-cover { position: relative; height: 220px; flex-shrink: 0; overflow: hidden; background: #dce4c8; color: #38553a; padding: 18px 21px; }
-.library-card-red7 .library-cover { background: #e5b79d; color: #614b3c; }
-.library-card-regicide .library-cover { background: #cddfe0; color: #35525b; }
-.library-card-presages .library-cover { background: #ded9e8; color: #5a4d68; }
-.library-cover-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 9px; }
-.library-cover-top > span:first-child { background: #fffdf673; border-radius: 4px; padding: 4px 8px; }
-.library-cover-top > span:last-child { font-size: 8px; }
-.library-cover-title { position: absolute; left: 22px; top: 72px; font-size: 28px; font-weight: 800; transform: rotate(-5deg); }
-.library-cover-hand { position: absolute; right: 30px; top: 65px; width: 150px; height: 125px; }
-.library-cover-card { position: absolute; width: 66px; height: 100px; border: 3px solid #fffbed; border-radius: 6px; display: grid; place-items: center; box-shadow: 0 5px 12px #37482b22; font: 700 27px Georgia, serif; background: #acbd83; color: #334e35; }
-.library-cover-card:nth-child(1) { left: 0; top: 12px; transform: rotate(-21deg); }
-.library-cover-card:nth-child(2) { left: 43px; top: 0; transform: rotate(-3deg); background: #f0b5a9; }
-.library-cover-card:nth-child(3) { left: 86px; top: 12px; transform: rotate(17deg); background: #edcc77; }
-.library-crest img { width: 44px; height: 44px; object-fit: contain; }
-.library-card-regicide .library-cover-card { background: #fffdf6; color: #334b4f; font-size: 22px; }
-.library-card-regicide .library-cover-card:first-child { color: #b34848; }
-.library-omen { object-fit: cover; }
-.library-cover-caption { position: absolute; bottom: 16px; left: 22px; font-size: 10px; }
+.library-cover {
+  height: 220px;
+  flex-shrink: 0;
+  background-color: #e8eddf;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
 #library .game-card-body { padding: 20px 21px 0; flex: 1; }
 .library-title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #library .game-card-title { font-size: 18px; color: #293f31; font-weight: 700; }
@@ -78,8 +64,6 @@ body.library-home #join-status { color: #a3483b; }
   .library-content { padding: 32px 24px 0; }
   .library-topbar { padding: 16px 24px; }
   .library-cover { height: 240px; }
-  .library-cover-title { top: 56px; font-size: 24px; }
-  .library-cover-hand { top: 105px; right: 22px; }
 }
 @media (max-width: 700px) {
   .library-sidebar, .library-breadcrumb { display: none; }
@@ -95,15 +79,10 @@ body.library-home #join-status { color: #a3483b; }
   #library .library-heading .subtitle { font-size: 11px; }
   #library #open-join-btn { padding: 10px 12px; }
   #library .game-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .library-cover { height: 220px; }
-  .library-cover-title { font-size: 26px; }
-  .library-cover-hand { right: 24px; }
   .library-footer { font-size: 9px; }
 }
 @media (max-width: 360px) {
   .library-content { padding-left: 14px; padding-right: 14px; }
-  .library-cover-title { top: 57px; font-size: 24px; }
-  .library-cover-hand { top: 95px; right: 22px; }
   .library-cover { height: 245px; }
   #library .library-heading h1 { font-size: 21px; }
 }
