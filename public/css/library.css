@@ -10,7 +10,6 @@ body.library-home { background: #f6f4ed; color: #293f31; }
 .library-side-caption { margin: 58px 0 16px 12px; color: #959b8c; font-size: 10px; }
 .library-nav-active { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 7px; background: #e8eddf; font-size: 13px; font-weight: 700; }
 .library-nav-active > span:first-child { font-size: 21px; }
-.library-nav-count { margin-left: auto; font-size: 11px; font-weight: 400; }
 .library-side-bottom { margin-top: auto; padding-top: 40px; }
 .library-side-bottom p { color: #72916b; font-size: 22px; line-height: 1.7; margin-bottom: 30px; }
 .library-side-bottom > span { color: #929b88; font-size: 9px; }
@@ -50,7 +49,6 @@ body.library-home { background: #f6f4ed; color: #293f31; }
 .library-available { font-size: 10px; color: #759167; white-space: nowrap; }
 .library-available::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #759167; margin-right: 5px; vertical-align: middle; }
 #library .game-card-tagline { background: #f0f1e8; border: none; color: #7c876f; font-size: 10px; border-radius: 4px; margin: 12px 0 0; padding: 4px 7px; }
-#library .game-card-desc { font-size: 12px; color: #858b7a; opacity: 1; line-height: 1.8; margin-top: 12px; }
 #library .library-create-btn { width: calc(100% - 42px); margin: 20px 21px 21px; min-height: 44px; font-size: 12px; }
 .library-footer { display: flex; justify-content: space-between; gap: 16px; padding: 25px 0; border-top: 1px solid #e3e4d8; color: #939d88; font-size: 10px; }
 #library-status { color: #a3483b; }
@@ -78,11 +76,28 @@ body.library-home #join-status { color: #a3483b; }
   .library-eyebrow { font-size: 8px; }
   #library .library-heading .subtitle { font-size: 11px; }
   #library #open-join-btn { padding: 10px 12px; }
-  #library .game-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #library .game-grid {
+    display: flex;
+    grid-template-columns: none;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #library .game-grid::-webkit-scrollbar { display: none; }
+  #library .game-card {
+    flex: 0 0 76%;
+    max-width: 300px;
+    scroll-snap-align: start;
+  }
+  .library-cover { height: 188px; }
   .library-footer { font-size: 9px; }
 }
 @media (max-width: 360px) {
   .library-content { padding-left: 14px; padding-right: 14px; }
-  .library-cover { height: 245px; }
+  .library-cover { height: 180px; }
   #library .library-heading h1 { font-size: 21px; }
 }

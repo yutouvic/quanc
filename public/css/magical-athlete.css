@@ -473,6 +473,8 @@
   gap: 12px;
 }
 
+.ma-players[hidden] { display: none; }
+
 .ma-player {
   min-width: 0;
   padding: 14px;

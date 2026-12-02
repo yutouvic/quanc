@@ -42,7 +42,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '83';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '84';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -3238,16 +3238,21 @@ function drawMagicalAthlete(state) {
   const poolEl = $('#ma-pool');
   const panelEl = $('#ma-panel');
   const playersEl = $('#ma-players');
+  // 终局展示最终排名时隐藏玩家面板，避免与排名信息重复。
+  const hidePlayers = phase === 'post';
   if (trackEl) trackEl.innerHTML = '';
   if (poolEl) poolEl.innerHTML = '';
   if (panelEl) panelEl.innerHTML = '';
-  if (playersEl) playersEl.innerHTML = '';
+  if (playersEl) {
+    playersEl.innerHTML = '';
+    playersEl.hidden = hidePlayers;
+  }
 
   renderMaStatus(G, ctx);
   renderMaRaceStage(G, ctx);
   if (phase === 'draft') renderMaDraftPool(G, playerID);
   else if (phase === 'race' && G.race.step !== 'lineup') renderMaTrack(G);
-  renderMaPlayers(G, ctx, playerID);
+  if (!hidePlayers) renderMaPlayers(G, ctx, playerID);
   renderMaPanel(G, ctx, playerID);
   renderMaLog(G);
   window.scrollTo(scrollPosition);
@@ -3687,7 +3692,6 @@ function renderLibrary() {
           el('span', { class: 'library-available', text: '可联机' }),
         ]),
         el('div', { class: 'game-card-tagline', text: g.tagline }),
-        el('div', { class: 'game-card-desc', text: g.description }),
       ]),
       el('button', { class: 'btn btn-primary library-create-btn', text: '创建房间', onClick: () => createLibraryRoom(g) }),
     ]));
