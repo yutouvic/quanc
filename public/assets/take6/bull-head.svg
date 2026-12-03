@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">牛头</title>
+  <g stroke="#46271e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f5e2b3" d="M24 30C13 32 4 24 5 12l1-5c2 10 9 15 19 14zm16 0c11 2 20-6 19-18l-1-5c-2 10-9 15-19 14z"/>
+    <path fill="#ae693e" d="M23 28C17 25 9 27 4 32c5 7 13 9 19 4zm18 0c6-3 14-1 19 4-5 7-13 9-19 4z"/>
+    <path fill="#a35b34" d="M20 24c3-3 7-5 12-5s9 2 12 5c4 5 4 11 2 17l-3 9c-2 6-6 9-11 9s-9-3-11-9l-3-9c-2-6-2-12 2-17z"/>
+    <path fill="#edb981" d="M22 47c0-4 4-6 10-6s10 2 10 6v4c0 4-4 7-10 7s-10-3-10-7z"/>
+    <path fill="none" d="m22 33 5 2m15-2-5 2"/>
+  </g>
+  <path fill="#d4915a" d="M26 25c2-1 4-2 6-2s4 1 6 2l-6 5z"/>
+  <g fill="#46271e">
+    <circle cx="25" cy="37" r="1.75"/>
+    <circle cx="39" cy="37" r="1.75"/>
+    <ellipse cx="28" cy="48" rx="1.7" ry="2.1" transform="rotate(-24 28 48)"/>
+    <ellipse cx="36" cy="48" rx="1.7" ry="2.1" transform="rotate(24 36 48)"/>
+  </g>
+</svg>

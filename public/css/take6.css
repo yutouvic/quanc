@@ -1,0 +1,412 @@
+/* public/css/take6.css
+ * 《谁是牛头王》（Take 6!）游戏样式。
+ */
+
+/* ---------- 卡牌基础 ---------- */
+
+.t6-card {
+  --c: #8b5a2b;
+  width: 64px;
+  height: 86px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #fff8e7, #f2e4c2);
+  border: 2px solid #d4a556;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  color: #3d2a12;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.t6-card::before {
+  /* 木纹/羊皮纸纹理 */
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 7px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 6px,
+      rgba(139, 90, 43, 0.04) 6px 7px
+    );
+  pointer-events: none;
+}
+
+button.t6-card {
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  button.t6-card:hover:not(:disabled):not(.t6-card-selected) {
+    transform: translateY(-2px);
+  }
+}
+
+.t6-card-committed { box-shadow: 0 0 0 2px #6f8b5e; }
+
+.t6-card-selected {
+  box-shadow: 0 0 0 2px #b8860b, 0 3px 8px rgba(0, 0, 0, 0.22);
+  transform: translateY(-3px);
+}
+
+button.t6-card:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.t6-card-mini {
+  width: 44px;
+  max-width: 100%;
+  height: 60px;
+  border-radius: 6px;
+}
+
+.t6-bulls-1 { border-color: #d4a556; }
+.t6-bulls-2 { border-color: #cc7a22; }
+.t6-bulls-3 { border-color: #c04814; }
+.t6-bulls-5,
+.t6-bulls-7 { border-color: #8a1a1a; background: linear-gradient(145deg, #fff0e0, #f5d0b0); }
+
+/* 数字显示 */
+.t6-num {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: #3d2a12;
+}
+
+.t6-card-mini .t6-num {
+  font-size: 17px;
+}
+
+/* 牛头显示 */
+.t6-bulls {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #8a1a1a;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 2px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 26, 26, 0.25);
+}
+
+.t6-card-mini .t6-bulls {
+  margin-top: 2px;
+  font-size: 9px;
+  padding: 1px 4px;
+}
+
+.t6-bull-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.13em;
+  flex: none;
+}
+
+.t6-bulls .t6-bull-icon { font-size: 12px; }
+
+.t6-bulls-count {
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ---------- 4 列牌阵 ---------- */
+
+.game-layout.t6-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.t6-rows {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding: 8px 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.t6-column {
+  background: linear-gradient(180deg, rgba(255, 248, 231, 0.55), rgba(212, 165, 86, 0.12));
+  border: 2px dashed rgba(139, 90, 43, 0.35);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 146px;
+  transition: all 0.2s ease;
+}
+
+.t6-column-full {
+  border-color: #c04814;
+  background: linear-gradient(180deg, rgba(255, 200, 200, 0.35), rgba(192, 72, 20, 0.15));
+}
+
+.t6-column-pickable {
+  cursor: pointer;
+  border-style: solid;
+  border-color: #b8860b;
+  background: linear-gradient(180deg, rgba(255, 220, 150, 0.45), rgba(184, 134, 11, 0.25));
+  box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.25), 0 6px 18px rgba(0, 0, 0, 0.22);
+  animation: t6-pickable-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes t6-pickable-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.25), 0 6px 18px rgba(0, 0, 0, 0.22); }
+  50%      { box-shadow: 0 0 0 6px rgba(184, 134, 11, 0.55), 0 6px 22px rgba(0, 0, 0, 0.3); }
+}
+
+.t6-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(139, 90, 43, 0.25);
+}
+
+.t6-col-num {
+  font-weight: 600;
+  color: #8b5a2b;
+  font-size: 13px;
+}
+
+.t6-col-count {
+  font-size: 12px;
+  color: #9a7042;
+  font-weight: 500;
+}
+
+.t6-column-full .t6-col-count { color: #c04814; font-weight: 700; }
+
+.t6-col-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.t6-reveal {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: #f5efe0;
+  border-radius: 7px;
+}
+
+.t6-reveal-label { color: #795020; font-size: 12px; font-weight: 600; }
+.t6-reveal-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.t6-reveal-slot { width: 44px; height: 60px; }
+.t6-card-flying { z-index: 2; pointer-events: none; }
+
+/* ---------- 手牌操作 ---------- */
+
+.hand.t6-hand { min-height: 0; }
+
+.t6-play-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.t6-action-hint {
+  color: #52634f;
+  font-size: 13px;
+}
+
+.t6-action-forced { color: #a63e35; font-weight: 600; }
+
+#game .t6-play-btn {
+  flex: none;
+  min-width: 82px;
+  min-height: 44px;
+}
+
+/* ---------- 玩家面板 ---------- */
+
+.players.t6-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  gap: 8px;
+}
+
+.t6-players .section-label {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.t6-player {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #dce1d1;
+  border-radius: 8px;
+  background: #fafaf2;
+  font-size: 14px;
+}
+
+.t6-player-self {
+  border-color: #9ab38b;
+  background: #edf3e5;
+}
+
+.t6-player-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-top: 1px solid #dce1d1;
+  padding-top: 5px;
+}
+
+.t6-hand-count {
+  font-size: 12px;
+  color: #52634f;
+}
+
+.t6-bulls-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #795020;
+  background: #f3e8d2;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.t6-over66 .t6-bulls-tag { background: #f8e2dc; color: #962f29; }
+
+.t6-player-status {
+  justify-self: start;
+  font-size: 11px;
+  color: #566350;
+  background: #ecefe7;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-weight: 600;
+}
+
+.t6-picked { color: #315b40; background: #dcebd4; }
+.t6-must-choose { color: #824615; background: #f7e4c0; }
+
+/* ---------- 结算面板 ---------- */
+
+.go-row-winner {
+  background: linear-gradient(90deg, rgba(255, 220, 100, 0.35), transparent);
+}
+
+.go-winner-tag {
+  color: #b8860b;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ---------- 历史轮次表格 ---------- */
+
+.t6-history {
+  margin-top: 12px;
+  border: 1px solid #d4a556;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  overflow-x: auto;
+  font-size: 13px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.t6-hist-row {
+  display: grid;
+  grid-template-columns: 88px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(60px, 1fr);
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.t6-hist-head {
+  background: linear-gradient(135deg, #8b5a2b, #b8860b);
+  color: #fff;
+  font-weight: 600;
+}
+
+.t6-hist-row:nth-child(even):not(.t6-hist-head) {
+  background: rgba(139, 90, 43, 0.06);
+}
+
+.t6-hist-row span {
+  text-align: center;
+}
+
+.t6-hist-row .t6-bull-icon { margin-inline-start: 0.25em; }
+
+.t6-hist-row span:first-child {
+  text-align: left;
+  font-weight: 600;
+  color: #8b5a2b;
+}
+
+@media (max-width: 480px) {
+  .t6-layout .section-label {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-bottom: 0;
+  }
+
+  .t6-rows {
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  .t6-column {
+    min-height: 94px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+
+  .t6-col-head {
+    flex-wrap: wrap;
+    column-gap: 4px;
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+  }
+
+  .t6-col-cards { gap: 4px; }
+  .t6-card-mini { width: 37px; height: 46px; }
+  .t6-reveal-slot { width: 37px; height: 46px; }
+  .t6-card-mini .t6-num { font-size: 16px; }
+  .t6-card-mini .t6-bulls { padding-inline: 2px; }
+  .t6-layout .section-label-hand { margin-bottom: 8px; }
+
+  .hand.t6-hand {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 50px));
+    align-content: start;
+  }
+
+  .t6-hand > .t6-card {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 50 / 68;
+  }
+
+  .t6-column-pickable { touch-action: manipulation; }
+}

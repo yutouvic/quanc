@@ -63,6 +63,14 @@ body.library-home #join-status { color: #a3483b; }
   .library-topbar { padding: 16px 24px; }
   .library-cover { height: 240px; }
 }
+@media (min-width: 1024px) {
+  #library .game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .library-cover { height: auto; aspect-ratio: 4 / 3; }
+  #library .game-card-body { padding: 14px 12px 0; }
+  .library-title-row { flex-wrap: wrap; gap: 4px 8px; }
+  #library .game-card-title { font-size: 16px; }
+  #library .library-create-btn { width: calc(100% - 24px); margin: 14px 12px 12px; }
+}
 @media (max-width: 700px) {
   .library-sidebar, .library-breadcrumb { display: none; }
   .library-workspace { margin-left: 0; }

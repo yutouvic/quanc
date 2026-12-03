@@ -16,11 +16,12 @@ import {
   PRESAGES_TEAM_SYMBOLS,
   presagesResolutionPreview,
 } from './presages.js';
-import { GAMES, getGame } from './games.js';
+import { GAMES, TAKE6_BULL_ICON, getGame } from './games.js';
 import { MagicalAthleteGame } from './magical-athlete.js';
 import { RACER_BY_ID, TRACK_BY_ID, TRACK_SEQUENCES, TWIST_CARDS } from './magical-athlete-data.js';
 import { FAMILIES, getFamily } from './courtisans-cards.js';
 import { FAMILY_ICONS, TYPE_ICONS, BACK_EMBLEM, PRESAGES_TIMING_ICONS } from './courtisans-icons.js';
+import { Take6Game, bullsOf, findPlacement } from './take6.js';
 
 const API_BASE = `${window.location.protocol}//${window.location.host}`;
 /** 会话存储键：保存当前房间与座位凭证，用于刷新后自动恢复。 */
@@ -42,7 +43,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '84';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '88';     // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -930,6 +931,7 @@ function resetGameUIState() {
   resetRed7Selection();
   resetRegicideSelection();
   resetPresagesSelection();
+  resetTake6UI();
   hideEndTurnHint();
   seenCardIds.clear();
   prevEnded = false;
@@ -3264,6 +3266,7 @@ const GAME_RENDERERS = {
   [RegicideGame.name]: renderRegicide,
   [PresagesGame.name]: renderPresages,
   [MagicalAthleteGame.name]: renderMagicalAthlete,
+  [Take6Game.name]: renderTake6,
 };
 
 // ---------- 卡牌飞行动画（FLIP：First / Last / Invert / Play） ----------
@@ -3322,6 +3325,363 @@ function presagesCardLocations(G) {
   return map;
 }
 
+// ---------- Take 6! 渲染 ----------
+
+let take6Selection = null;
+let take6Playback = null;
+
+function resetTake6UI() {
+  take6Playback?.animation?.cancel();
+  take6Playback = null;
+  take6Selection = null;
+}
+
+function take6BullIcon(alt = '') {
+  return el('img', { class: 't6-bull-icon', src: TAKE6_BULL_ICON, alt, width: 12, height: 12 });
+}
+
+/** Take6 卡牌节点：数字 + 牛头数。 */
+function take6CardNode(card, { mini = false, selected = false, committed = false, onClick } = {}) {
+  const cls = ['t6-card'];
+  if (mini) cls.push('t6-card-mini');
+  if (selected) cls.push('t6-card-selected');
+  if (committed) cls.push('t6-card-committed');
+
+  const bulls = card.bulls ?? bullsOf(card.number);
+  // 根据牛头数用不同色阶
+  const bullsCls = bulls >= 5 ? 't6-bulls-5' : bulls >= 3 ? 't6-bulls-3' : bulls >= 2 ? 't6-bulls-2' : 't6-bulls-1';
+  if (bullsCls) cls.push(bullsCls);
+
+  const label = `${card.number} 号 · ${bulls} 个牛头`;
+  const attrs = { class: cls.join(' '), 'data-card-id': card.id, title: label };
+  if (!mini) Object.assign(attrs, { type: 'button', disabled: !onClick, 'aria-label': label, 'aria-pressed': String(selected), onClick });
+
+  const kids = [
+    el('span', { class: 't6-num', text: String(card.number) }),
+    el('span', { class: 't6-bulls' }, [
+      take6BullIcon(),
+      el('span', { class: 't6-bulls-count', text: String(bulls) }),
+    ]),
+  ];
+  return el(mini ? 'div' : 'button', attrs, kids);
+}
+
+/** 4 列牌阵渲染。 */
+function renderTake6Rows(G, playerID, reveal = G.mustChooseColumn ? G.reveal : null, placed = reveal?.placements.length ?? 0) {
+  const container = $('#table');
+  container.innerHTML = '';
+
+  container.appendChild(el('div', { class: 'section-label section-label-canvas' }, [
+    el('span', { text: `第 ${G.roundNumber} 轮 · 4 列牌阵` }),
+    el('span', { class: 'section-label-sub', text: `每列最多 5 张，接成第 6 张需收走` }),
+  ]));
+
+  if (reveal) {
+    container.appendChild(el('div', { class: 't6-reveal', 'aria-label': '本回合亮出的牌' }, [
+      el('span', { class: 't6-reveal-label', text: '本回合亮牌' }),
+      el('div', { class: 't6-reveal-cards' }, reveal.cards.map(({ card }, index) =>
+        el('div', { class: 't6-reveal-slot' }, index < placed ? [] : [take6CardNode(card, { mini: true })])
+      )),
+    ]));
+  }
+
+  const rowsWrap = el('div', { class: 't6-rows' });
+  const canChooseColumn = playerID != null && G.mustChooseColumn?.playerID === playerID;
+  for (let i = 0; i < G.rows.length; i++) {
+    const col = G.rows[i];
+
+    const colCls = ['t6-column'];
+    if (col.length >= 5) colCls.push('t6-column-full');
+    if (canChooseColumn) colCls.push('t6-column-pickable');
+
+    const cardNodes = col.map((c) => take6CardNode(c, { mini: true }));
+    rowsWrap.appendChild(el('div', {
+      class: colCls.join(' '),
+      'data-column-index': String(i),
+      onClick: canChooseColumn ? () => client.moves.chooseColumn(i) : undefined,
+      role: canChooseColumn ? 'button' : undefined,
+    }, [
+      el('div', { class: 't6-col-head' }, [
+        el('span', { class: 't6-col-num', text: `第 ${i + 1} 列` }),
+        el('span', { class: 't6-col-count', text: `${col.length}/5` }),
+      ]),
+      el('div', { class: 't6-col-cards' }, cardNodes),
+    ]));
+  }
+  container.appendChild(rowsWrap);
+}
+
+/** 玩家面板渲染（昵称 + 累计牛头 + 手牌数 + 出牌状态）。 */
+function renderTake6Players(G, playerID) {
+  const container = $('#players');
+  container.innerHTML = '';
+  const nicknames = nicknameMap();
+  container.appendChild(el('div', { class: 'section-label section-label-palette' }, [
+    el('span', { text: '玩家面板' }),
+    el('span', { class: 'section-label-sub', text: '累计牛头达到 66 时结束' }),
+  ]));
+
+  for (const id of G.playOrder) {
+    const p = G.players[id];
+    const isMe = id === playerID;
+    const hasPicked = p.pickedCard === true || Number.isInteger(p.pickedCard);
+    const handCount = Array.isArray(p.hand) ? p.hand.length : p.hand;
+    const needsColumn = G.mustChooseColumn?.playerID === id;
+    const status = G.ended ? '已结算' : needsColumn ? '待选列' : hasPicked ? '已出牌' : '待出牌';
+    const pCls = ['t6-player'];
+    if (isMe) pCls.push('t6-player-self');
+    if (p.totalBulls >= 66) pCls.push('t6-over66');
+
+    const statusCls = ['t6-player-status'];
+    if (needsColumn) statusCls.push('t6-must-choose');
+    else if (hasPicked) statusCls.push('t6-picked');
+
+    container.appendChild(el('div', { class: pCls.join(' ') }, [
+      playerNameNode(id, nicknames, { me: isMe }),
+      el('div', { class: 't6-player-stats' }, [
+        el('span', { class: 't6-hand-count', text: `手牌 ${handCount}` }),
+        el('span', { class: 't6-bulls-tag', title: `累计 ${p.totalBulls} 个牛头` }, [
+          take6BullIcon('牛头'), String(p.totalBulls),
+        ]),
+      ]),
+      el('span', { class: statusCls.join(' '), text: status }),
+    ]));
+  }
+}
+
+/** 手牌与出牌按钮共用本地选择，确认后才发送动作。 */
+function renderTake6Controls(state, animating = false) {
+  const { G, ctx, playerID } = state;
+  const me = G.players[playerID];
+  const hand = Array.isArray(me?.hand) && !(animating && G.reveal.roundNumber !== G.roundNumber) ? me.hand : [];
+  const canPlay = !animating && ctx.phase === 'play' && !G.ended && !G.results && !G.mustChooseColumn && hand.length > 0;
+  if (!canPlay || take6Selection?.roundNumber !== G.roundNumber || take6Selection?.handSize !== hand.length) {
+    take6Selection = null;
+  }
+  const selectedIndex = take6Selection ? hand.findIndex(card => card.id === take6Selection.cardID) : -1;
+  const committedIndex = me?.pickedCard;
+
+  const container = $('#hand');
+  container.innerHTML = '';
+  // 界面按牌面排序，提交时仍使用服务端手牌中的索引。
+  const sortedHand = hand.map((card, index) => ({ card, index })).sort((a, b) => a.card.number - b.card.number);
+  sortedHand.forEach(({ card, index }, position) => {
+    container.appendChild(take6CardNode(card, {
+      selected: index === selectedIndex,
+      committed: index === committedIndex,
+      onClick: canPlay ? (event) => {
+        const restoreFocus = document.activeElement === event.currentTarget;
+        take6Selection = index === selectedIndex || index === committedIndex
+          ? null
+          : { cardID: card.id, roundNumber: G.roundNumber, handSize: hand.length };
+        renderTake6Controls(state);
+        if (restoreFocus) container.children[position].focus({ preventScroll: true });
+      } : undefined,
+    }));
+  });
+
+  const panel = $('#play-panel');
+  panel.innerHTML = '';
+  if (animating) {
+    panel.appendChild(el('p', { class: 't6-action-hint', text: '亮出的牌正在依次入阵。' }));
+    return;
+  }
+  if (G.results) return;
+
+  if (G.mustChooseColumn) {
+    const needsColumn = G.mustChooseColumn.playerID === playerID;
+    panel.appendChild(el('p', {
+      class: needsColumn ? 't6-action-hint t6-action-forced' : 't6-action-hint',
+      text: needsColumn ? '你的牌比所有列尾都小，请点击上方任一列收走。' : `等待玩家 ${pLabel(G.mustChooseColumn.playerID)} 选择一列收走。`,
+    }));
+    return;
+  }
+
+  if (!canPlay) {
+    panel.appendChild(el('p', { class: 't6-action-hint', text: me ? '手牌已空，等待其他玩家。' : '等待其他玩家。' }));
+    return;
+  }
+
+  const selectedCard = hand[selectedIndex];
+  const committedCard = hand[committedIndex];
+  let hint = '请选择一张手牌。';
+  if (selectedCard) hint = `已选 ${selectedCard.number} 号牌。`;
+  else if (committedCard) hint = `已出 ${committedCard.number} 号牌，等待其他玩家。`;
+
+  panel.appendChild(el('div', { class: 't6-play-actions' }, [
+    el('p', { class: 't6-action-hint', text: hint }),
+    el('button', {
+      class: 'btn btn-primary t6-play-btn',
+      type: 'button',
+      text: '出牌',
+      disabled: !selectedCard,
+      onClick: () => {
+        if (!selectedCard) return;
+        take6Selection = null;
+        renderTake6Controls(state);
+        client.moves.pickCard(selectedIndex);
+      },
+    }),
+  ]));
+}
+
+/** Take6 结算面板。 */
+function renderTake6Gameover(G) {
+  const box = $('#gameover');
+  if (!G.results) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    gameoverScrolled = false;
+    return;
+  }
+  const { winners, scores, roundNumber, reason } = G.results;
+  const nicknames = nicknameMap();
+  box.style.display = 'block';
+  box.innerHTML = '';
+  box.appendChild(el('h2', { text: `第 ${roundNumber} 轮结束 · 游戏结束` }));
+  box.appendChild(el('p', { class: 'go-summary' }, [
+    el('span', { text: reason + ' 获胜者：' }),
+    ...winners.flatMap((w, i) => (i === 0
+      ? [playerNameNode(w, nicknames)]
+      : [el('span', { text: '、' }), playerNameNode(w, nicknames)])),
+    el('span', { text: `（最少牛头 ${G.results.minBulls}）` }),
+  ]));
+
+  const standings = [...G.playOrder].sort((a, b) => scores[a] - scores[b]);
+  const rows = standings.map(id => {
+    const score = scores[id];
+    const scoreEl = el('span', { class: 'go-score', text: `${score} 个牛头` });
+    if (justEnded) animateScore(scoreEl, score);
+    const isWinner = winners.includes(id);
+    return el('div', { class: `go-row ${isWinner ? 'go-row-winner' : ''}` }, [
+      playerNameNode(id, nicknames),
+      scoreEl,
+      isWinner ? el('span', { class: 'go-winner-tag', text: '🏆 获胜' }) : null,
+    ].filter(Boolean));
+  });
+
+  box.appendChild(el('div', { class: 'go-scores' }, rows));
+
+  // 历史轮次
+  if (G.roundHistory && G.roundHistory.length > 1) {
+    box.appendChild(el('h3', { text: '历史轮次累计' }));
+    const hist = el('div', { class: 't6-history' });
+    const head = el('div', { class: 't6-hist-row t6-hist-head' }, [
+      el('span', { text: '轮次' }),
+      ...standings.map(id => el('span', { text: `玩家 ${pLabel(id)}` })),
+    ]);
+    hist.appendChild(head);
+    for (const r of G.roundHistory) {
+      const row = el('div', { class: 't6-hist-row' }, [
+        el('span', { text: `第 ${r.roundNumber} 轮后` }),
+        ...standings.map(id => el('span', {}, [String(r.scores[id]), take6BullIcon('牛头')])),
+      ]);
+      hist.appendChild(row);
+    }
+    box.appendChild(hist);
+  }
+
+  box.appendChild(backToLobbyButton());
+  scrollToGameover(box);
+}
+
+function drawTake6(state) {
+  const { G, playerID } = state;
+  justEnded = !!G.results && !prevEnded;
+  prevEnded = !!G.results;
+
+  renderTake6Rows(G, playerID);
+  renderTake6Players(G, playerID);
+  renderTake6Controls(state);
+  renderTake6Gameover(G);
+}
+
+/** 逐张播放服务器已结算的落牌，在等待选列或换轮时再显示最新状态。 */
+async function playTake6Reveal(playback) {
+  playback.running = true;
+  try {
+    while (take6Playback === playback) {
+      const state = playback.latest;
+      const { G } = state;
+      const reveal = G.reveal;
+      const justRevealed = playback.revealID !== reveal?.id;
+      const placed = justRevealed ? 0 : playback.placed;
+      if (!reveal || placed >= reveal.placements.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        playback.revealID = reveal?.id;
+        playback.placed = reveal?.placements.length ?? 0;
+        drawTake6(state);
+        if (justRevealed && G.mustChooseColumn) showTake6Board();
+        return;
+      }
+
+      // 保留亮牌时的牌阵，结算最后一手后也能先看完动画再换轮。
+      const rows = reveal.rows.map(row => [...row]);
+      const board = { rows, roundNumber: reveal.roundNumber };
+      function place(index) {
+        const { columnIndex, takeColumn } = reveal.placements[index];
+        const card = reveal.cards[index].card;
+        if (takeColumn) rows[columnIndex] = [card];
+        else rows[columnIndex].push(card);
+        return columnIndex;
+      }
+
+      for (let index = 0; index < placed; index++) place(index);
+      playback.revealID = reveal.id;
+      renderTake6Controls(state, true);
+      renderTake6Rows(board, state.playerID, reveal, placed);
+      if (justRevealed) showTake6Board();
+
+      for (let index = placed; index < reveal.placements.length; index++) {
+        const source = $('.t6-reveal-cards').children[index].getBoundingClientRect();
+        const columnIndex = place(index);
+        renderTake6Rows(board, state.playerID, reveal, index + 1);
+        const target = $('.t6-rows').children[columnIndex].querySelector('.t6-col-cards').lastElementChild;
+        const destination = target.getBoundingClientRect();
+        target.classList.add('t6-card-flying');
+        playback.animation = target.animate([
+          { transform: `translate(${source.left - destination.left}px, ${source.top - destination.top}px)` },
+          { transform: 'translate(0, 0)' },
+        ], {
+          duration: 1000,
+          delay: index === 0 && justRevealed ? 180 : 0,
+          easing: 'ease-in-out',
+          fill: 'backwards',
+        });
+        await playback.animation.finished.catch(() => {});
+        if (take6Playback !== playback) return;
+        playback.animation = null;
+        target.classList.remove('t6-card-flying');
+        playback.placed = index + 1;
+      }
+    }
+  } finally {
+    playback.running = false;
+  }
+}
+
+function showTake6Board() {
+  const board = $('#table');
+  if (board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start' });
+}
+
+/** 首次同步直接展示当前牌阵，后续落牌才播放动画。 */
+function renderTake6(state) {
+  const reveal = state.G.reveal;
+  if (!take6Playback) {
+    take6Playback = {
+      latest: state,
+      revealID: reveal?.id,
+      placed: reveal?.placements.length ?? 0,
+      animation: null,
+      running: false,
+    };
+    drawTake6(state);
+    return;
+  }
+  take6Playback.latest = state;
+  if (!take6Playback.running) void playTake6Reveal(take6Playback);
+}
+
 /** 摸牌飞入动画的起点锚点：手牌区上方（牌堆方向），无手牌区时退回视口顶部中央。 */
 function deckAnchorRect() {
   const hand = $('#hand');
@@ -3337,6 +3697,10 @@ function renderGame(state) {
   if (!state) return;
   const fn = currentGame && GAME_RENDERERS[currentGame.game.name];
   if (!fn) return;
+  if (currentGame.game.name === Take6Game.name) {
+    fn(state);
+    return;
+  }
 
   const G = state.G || {};
   const locFns = {
@@ -3847,6 +4211,7 @@ function resetToLibrary(message) {
   currentGame = null;
   resetRed7Selection();
   resetRegicideSelection();
+  resetTake6UI();
   hideEndTurnHint();
   seenCardIds.clear();
   prevEnded = false;

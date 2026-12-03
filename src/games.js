@@ -16,6 +16,9 @@ import { Red7Game } from './red7.js';
 import { RegicideGame } from './regicide.js';
 import { PresagesGame } from './presages.js';
 import { MagicalAthleteGame } from './magical-athlete.js';
+import { Take6Game } from './take6.js';
+
+export const TAKE6_BULL_ICON = 'assets/take6/bull-head.svg';
 
 export const GAMES = [
   {
@@ -77,6 +80,18 @@ export const GAMES = [
     game: MagicalAthleteGame,
     css: 'css/magical-athlete.css',
     template: 'template-magical-athlete',
+  },
+  {
+    title: 'Take 6!',
+    chineseTitle: '谁是牛头王',
+    cover: 'assets/library/take6.webp?v=2',
+    tagline: '2-10 人 · 同步出牌 · 数字接龙',
+    description: '同时出牌、从小到大接龙。接成第 6 张必须收走该列，否则你得选一列带牛头走。累计 66 个牛头触发结局，牛头最少者获胜。',
+    icon: TAKE6_BULL_ICON,
+    color: '#8b5a2b',
+    game: Take6Game,
+    css: 'css/take6.css',
+    template: 'template-take6',
   },
 ];
 
