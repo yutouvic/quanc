@@ -122,7 +122,7 @@ function rawSkill(race, inst) {
   const leaders = copyOptions(race, inst);
   const target = leaders.length === 1 ? leaders[0] : leaders.find(other => idOf(other) === inst.copyTarget);
   const copied = target?.copied ?? target?.racerId;
-  // 复制猫跳过赛前获得能力的效果。
+  // 模仿猫跳过赛前获得能力的效果。
   return copied === 'egg' || copied === 'twin' ? null : copied;
 }
 
@@ -171,7 +171,7 @@ function nextTurn(G, extra) {
   race.remaining = race.remaining.filter(id => racer(race, id).alive);
   if (!race.remaining.length) nextSeat(G);
 
-  // 跳跃者插入下一次行动，随后继续尚未完成的正常轮转。
+  // 船长插入下一次行动，随后继续尚未完成的正常轮转。
   const scheduled = race.extraTurns ?? [];
   if (extra) scheduled.unshift(extra);
   race.extraTurns = scheduled.filter(id => racer(race, id)?.alive);
@@ -246,11 +246,12 @@ function planTravel(G, job, inst) {
   const field = seatOrder(G);
   const occupied = new Set(field.filter(other => other !== inst).map(other => other.pos));
   let to = job.warp ? job.distance : from + job.distance;
+  let jumped = 0;
   if (!job.warp && abilities(race, inst).includes('leaptoad')) {
     const direction = Math.sign(job.distance);
     for (let pos = from + direction; pos > 0 && pos < FINISH; pos += direction) {
       if (direction * (to - pos) < 0) break;
-      if (occupied.has(pos)) to += direction;
+      if (occupied.has(pos)) { to += direction; jumped++; }
     }
   }
 
@@ -258,7 +259,7 @@ function planTravel(G, job, inst) {
   if (!job.warp && to > FINISH) {
     const judges = field.filter(other => other !== inst && abilities(race, other).includes('stickler'));
     if (judges.length) {
-      enqueue(race, ...judges.map(other => effect(idOf(other), '纠察员取消了超出终点的移动。')));
+      enqueue(race, ...judges.map(other => effect(idOf(other), '较真狂取消了超出终点的移动。')));
       return;
     }
   }
@@ -270,14 +271,16 @@ function planTravel(G, job, inst) {
     const blocker = babies.find(other => other.pos === landed.to);
     if (!blocker) break;
     landed.to--;
-    blocks.push(effect(idOf(blocker), '巨大婴儿把选手放到了身后一格。'));
+    blocks.push(effect(idOf(blocker), '巨婴把选手放到了身后一格。'));
   }
   landed.passingTo = blocks.length ? landed.to : to;
   landed.blocks = blocks;
   if (landed.to !== from) {
     landed.followers = field.filter(other => other !== inst && other.pos === from && abilities(race, other).includes('suckerfish')).map(idOf);
   }
-  enqueue(race, task('follow', { landing: landed }));
+  // 跳跳蛙真的跳过了选手才算“能力生效”，排在落地结算之后触发（蹭蹭怪等监听型能力）。
+  enqueue(race, task('follow', { landing: landed }),
+    ...(jumped ? [effect(idOf(inst), '跳跳蛙跳过了途中的选手。')] : []));
 }
 
 function land(G, job) {
@@ -308,7 +311,7 @@ function babyPushes(G, moves) {
     if (baby.pos === 0 || baby.pos === FINISH || !abilities(race, baby).includes('huge_baby')) return [];
     const pushes = field.filter(other => other !== baby && other.pos === baby.pos)
       .map(other => travel(idOf(other), baby.pos - 1, true));
-    return pushes.length ? [effect(id, '巨大婴儿腾出了自己的格子。', ...pushes)] : [];
+    return pushes.length ? [effect(id, '巨婴腾出了自己的格子。', ...pushes)] : [];
   });
 }
 
@@ -366,7 +369,7 @@ function react(G, job, mover) {
           if (ownMove && same.length === 1) actions.push(effect(id, `大嘴淘汰了${name(idOf(same[0]))}。`, task('eliminate', { id: idOf(same[0]) })));
           break;
         case 'romantic':
-          if (same.length === 1) actions.push(effect(id, '浪漫者向前移动 2 格。', travel(id, 2)));
+          if (same.length === 1) actions.push(effect(id, '浪漫主义者向前移动 2 格。', travel(id, 2)));
           break;
       }
     }
@@ -390,11 +393,11 @@ function prepare(G, inst) {
     }
     case 'twin': {
       const champions = [...new Set(G.history.map(result => result.championSkill).filter(Boolean))];
-      if (champions.length) choice(race, id, '双子 · 选择往届冠军的能力', champions.map(cardOption), task('borrow', { id }));
+      if (champions.length) choice(race, id, '双胞胎 · 选择往届冠军的能力', champions.map(cardOption), task('borrow', { id }));
       break;
     }
     case 'mastermind':
-      choice(race, id, '策士 · 预测本场冠军', active(race).filter(other => other !== inst).map(racerOption),
+      choice(race, id, '神秘妙算 · 预测本场冠军', active(race).filter(other => other !== inst).map(racerOption),
         task('guess', { id, key: 'championGuess' }), false);
       break;
     case 'sisyphus':
@@ -433,7 +436,7 @@ function beforeAbility(G, inst) {
     }
     case 'lovable_loser':
       if (others.length && others.every(other => other.pos > inst.pos)) {
-        enqueue(race, effect(id, '可爱输家独占末位，获得 1 分。', task('gainPoint', { id })));
+        enqueue(race, effect(id, '可爱的失败者独占末位，获得 1 分。', task('gainPoint', { id })));
       }
       break;
     case 'party_animal': {
@@ -453,10 +456,10 @@ function dieReactions(G, inst, roll) {
     const source = idOf(other);
     for (const ability of abilities(race, other)) {
       if (roll === 1 && ability === 'inchworm' && other !== inst) {
-        actions.push(effect(source, '蠕虫前进 1 格，掷骰者跳过主动移动。', task('skipPrimary'), travel(source, 1)));
+        actions.push(effect(source, '小蠕虫前进 1 格，掷骰者跳过主动移动。', task('skipPrimary'), travel(source, 1)));
       }
       if (roll === 6 && ability === 'lackey' && other !== inst) {
-        actions.push(effect(source, '跟班前进 2 格。', travel(source, 2)));
+        actions.push(effect(source, '随儿前进 2 格。', travel(source, 2)));
       }
       if (other === inst && ability === 'genius' && race.turn.dieGuess === roll) {
         actions.push(effect(id, '天才猜中了骰面，获得一个额外回合。', task('extraTurn', { id })));
@@ -469,7 +472,7 @@ function dieReactions(G, inst, roll) {
 function skipReactions(G) {
   const { race } = G;
   return seatOrder(G).filter(inst => abilities(race, inst).includes('skipper')).map(inst =>
-    effect(idOf(inst), '跳跃者成为下一位行动者。', task('skipper', { id: idOf(inst) })));
+    effect(idOf(inst), '船长成为下一位行动者。', task('skipper', { id: idOf(inst) })));
 }
 
 function primary(G, inst, base, rocket) {
@@ -564,11 +567,11 @@ function executeTask(G, job, random) {
       const ability = skill(race, inst);
       if (secondWind.chooseRoll(G, inst)) break;
       if (ability === 'legs') {
-        choice(race, id, '长腿 · 选择主动移动方式', [option(false, '掷骰'), option(true, '直接移动 5 格')],
+        choice(race, id, '大长腿 · 选择主动移动方式', [option(false, '掷骰'), option(true, '直接移动 5 格')],
           task('legs', { id }), false);
       } else if (ability === 'flip_flop') {
         const others = seatOrder(G).filter(other => other !== inst);
-        choice(race, id, '翻转蛙 · 选择交换对象，或照常掷骰', [option(null, '掷骰'), ...others.map(racerOption)],
+        choice(race, id, '人字拖 · 选择交换对象，或照常掷骰', [option(null, '掷骰'), ...others.map(racerOption)],
           task('flip', { id }), false);
       } else enqueue(race, task('roll', { id }));
       break;
@@ -591,7 +594,7 @@ function executeTask(G, job, random) {
       }
       const options = [option(null, '保留骰面')];
       if (magician) options.push(option('magician', `魔术师重掷（剩 ${2 - race.turn.magicRerolls} 次）`));
-      if (dealer) options.push(option('dicemonger', '使用骰子贩子的重掷'));
+      if (dealer) options.push(option('dicemonger', '使用骰贩子的重掷'));
       choice(race, id, `当前骰面 ${race.turn.roll}`, options, task('reroll', { id }), false);
       break;
     }
@@ -618,7 +621,7 @@ function executeTask(G, job, random) {
       const ability = skill(race, inst);
       if (secondWind.modifyDie(G, inst)) break;
       if (ability === 'alchemist' && roll <= 2) {
-        choice(race, id, `炼金术师 · 当前骰面 ${roll}`, [option(false, `使用 ${roll} 格`), option(true, '改为 4 格')],
+        choice(race, id, `炼金术士 · 当前骰面 ${roll}`, [option(false, `使用 ${roll} 格`), option(true, '改为 4 格')],
           task('alchemist', { id }), false);
       } else if (ability === 'rocket_scientist') {
         choice(race, id, `火箭科学家 · 当前骰面 ${roll}`, [option(false, '正常移动'), option(true, '翻倍，移动后绊倒')],
@@ -682,7 +685,7 @@ function executeTask(G, job, random) {
       break;
     case 'scooch':
       enqueue(race, ...seatOrder(G).filter(other => idOf(other) !== job.source && abilities(race, other).includes('scoocher'))
-        .map(other => effect(idOf(other), '挤挤怪向前移动 1 格。', travel(idOf(other), 1))));
+        .map(other => effect(idOf(other), '蹭蹭怪向前移动 1 格。', travel(idOf(other), 1))));
       break;
     case 'sisyphusPoints': {
       const balance = inst.sisyphusPoints ?? 0;
@@ -691,7 +694,7 @@ function executeTask(G, job, random) {
       break;
     }
     case 'gainPoint':
-      addRacePoints(G, inst, 1, '可爱输家技能');
+      addRacePoints(G, inst, 1, '可爱的失败者技能');
       break;
     case 'skipPrimary':
       race.turn.skip = true;
@@ -715,7 +718,7 @@ function executeTask(G, job, random) {
       const actor = racer(race, race.turn.id);
       if (Math.abs(actor.pos - race.turn.from) <= 1) {
         enqueue(race, ...seatOrder(G).filter(other => abilities(race, other).includes('heckler'))
-          .map(other => effect(idOf(other), '嘲讽者向前移动 2 格。', travel(idOf(other), 2))));
+          .map(other => effect(idOf(other), '起哄者向前移动 2 格。', travel(idOf(other), 2))));
       }
       secondWind.endTurn(G, actor);
       race.queue.push(task('nextTurn'));
@@ -790,10 +793,10 @@ function applyChoice(G, pending, value, random) {
       enqueue(race, effect(id, `${name(racer(race, id) ?? id)}完成了赛前预测。`));
       break;
     case 'legs':
-      enqueue(race, value ? effect(id, '长腿直接移动 5 格。', task('primary', { id, base: 5 })) : task('roll', { id }));
+      enqueue(race, value ? effect(id, '大长腿直接移动 5 格。', task('primary', { id, base: 5 })) : task('roll', { id }));
       break;
     case 'flip':
-      enqueue(race, value === null ? task('roll', { id }) : effect(id, '翻转蛙发动交换。', task('swap', { id, target: value })));
+      enqueue(race, value === null ? task('roll', { id }) : effect(id, '人字拖发动交换。', task('swap', { id, target: value })));
       break;
     case 'cheer':
       if (value) {
@@ -817,13 +820,13 @@ function applyChoice(G, pending, value, random) {
       if (value === 'magician') race.turn.magicRerolls++;
       if (value === 'dicemonger') race.turn.dealerReroll = true;
       const reactions = seatOrder(G).filter(other => abilities(race, other).includes('dicemonger')).map(other =>
-        effect(idOf(other), '骰子贩子回应了重掷。', ...(other === inst ? [] : [travel(idOf(other), 1)])));
+        effect(idOf(other), '骰贩子回应了重掷。', ...(other === inst ? [] : [travel(idOf(other), 1)])));
       if (value === 'magician') reactions.unshift(effect(id, '魔术师选择重掷。'));
       enqueue(race, ...reactions, task('roll', { id }));
       break;
     }
     case 'alchemist':
-      enqueue(race, value ? effect(id, '炼金术师把移动距离改为 4 格。', task('setPrimaryBase', { id, base: 4 }))
+      enqueue(race, value ? effect(id, '炼金术士把移动距离改为 4 格。', task('setPrimaryBase', { id, base: 4 }))
         : task('setPrimaryBase', { id, base: race.turn.roll }));
       break;
     case 'rocket':
@@ -848,7 +851,7 @@ function refreshCopycats(G) {
   for (const inst of seatOrder(G).filter(inst => isCopycat(inst) || inst.grafts?.includes('copycat'))) {
     const leaders = copyOptions(race, inst);
     if (leaders.length < 2 || leaders.some(other => idOf(other) === inst.copyTarget)) continue;
-    choice(race, idOf(inst), '复制猫 · 选择一名并列领先者', leaders.map(racerOption), task('copy', { id: idOf(inst) }), false);
+    choice(race, idOf(inst), '模仿猫 · 选择一名并列领先者', leaders.map(racerOption), task('copy', { id: idOf(inst) }), false);
     return true;
   }
   return false;

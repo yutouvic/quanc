@@ -79,7 +79,7 @@ export function createSecondWindEngine(api) {
         return true;
       case 'understudy': {
         const targets = active(race).filter(other => other !== inst && !['understudy', 're_runner'].includes(rawSkill(race, other)));
-        chooseTarget(G, inst, '替身演员 · 选择要复制的参赛选手', targets, task('understudyTarget'), false);
+        chooseTarget(G, inst, '替补 · 选择要复制的参赛选手', targets, task('understudyTarget'), false);
         return true;
       }
       default:
@@ -96,14 +96,14 @@ export function createSecondWindEngine(api) {
       case 'diva': {
         const last = Math.min(...active(race).map(other => other.pos));
         const targets = first(others, inst.pos !== last);
-        chooseTarget(G, inst, '绝色美人 · 选择交换位置的选手', targets, task('divaTarget'), false);
+        chooseTarget(G, inst, '天后 · 选择交换位置的选手', targets, task('divaTarget'), false);
         break;
       }
       case 'kingtripper':
-        chooseTarget(G, inst, '绊倒王 · 选择当前领先者', first(active(race)), task('tripLeader'));
+        chooseTarget(G, inst, '绊王者 · 选择当前领先者', first(active(race)), task('tripLeader'));
         break;
       case 'kraken':
-        if (!inst.krakenUsed) choice(race, id, '克拉肯 · 每场限一次，传送并绊倒所有其他选手？', [option(true, '发动')], task('krakenDecision', { id }));
+        if (!inst.krakenUsed) choice(race, id, '触手怪 · 每场限一次，传送并绊倒所有其他选手？', [option(true, '发动')], task('krakenDecision', { id }));
         break;
       case 'soulmate': {
         const partner = racer(race, inst.soulmate);
@@ -114,18 +114,18 @@ export function createSecondWindEngine(api) {
       }
       case 'tail': {
         const ahead = others.filter(other => other.pos > inst.pos);
-        if (ahead.length) chooseTarget(G, inst, '尾巴 · 传送到前方最近选手身后', first(ahead, true), task('tailWarp'));
+        if (ahead.length) chooseTarget(G, inst, '小尾巴 · 传送到前方最近选手身后', first(ahead, true), task('tailWarp'));
         break;
       }
       case 'speed_demon':
         if (others.length && others.every(other => inst.pos - other.pos >= 4)) {
-          enqueue(race, effect(id, '速度恶魔领先至少 4 格，被淘汰。', task('eliminate', { id })));
+          enqueue(race, effect(id, '飙车狂领先至少 4 格，被淘汰。', task('eliminate', { id })));
         }
         break;
       case 'spoilsport': {
         const opponents = race.instances.filter(other => other !== inst && (other.alive || other.place));
         if (opponents.length && opponents.every(other => other.pos - inst.pos >= 5)) {
-          addRacePoints(G, inst, 3, '爱哭鬼终止比赛');
+          addRacePoints(G, inst, 3, '玩不起终止比赛');
           race.ended = true;
           say(G, inst, '终止了比赛，已经冲线的奖牌保留。');
         }
@@ -147,7 +147,7 @@ export function createSecondWindEngine(api) {
       return true;
     }
     if (ability === 'cheatah') {
-      choice(race, id, '骗子豹 · 秘密选择骰面', DICE.map(value => option(value, String(value))), task('cheatahNumber', { id }), false);
+      choice(race, id, '骗小豹 · 秘密选择骰面', DICE.map(value => option(value, String(value))), task('cheatahNumber', { id }), false);
       return true;
     }
     if (ability === 'mr_dice_guy') {
@@ -260,7 +260,7 @@ export function createSecondWindEngine(api) {
         if (ability === 'bite_mark' && inst.monster && own && job.passed.length) {
           actions.push(effect(id, '怪物咬痕淘汰了被超越的选手。', ...job.passed.map(target => task('eliminate', { id: target }))));
         }
-        if (ability === 'streaker' && own && job.passed.length) actions.push(effect(id, '裸奔者本次移动超越了选手，获得 1 分。', task('g2Point', { id, amount: 1, reason: '裸奔者超越' })));
+        if (ability === 'streaker' && own && job.passed.length) actions.push(effect(id, '裸奔蕉本次移动超越了选手，获得 1 分。', task('g2Point', { id, amount: 1, reason: '裸奔蕉超越' })));
         if (ability === 'magical_athlete' && own && job.primary && race.turn.roll === 6 && job.passed.length) {
           actions.push(effect(id, '魔法运动员绊倒了被超越的选手。', ...job.passed.map(target => task('trip', { id: target }))));
         }
@@ -312,7 +312,7 @@ export function createSecondWindEngine(api) {
     const actions = (race.turn.nemesisMoves ?? []).map(move => travel(move.id, move.value));
     for (const ability of inst.alive ? abilities(race, inst) : []) {
       if (ability === 'hopfrog' && active(race).some(other => other !== inst && other.pos === inst.pos + 1)) {
-        actions.push(effect(id, '蹦跶蛙停在另一名选手身后 1 格，获得额外回合。', task('extraTurn', { id })));
+        actions.push(effect(id, '跃蛙停在另一名选手身后 1 格，获得额外回合。', task('extraTurn', { id })));
       }
       if (ability === 'the_hose') actions.push(task('hoseRoll', { id }));
       if (ability === 'switcharoo') actions.push(task('switchPrompt', { id }));
@@ -324,7 +324,7 @@ export function createSecondWindEngine(api) {
 
   function championBonus(G, winner) {
     for (const inst of seatOrder(G)) {
-      if (has(G, inst, 'stepdad') && leftNeighbor(G, inst) === winner) addRacePoints(G, inst, 3, '后爸支持的选手夺冠');
+      if (has(G, inst, 'stepdad') && leftNeighbor(G, inst) === winner) addRacePoints(G, inst, 3, '后爹支持的选手夺冠');
     }
   }
 
@@ -337,7 +337,7 @@ export function createSecondWindEngine(api) {
     const inherited = inst.finishSkill ?? rawSkill(race, inst);
     inst.alive = false;
     race.firstEliminated ??= inst.playerID;
-    log(G, `${name(inst.racerId)}作为首个冲线者被替身怪淘汰，未获得奖牌。`, idOf(inst), null, 'skill');
+    log(G, `${name(inst.racerId)}作为首个冲线者被黑帮替身淘汰，未获得奖牌。`, idOf(inst), null, 'skill');
     if (substitute !== inst) {
       borrowAbility(G, substitute, inherited);
       substitute.noPostRace = true;
@@ -351,7 +351,7 @@ export function createSecondWindEngine(api) {
     G.returningRacers ??= [];
     for (const inst of race.instances) {
       const ability = rawSkill(race, inst);
-      if ((ability === 'gloth' || inst.grafts?.includes('gloth')) && !inst.place && inst.pos <= TRACK_BY_ID[race.trackId].lane2) addRacePoints(G, inst, 3, '软泥怪赛后技能');
+      if ((ability === 'gloth' || inst.grafts?.includes('gloth')) && !inst.place && inst.pos <= TRACK_BY_ID[race.trackId].lane2) addRacePoints(G, inst, 3, '树懒赛后技能');
       if (ability === 're_runner' && !inst.noPostRace && !G.returningRacers.some(entry => entry.racerId === inst.racerId)) {
         G.returningRacers.push({ racerId: inst.racerId, playerID: inst.playerID });
         say(G, inst, '解锁重播，作为额外选手参加剩余赛事。');
@@ -545,7 +545,7 @@ export function createSecondWindEngine(api) {
       case 'krakenWarp': {
         const moves = active(race).filter(other => other !== inst).map(other => ({ id: idOf(other), from: other.pos, to: inst.pos, warp: true }));
         for (const move of moves) { const other = racer(race, move.id); other.pos = move.to; other.tripped = true; }
-        log(G, '克拉肯将所有其他选手同时传送到自己格子并绊倒。', id, { type: 'move', moves }, 'skill');
+        log(G, '触手怪将所有其他选手同时传送到自己格子并绊倒。', id, { type: 'move', moves }, 'skill');
         enqueue(race, ...moves.map(move => task('arrival', { ...move, passed: [], skipSame: true, spiralVisited: [], ability: rawSkill(race, racer(race, move.id)) })));
         return true;
       }
@@ -603,7 +603,7 @@ export function createSecondWindEngine(api) {
       case 'cheatahGuess': {
         const seats = G.playOrder;
         const right = seats[(seats.indexOf(inst.playerID) + seats.length - 1) % seats.length];
-        choice(race, id, '骗子豹 · 等待右手边玩家猜点数', DICE.map(value => option(value, String(value))), task('cheatahAnswer', { id }), false);
+        choice(race, id, '骗小豹 · 等待右手边玩家猜点数', DICE.map(value => option(value, String(value))), task('cheatahAnswer', { id }), false);
         race.pending.playerID = right;
         return true;
       }
@@ -719,16 +719,16 @@ export function createSecondWindEngine(api) {
         return true;
       }
       case 'divaTarget':
-        enqueue(race, effect(id, '绝色美人发动位置交换。', task('swap', { id, target: value })));
+        enqueue(race, effect(id, '天后发动位置交换。', task('swap', { id, target: value })));
         return true;
       case 'tripLeader':
-        if (value !== null) enqueue(race, effect(id, '绊倒王绊倒领先者。', task('trip', { id: value })));
+        if (value !== null) enqueue(race, effect(id, '绊王者绊倒领先者。', task('trip', { id: value })));
         return true;
       case 'soulmateWarp':
         if (value && racer(race, inst.soulmate)?.alive) enqueue(race, effect(id, '灵魂伴侣传送到目标位置。', travel(id, racer(race, inst.soulmate).pos, true)));
         return true;
       case 'tailWarp':
-        if (value !== null) enqueue(race, effect(id, '尾巴传送到前方最近选手身后。', travel(id, Math.max(0, racer(race, value).pos - 1), true)));
+        if (value !== null) enqueue(race, effect(id, '小尾巴传送到前方最近选手身后。', travel(id, Math.max(0, racer(race, value).pos - 1), true)));
         return true;
       case 'moleMove':
         enqueue(race, value ? effect(id, '鼹鼠直接移动 6 格。', task('primary', { id, base: 6 })) : task('roll', { id }));
