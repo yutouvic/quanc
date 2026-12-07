@@ -174,7 +174,6 @@
 }
 .board-head-cell .chip-icon { font-size: 28px; }
 .board-head-name { font-size: 12px; font-weight: 700; line-height: 1.2; }
-.board-head-cell .fate-badge { font-size: 10px; }
 .board-head-cell.fate-neutral { opacity: 0.8; }
 .board-head-spy {
   --c: #7c8db5; border-style: solid;
@@ -183,9 +182,12 @@
 .board-head-sub { color: #aebbd4; font-weight: 400; opacity: 0.8; }
 
 /* 家族命运状态强化：实心徽章胶囊（计分板本体保持家族配色） */
-.board-head-cell .fate-badge {
-  margin-top: 2px; padding: 1px 8px; border-radius: 999px;
-  font-size: 11px; line-height: 1.4;
+/* 家族命运状态强化：实心徽章胶囊（table-theme 的 #game .fate-badge 固定 20×20，这里需要解除） */
+#game:has(#courtisans-root) .board-head-cell .fate-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; height: auto;
+  margin-top: 2px; padding: 1px 6px; border-radius: 999px;
+  font-size: 9px; line-height: 1.5;
   white-space: nowrap; flex-shrink: 0; max-width: 100%;
 }
 .board-head-cell.fate-favored .fate-badge { background: #2f7d4f; color: #eafff2; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
@@ -392,7 +394,7 @@
   .card:not(.card-mini) .card-frame { gap: 4px; }
   .card:not(.card-mini) .card-emblem { width: 48px; height: 48px; font-size: 34px; }
   .card:not(.card-mini) .card-type { font-size: 11px; }
-  .board-head-cell .fate-badge { padding: 1px 2px; font-size: 10px; }
+  #game:has(#courtisans-root) .board-head-cell .fate-badge { padding: 1px 4px; font-size: 8px; }
 }
 
 /* ============================================================
@@ -956,4 +958,324 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
     margin-right: 9px;
   }
 }
+
+/* ============================================================
+   暗夜东方 · 区域细部美化
+   餐桌 / 领地 / 任务 / 手牌
+   ============================================================ */
+
+/* ---------- 餐桌：四角金饰与内框 ---------- */
+#game:has(#courtisans-root) .table-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    linear-gradient(90deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 0 0 / 30px 1px no-repeat,
+    linear-gradient(180deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 0 0 / 1px 30px no-repeat,
+    linear-gradient(270deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 100% 0 / 30px 1px no-repeat,
+    linear-gradient(180deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 100% 0 / 1px 30px no-repeat,
+    linear-gradient(90deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 0 100% / 30px 1px no-repeat,
+    linear-gradient(0deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 0 100% / 1px 30px no-repeat,
+    linear-gradient(270deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 100% 100% / 30px 1px no-repeat,
+    linear-gradient(0deg, rgba(243, 216, 148, 0.75), rgba(243, 216, 148, 0)) 100% 100% / 1px 30px no-repeat;
+}
+
+/* 家族列：斜纹织物质感 + 得宠/失宠的上下光晕 */
+#game:has(#courtisans-root) .board-col:not(.board-col-spy) {
+  border-color: color-mix(in srgb, var(--c) 34%, rgba(217, 178, 92, 0.5));
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--c) 10%, transparent), transparent 66%),
+    repeating-linear-gradient(45deg, rgba(255, 240, 200, 0.022) 0 5px, transparent 5px 10px),
+    rgba(4, 15, 11, 0.58);
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.38);
+}
+
+#game:has(#courtisans-root) .board-row[data-zone="favored"] .board-col {
+  box-shadow:
+    inset 0 10px 20px rgba(127, 224, 163, 0.05),
+    inset 0 0 20px rgba(0, 0, 0, 0.36);
+}
+
+#game:has(#courtisans-root) .board-row[data-zone="disfavored"] .board-col {
+  box-shadow:
+    inset 0 -10px 20px rgba(240, 143, 143, 0.06),
+    inset 0 0 20px rgba(0, 0, 0, 0.36);
+}
+
+#game:has(#courtisans-root) .board-col-spy {
+  border-color: rgba(124, 141, 181, 0.5);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(124, 141, 181, 0.12), transparent 66%),
+    repeating-linear-gradient(45deg, rgba(190, 205, 235, 0.025) 0 5px, transparent 5px 10px),
+    rgba(8, 14, 26, 0.6);
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.42);
+}
+
+/* 家族计分板：徽章金环 + 底部金线 */
+#game:has(#courtisans-root) .board-head-cell {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c) 26%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(13, 36, 28, 0.96), rgba(6, 17, 13, 0.97));
+  box-shadow:
+    inset 0 0 0 1px rgba(243, 216, 148, 0.1),
+    inset 0 1px 0 rgba(255, 240, 200, 0.08),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+#game:has(#courtisans-root) .board-head-cell::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(243, 216, 148, 0.5), transparent);
+}
+
+#game:has(#courtisans-root) .board-head-cell .chip-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, rgba(217, 178, 92, 0.55));
+  background: radial-gradient(circle at 50% 30%, rgba(255, 240, 200, 0.12), rgba(4, 14, 10, 0.65) 72%);
+  box-shadow:
+    inset 0 0 10px rgba(0, 0, 0, 0.55),
+    0 0 10px color-mix(in srgb, var(--c) 22%, transparent);
+  font-size: 21px;
+}
+
+/* 得宠 / 失宠 / 餐桌 竖排标签：金色竖线串联 */
+#game:has(#courtisans-root) .board-side {
+  position: relative;
+}
+
+#game:has(#courtisans-root) .board-side::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(217, 178, 92, 0.38) 18%, rgba(217, 178, 92, 0.38) 82%, transparent);
+}
+
+#game:has(#courtisans-root) .board-side span {
+  position: relative;
+  z-index: 1;
+  padding: 6px 0;
+  background: linear-gradient(180deg, rgba(6, 17, 13, 0), rgba(6, 17, 13, 0.92) 22%, rgba(6, 17, 13, 0.92) 78%, rgba(6, 17, 13, 0));
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
+}
+
+/* ---------- 领地：金线分隔 + 得分胶囊 ---------- */
+#game:has(#courtisans-root) .territory {
+  border-color: rgba(217, 178, 92, 0.24);
+  background:
+    radial-gradient(70% 90% at 0% 0%, rgba(217, 178, 92, 0.08), transparent 60%),
+    linear-gradient(180deg, rgba(12, 34, 27, 0.9), rgba(7, 20, 16, 0.94));
+  box-shadow:
+    inset 0 0 0 1px rgba(217, 178, 92, 0.07),
+    inset 0 1px 0 rgba(255, 240, 200, 0.05),
+    0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+#game:has(#courtisans-root) .territory-head {
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(217, 178, 92, 0.16);
+}
+
+#game:has(#courtisans-root) .territory.active .territory-head {
+  border-bottom-color: rgba(243, 216, 148, 0.38);
+}
+
+#game:has(#courtisans-root) .territory-name,
+#game:has(#courtisans-root) .territory-name .player-name {
+  font-family: var(--cs-serif);
+  letter-spacing: 0.04em;
+}
+
+#game:has(#courtisans-root) .territory-score {
+  padding: 1px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 178, 92, 0.32);
+  background: linear-gradient(180deg, rgba(217, 178, 92, 0.2), rgba(217, 178, 92, 0.07));
+  color: var(--cs-gold-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  white-space: nowrap;
+}
+
+#game:has(#courtisans-root) .territory-cards .empty-hint {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px dashed rgba(217, 178, 92, 0.22);
+  border-radius: 999px;
+  color: rgba(160, 178, 166, 0.72);
+  font-size: 11px;
+}
+
+/* ---------- 任务：卷轴卡 + 金色菱形题标 ---------- */
+#game:has(#courtisans-root) .task-item {
+  position: relative;
+  overflow: hidden;
+  padding: 9px 12px 10px 14px;
+  border: 1px solid rgba(217, 178, 92, 0.24);
+  border-left: 2px solid rgba(217, 178, 92, 0.62);
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(217, 178, 92, 0.1), transparent 62%),
+    linear-gradient(180deg, rgba(12, 32, 25, 0.92), rgba(7, 18, 14, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.05),
+    0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+#game:has(#courtisans-root) .task-item::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  bottom: 9px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(217, 178, 92, 0.22), transparent);
+}
+
+#game:has(#courtisans-root) .task-item.task-done {
+  border-left-color: #6fce9f;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(111, 206, 159, 0.12), transparent 62%),
+    linear-gradient(180deg, rgba(12, 34, 26, 0.92), rgba(6, 18, 14, 0.94));
+}
+
+#game:has(#courtisans-root) .task-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(217, 178, 92, 0.9);
+}
+
+#game:has(#courtisans-root) .task-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 3px;
+  font-size: 14px;
+}
+
+#game:has(#courtisans-root) .task-name::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f3d894, #c79a45);
+  box-shadow: 0 0 8px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(#courtisans-root) .task-status {
+  padding: 1px 7px;
+  border: 1px solid rgba(217, 178, 92, 0.25);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: #b9c6bc;
+}
+
+#game:has(#courtisans-root) .task-done .task-status {
+  color: #a9f0c8;
+  border-color: rgba(111, 206, 159, 0.45);
+  background: rgba(47, 125, 79, 0.25);
+  box-shadow: 0 0 10px rgba(111, 206, 159, 0.2);
+}
+
+/* ---------- 手牌：顶部金光 + 摸牌堆胶囊 + 悬停金边 ---------- */
+#game:has(#courtisans-root) .hand-wrap {
+  background:
+    radial-gradient(70% 120% at 50% 0%, rgba(217, 178, 92, 0.1), transparent 68%),
+    radial-gradient(55% 80% at 50% 100%, rgba(0, 0, 0, 0.34), transparent 70%),
+    linear-gradient(180deg, rgba(10, 28, 22, 0.94), rgba(5, 15, 12, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(243, 216, 148, 0.18),
+    0 -14px 34px rgba(0, 0, 0, 0.32);
+}
+
+#game:has(#courtisans-root) .section-label-hand {
+  letter-spacing: 5px;
+}
+
+#game:has(#courtisans-root) .section-label-hand .section-label-sub {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid rgba(217, 178, 92, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #d9c79a;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  #game:has(#courtisans-root) .hand .card:not(.card-disabled) {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  #game:has(#courtisans-root) .hand .card:not(.card-disabled):hover {
+    transform: translateY(-6px);
+    box-shadow:
+      0 16px 30px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(243, 216, 148, 0.5),
+      0 0 18px rgba(217, 178, 92, 0.22);
+  }
+}
+
+/* ---------- 小屏：收紧装饰尺度 ---------- */
+@media (max-width: 768px) {
+  #game:has(#courtisans-root) .table-wrap::after {
+    inset: 8px;
+    border-radius: 9px;
+    background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px;
+  }
+
+  #game:has(#courtisans-root) .board-head-cell .chip-icon {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+    font-size: 17px;
+  }
+
+  #game:has(#courtisans-root) .territory-score {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+
+  #game:has(#courtisans-root) .task-item {
+    padding: 7px 9px 8px 11px;
+  }
+
+  #game:has(#courtisans-root) .task-name {
+    font-size: 13px;
+  }
+
+  #game:has(#courtisans-root) .task-desc {
+    font-size: 10px;
+  }
+
+  #game:has(#courtisans-root) .section-label-hand .section-label-sub {
+    padding: 1px 6px;
+    font-size: 9px;
+  }
+}
+
 

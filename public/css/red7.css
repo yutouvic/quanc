@@ -42,15 +42,18 @@
 .r7-card-dimmed { opacity: 0.4; filter: grayscale(0.6); }
 /* 非关键牌 / 画布区历史弃牌：弱化（降透明 + 去饱和），突出关键牌与当前生效牌 */
 .r7-card-soft { opacity: 0.6; filter: grayscale(0.3); }
-/* 大卡右上角数字特效标记（1/3/5/7）：小闪电 */
+/* 大卡右上角数字特效标记（1/3/5/7）：小闪电（复用奥秘小队的闪电 SVG） */
 .r7-card-fx-badge {
   position: absolute;
   top: 4px; right: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
   font-size: 16px; line-height: 1;
   color: #ffe082;
   text-shadow: 0 0 6px rgba(255, 217, 102, 0.9), 0 1px 2px rgba(0,0,0,0.6);
   pointer-events: none;
 }
+.r7-card-fx-badge .ico { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.r7-card-fx-badge svg { width: 11px; height: 11px; display: block; fill: currentColor; }
 /* 关键牌：从上到下的流光特效（光带沿边框环自上而下扫过）。
    性能优化：用 transform: translateY 移动光带（GPU 合成层，不触发重绘），
    外层 .r7-key-sheen-wrap 用 mask 固定裁剪边框环，不随内层移动。
@@ -426,7 +429,7 @@ body:has(.r7-card) {
   text-shadow: none;
   background: #fff3cf;
   border-radius: 999px;
-  padding: 0 3px;
+  padding: 1px 3px;
 }
 #game:has(.r7-card) .r7-card-selected {
   transform: translateY(-6px);
@@ -527,4 +530,317 @@ body:has(.r7-card) {
     border-left: none;
     border-top: 1px dashed var(--line);
   }
+}
+
+/* ============================================================
+   调色盘区域美化（仅 Red7 · 手账风）
+   四色油彩标题点 / 晕染纸卡 / 点阵调色纸 / 手贴倾斜牌
+   ============================================================ */
+
+/* 区域标题：原来的色条换成四色油彩点 */
+#game:has(.r7-card) .section-label-palette { letter-spacing: .12em; }
+#game:has(.r7-card) .section-label-palette::before {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(#e9a58c 0 25%, #f3d9a8 0 50%, #bfe4cb 0 75%, #cdd1f7 0);
+  box-shadow: 0 0 0 2px #fffaf0, 0 1px 0 3px #e4cfb3;
+}
+
+/* 玩家调色盘面板：米色纸卡 + 珊瑚/薄荷双色晕染 + 贴纸式投影 */
+#game:has(.r7-card) .r7-palette {
+  min-width: 0;
+  padding: 12px 14px;
+  background:
+    radial-gradient(100% 120% at 0% 0%, rgba(233, 165, 140, 0.12), transparent 62%),
+    radial-gradient(90% 120% at 100% 100%, rgba(191, 228, 203, 0.2), transparent 62%),
+    var(--paper);
+  box-shadow:
+    0 4px 0 rgba(228, 207, 179, 0.55),
+    0 12px 22px rgba(122, 96, 66, 0.07);
+}
+#game:has(.r7-card) .r7-palette.me { border-color: #e3bd94; }
+#game:has(.r7-card) .r7-palette.active {
+  background:
+    radial-gradient(100% 120% at 0% 0%, rgba(233, 165, 140, 0.18), transparent 62%),
+    radial-gradient(90% 120% at 100% 100%, rgba(243, 217, 168, 0.28), transparent 62%),
+    #fdf1e3;
+}
+#game:has(.r7-card) .r7-palette.active::before {
+  box-shadow: 0 0 0 2px #f3d3b6, 0 0 22px rgba(233, 165, 140, 0.35);
+}
+
+/* 面板头部：昵称单独一行；手牌数与状态徽章另起一行 */
+#game:has(.r7-card) .r7-palette .territory-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+#game:has(.r7-card) .r7-palette .r7-head-right {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 6px;
+}
+#game:has(.r7-card) .r7-palette .territory-name { font-size: 14px; letter-spacing: .02em; }
+#game:has(.r7-card) .r7-palette .r7-hand-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7d6047;
+  background: #f7ecda;
+  border: 1px dashed #e4cfb3;
+  border-radius: 999px;
+  padding: 0 8px;
+  line-height: 1.7;
+}
+#game:has(.r7-card) .r7-palette .r7-badge { border: 1px solid rgba(255, 255, 255, 0.85); }
+
+/* 牌面承托区：调色盘水印 + 点阵调色纸 + 虚线内框 */
+#game:has(.r7-card) .r7-palette .territory-cards {
+  align-content: flex-start;
+  gap: 8px;
+  min-height: calc(var(--mini-h) + 22px);
+  padding: 9px 10px;
+  border: 1.5px dashed #ecd9bf;
+  border-radius: 14px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23c9a27a' stroke-opacity='.42' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M32 9C18 9 7 19 7 32c0 12 8 19 18 19 5 0 7-3 5-7-2-5 1-8 6-8h8c7 0 13-5 13-12C57 15 45 9 32 9z'/%3E%3Ccircle cx='39' cy='39' r='4.5'/%3E%3C/g%3E%3Cg fill-opacity='.5'%3E%3Ccircle cx='20' cy='22' r='3' fill='%23e9a58c'/%3E%3Ccircle cx='33' cy='16' r='3' fill='%23f3d9a8'/%3E%3Ccircle cx='45' cy='24' r='3' fill='%23bfe4cb'/%3E%3Ccircle cx='19' cy='33' r='2.5' fill='%23cdd1f7'/%3E%3C/g%3E%3C/svg%3E") right 10px center / 46px 46px no-repeat,
+    radial-gradient(circle at 6px 6px, rgba(201, 162, 122, 0.2) 1.4px, transparent 1.6px) 0 0 / 14px 14px,
+    linear-gradient(180deg, #fffdf8 0%, #fdf6ea 100%);
+}
+
+/* 调色盘里的牌稍大一些，像手贴上去的贴纸 */
+#game:has(.r7-card) .r7-palette .r7-card-mini {
+  width: 50px;
+  height: 68px;
+  border-radius: 12px;
+  transform: rotate(-1deg);
+}
+#game:has(.r7-card) .r7-palette .r7-card-mini:nth-child(even) { transform: rotate(1deg); }
+#game:has(.r7-card) .r7-palette .r7-card-mini .r7-num { font-size: 28px; }
+#game:has(.r7-card) .r7-palette .r7-card-mini .r7-color { font-size: 11px; }
+
+/* 空调色盘：虚线小胶囊 + 调色盘图标 */
+#game:has(.r7-card) .r7-palette .empty-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 1;
+  padding: 8px 14px;
+  border: 1px dashed #e0cbb0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+}
+#game:has(.r7-card) .r7-palette .empty-hint::before { content: '🎨'; font-size: 13px; }
+
+/* 回合小旗：轻微倾斜的纸质标签 */
+#game:has(.r7-card) .r7-palette[data-turn-text]:not([data-turn-text=""])::after {
+  transform: rotate(-2deg);
+  box-shadow: 0 2px 0 #e3c187;
+}
+
+/* 手机端：面板与牌再收紧一档，手牌间距略放宽 */
+@media (max-width: 480px) {
+  #game:has(.r7-card) .section-label { margin-bottom: 8px; letter-spacing: .06em; }
+  #game:has(.r7-card) .table-wrap,
+  #game:has(.r7-card) .hand-wrap { padding: 12px; }
+  #game:has(.r7-card) .r7-palette { padding: 8px 9px; border-radius: 14px; }
+  #game:has(.r7-card) .r7-palette .territory-head { margin-bottom: 5px; gap: 4px; }
+  #game:has(.r7-card) .r7-palette .territory-name { font-size: 13px; }
+  #game:has(.r7-card) .r7-palette .r7-hand-count { font-size: 10px; padding: 0 6px; }
+  #game:has(.r7-card) .r7-palette .r7-badge { font-size: 10px; padding: 0 6px; }
+  #game:has(.r7-card) .r7-palette .territory-cards {
+    gap: 5px;
+    min-height: calc(var(--mini-h) + 12px);
+    padding: 6px;
+    border-radius: 11px;
+    background-position: right 6px center, 0 0, 0 0;
+    background-size: 36px 36px, 12px 12px, auto;
+  }
+  #game:has(.r7-card) .r7-palette .r7-card-mini { width: 38px; height: 52px; border-radius: 9px; }
+  #game:has(.r7-card) .r7-palette .r7-card-mini .r7-num { font-size: 22px; }
+  #game:has(.r7-card) .r7-palette .r7-card-mini .r7-color { font-size: 9px; }
+  #game:has(.r7-card) .r7-palette .empty-hint { font-size: 11px; padding: 6px 10px; }
+  #game:has(.r7-card) .hand { gap: 8px; }
+
+  /* 规则一览：收紧字号与内边距，减少名称折行 */
+  #game:has(.r7-card) .r7-rules { gap: 4px; }
+  #game:has(.r7-card) .r7-rule-card { padding: 4px 2px; }
+  #game:has(.r7-card) .r7-rule-card-name { font-size: 11px; }
+  #game:has(.r7-card) .r7-rule-card-desc { font-size: 9px; }
+}
+
+/* ============================================================
+   画布区 / 手牌区美化（仅 Red7 · 手账风）
+   笔触标题点 / 当前规则色卡 / 色卡册 / 画布纸托 / 手牌纸托
+   ============================================================ */
+
+/* 区域标题的小图标：画布=青绿到珊瑚的笔触，手牌=赭黄油彩点 */
+#game:has(.r7-card) .section-label-canvas::before {
+  width: 12px;
+  height: 17px;
+  border-radius: 7px 5px 8px 4px;
+  background: linear-gradient(180deg, #8fd3d8 0%, #bfe4cb 58%, #e9a58c 100%);
+  transform: rotate(-7deg);
+  box-shadow: 0 0 0 2px #fffaf0, 0 1px 0 3px #e4cfb3;
+}
+#game:has(.r7-card) .section-label-hand::before {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff8e8, #e9c78f 58%, #d9a45b 100%);
+  box-shadow: 0 0 0 2px #fffaf0, 0 1px 0 3px #e4cfb3;
+}
+
+/* 当前规则：带「当前规则」小标签的色卡纸 */
+#game:has(.r7-card) .r7-rule {
+  position: relative;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 2px dashed color-mix(in srgb, var(--c) 55%, #f0ddc6);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 100% at 0% 50%, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%),
+    var(--paper);
+  box-shadow: 0 3px 0 rgba(228, 207, 179, 0.5);
+}
+#game:has(.r7-card) .r7-rule::before {
+  content: '当前规则';
+  position: absolute;
+  top: -9px;
+  left: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #a3896f;
+  font-size: 10px;
+  letter-spacing: .12em;
+}
+#game:has(.r7-card) .r7-rule-chip {
+  width: 42px;
+  height: 42px;
+  border: 3px solid #fffaf0;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9), transparent 52%),
+    color-mix(in srgb, var(--c) 52%, #fffaf0);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--c) 22%, #eadbc6),
+    0 6px 12px rgba(122, 96, 66, 0.12);
+}
+
+/* 7 色规则一览：顶部色条的色卡册 */
+#game:has(.r7-card) .r7-rules { gap: 6px; }
+#game:has(.r7-card) .r7-rule-card {
+  position: relative;
+  padding: 8px 4px 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--c) 40%, #f0ddc6);
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 2px 0 rgba(228, 207, 179, 0.4);
+  overflow: hidden;
+}
+#game:has(.r7-card) .r7-rule-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: color-mix(in srgb, var(--c) 65%, #fffaf0);
+}
+#game:has(.r7-card) .r7-rule-card-active {
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--c) 62%, #fff);
+  background: color-mix(in srgb, var(--c) 16%, #fffaf0);
+  box-shadow:
+    0 0 0 2px #fffaf0,
+    0 0 0 3px color-mix(in srgb, var(--c) 30%, #e4cfb3),
+    0 4px 10px rgba(122, 96, 66, 0.12);
+}
+#game:has(.r7-card) .r7-rule-card-name { color: #6b5442; }
+#game:has(.r7-card) .r7-rule-card-desc { color: #8a7460; opacity: 1; }
+
+/* 比较规则提示：便签条 */
+#game:has(.r7-card) .r7-rule-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px dashed #e8d5bc;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.85);
+  color: #8a7460;
+  font-size: 12px;
+}
+#game:has(.r7-card) .r7-rule-hint::before {
+  content: '✎';
+  color: #c9a27a;
+  font-weight: 700;
+}
+
+/* 画布弃牌区：点阵纸托 + 画笔水印 */
+#game:has(.r7-card) .r7-canvas {
+  margin-top: 0;
+  padding: 9px 10px;
+  min-height: calc(var(--mini-h) + 22px);
+  border: 1.5px dashed #ecd9bf;
+  border-radius: 14px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23c9a27a' stroke-opacity='.42' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 51c9-1 16-6 21-14l11-18c2-3 5-4 7-2s1 5-1 8L39 44c-5 8-13 13-22 14'/%3E%3Cpath d='M34 27l7 5'/%3E%3C/g%3E%3Ccircle cx='12' cy='47' r='4' fill='%23e9a58c' fill-opacity='.5'/%3E%3C/svg%3E") right 12px center / 44px 44px no-repeat,
+    radial-gradient(circle at 6px 6px, rgba(201, 162, 122, 0.2) 1.4px, transparent 1.6px) 0 0 / 14px 14px,
+    linear-gradient(180deg, #fffdf8 0%, #fdf6ea 100%);
+}
+#game:has(.r7-card) .r7-canvas .empty-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 1;
+  padding: 8px 14px;
+  border: 1px dashed #e0cbb0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+}
+#game:has(.r7-card) .r7-canvas .empty-hint::before { content: '🖌'; font-size: 13px; }
+#game:has(.r7-card) .r7-canvas-cards { gap: 8px; }
+#game:has(.r7-card) .r7-canvas .r7-card-mini { border-radius: 10px; }
+
+/* 手牌区：摸牌堆做成虚线胶囊，手牌放进柔和纸托 */
+#game:has(.r7-card) .section-label-hand .section-label-sub {
+  font-size: 11px;
+  color: #7d6047;
+  background: #f7ecda;
+  border: 1px dashed #e4cfb3;
+  border-radius: 999px;
+  padding: 0 8px;
+  line-height: 1.8;
+  opacity: 1;
+}
+#game:has(.r7-card) .hand {
+  padding: 10px;
+  border: 1.5px dashed #ecd9bf;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf8 0%, #fdf6ea 100%);
+}
+#game:has(.r7-card) .hand-wrap .r7-hint { color: #8a7460; font-size: 13px; }
+#game:has(.r7-card) .hand-wrap .r7-hint:not(.r7-hint-forced):not(.r7-hint-suggest)::before {
+  content: '✎ ';
+  color: #c9a27a;
+}
+
+@media (max-width: 480px) {
+  #game:has(.r7-card) .r7-rule { padding: 10px 11px; }
+  #game:has(.r7-card) .r7-rule-chip { width: 36px; height: 36px; border-width: 2px; }
+  #game:has(.r7-card) .r7-rule-card { padding: 6px 2px 5px; border-radius: 10px; }
+  #game:has(.r7-card) .r7-rule-card::before { height: 3px; }
+  #game:has(.r7-card) .r7-rule-hint { padding: 6px 8px; font-size: 11px; }
+  #game:has(.r7-card) .r7-canvas {
+    padding: 6px;
+    min-height: calc(var(--mini-h) + 12px);
+    border-radius: 11px;
+    background-position: right 6px center, 0 0, 0 0;
+    background-size: 34px 34px, 12px 12px, auto;
+  }
+  #game:has(.r7-card) .r7-canvas .empty-hint { font-size: 11px; padding: 6px 10px; }
+  #game:has(.r7-card) .hand { padding: 8px; border-radius: 13px; gap: 6px; }
+  #game:has(.r7-card) .section-label-hand .section-label-sub { font-size: 10px; padding: 0 6px; }
 }

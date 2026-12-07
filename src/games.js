@@ -24,7 +24,7 @@ export const GAMES = [
   {
     title: 'Courtisans',
     chineseTitle: '宫廷权谋',
-    cover: 'assets/library/courtisans.webp?v=2',
+    cover: 'assets/library/courtisans.webp?v=3',
     tagline: '2-5 人 · 拔河机制',
     description: '六大家族争名逐利，是扶持，是制衡，还是打压？间谍潜伏、刺客暗算、贵族权重，阴谋一触即发。',
     icon: '🦁',
@@ -60,7 +60,7 @@ export const GAMES = [
   {
     title: 'Presages',
     chineseTitle: '奥秘小队',
-    cover: 'assets/library/presages.webp?v=2',
+    cover: 'assets/library/presages.webp?v=3',
     tagline: '4-6 人 · 团队对抗 · 奥秘对决',
     description: '玩家结成小队，在禁止沟通的默契中出牌、结算奥秘效果，率先赢得两轮的小队获胜。',
     icon: '🔮',

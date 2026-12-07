@@ -43,7 +43,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '102';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '117';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -225,7 +225,7 @@ function handCardNode(card, { onClick, selected = false } = {}) {
       el('div', { class: 'card-tex' }),
       el('div', { class: 'card-gloss' }),
       el('div', { class: 'card-emblem' }, [svgNode(FAMILY_ICONS[card.family])]),
-      el('div', { class: 'card-fam', text: f.name }),
+      el('div', { class: 'card-fam', text: f.name.replace(/族$/, '') }),
       el('div', { class: 'card-type' }, typeKids),
     ]),
   ];
@@ -268,7 +268,7 @@ function miniCardNode(card, { onClick, disabled = false, title = '' } = {}) {
       el('div', { class: 'card-tex' }),
       el('div', { class: 'card-gloss' }),
       el('div', { class: 'card-emblem' }, [svgNode(FAMILY_ICONS[card.family])]),
-      el('div', { class: 'card-fam', text: f.name }),
+      el('div', { class: 'card-fam', text: f.name.replace(/族$/, '') }),
       el('div', { class: 'card-type' }, typeKids),
     ]),
   ];
@@ -411,10 +411,11 @@ function renderTable(G, fates) {
     }
     const f = col.family;
     const lbl = fateLabel(fates[f.id].fate);
+    // 家族状态板直接使用文字状态：得宠 / 失宠 / 中立
     return el('div', { class: `board-head-cell ${lbl.cls}`, style: `--c:${f.color}` }, [
       el('span', { class: 'chip-icon' }, [svgNode(FAMILY_ICONS[f.id])]),
       el('span', { class: 'board-head-name', text: f.name }),
-      el('span', { class: 'fate-badge', text: lbl.text, title: lbl.label, 'aria-label': lbl.label }),
+      el('span', { class: 'fate-badge', text: lbl.label, title: lbl.label, 'aria-label': lbl.label }),
     ]);
   });
 
@@ -958,7 +959,9 @@ function red7CardNode(card, { mini = false, selected = false, onClick = undefine
     el('div', { class: 'r7-color', text: card.colorName }),
   ];
   if (!mini && [1, 3, 5, 7].includes(card.number)) {
-    kids.push(el('div', { class: 'r7-card-fx-badge', text: '⚡', title: '数字特效牌' }));
+    kids.push(el('div', { class: 'r7-card-fx-badge', title: '数字特效牌' }, [
+      svgNode(PRESAGES_TIMING_ICONS.lightning),
+    ]));
   }
   // key 牌：嵌套流光元素（外层 mask 固定裁剪边框，内层 transform 移动光带，GPU 加速）
   if (key) {
@@ -1047,7 +1050,10 @@ function renderRed7Players(G, ctx, playerID) {
       turnText = isMe ? '轮到你了' : '该玩家行动中';
     }
     const handCount = Array.isArray(p.hand) ? p.hand.length : p.hand;
-    const rightKids = [el('span', { class: 'r7-hand-count', text: `手牌 ${handCount} 张` })];
+    const rightKids = [el('span', { class: 'r7-hand-count' }, [
+      el('span', { class: 'r7-hand-label', text: '手牌 ' }),
+      el('span', { text: `${handCount} 张` }),
+    ])];
     if (eliminated) rightKids.push(el('span', { class: 'r7-badge r7-badge-out', text: '已出局' }));
     else if (winning) rightKids.push(el('span', { class: 'r7-badge r7-badge-win', text: '优胜' }));
     const headKids = [
@@ -2924,7 +2930,14 @@ function renderMaPlayers(G, ctx, playerID) {
         class: `ma-chip${inst ? ' ma-chip-inst' : used.includes(id) ? ' ma-chip-empty' : ''}${inst?.place ? ` ma-chip-${inst.place}` : ''}`,
         title: (inst?.effectiveSkills ?? [ability.id]).map(id => `${RACER_BY_ID[id].nameCn} · ${RACER_BY_ID[id].description}`).join('\n') || '当前能力失效',
       }, [
-        el('span', { class: 'ma-chip-name', text: maRacerName(id) }),
+        el('button', {
+          type: 'button',
+          class: 'ma-chip-name',
+          text: maRacerName(id),
+          title: '查看技能详情',
+          'aria-label': `查看${maRacerName(id)}的技能详情`,
+          onClick: () => showMaRacerSkill(inst ?? { racerId: id, playerID: pid }),
+        }),
         el('span', { class: 'ma-chip-status', text: status }),
       ]);
     });
