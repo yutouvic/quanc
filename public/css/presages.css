@@ -371,3 +371,524 @@
   .ps-detail-title { font-size: 13px; }
   .ps-panel-hint { font-size: 12px; }
 }
+
+/* ============================================================
+   星界塔罗主题（仅作用于《奥秘小队》）
+   —— 深邃星空、紫色魔法雾、金色星座与律法缎带。
+   —— 以 .ps-player 触发（对局中始终存在）；本文件先于
+      table-theme.css 加载，故选择器统一带 #game:has(.ps-player) 提升优先级。
+   —— 卡牌实景插画、颜色身份与队伍色保持原样，只调整底衬与金线质感。
+   ============================================================ */
+body:has(.ps-player) {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(120, 86, 200, 0.28), transparent 55%),
+    radial-gradient(70% 55% at 88% 8%, rgba(60, 110, 220, 0.18), transparent 62%),
+    radial-gradient(60% 50% at 8% 92%, rgba(138, 92, 201, 0.16), transparent 65%),
+    radial-gradient(100% 100% at 50% 50%, transparent 40%, rgba(2, 4, 12, 0.72) 100%),
+    linear-gradient(165deg, #0b1026 0%, #070b1c 55%, #04060f 100%);
+  background-attachment: fixed;
+  color: #e8e6f2;
+}
+
+/* 星尘与星座连线（内联 SVG，固定铺满视口） */
+body:has(.ps-player)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23f3d894'%3E%3Ccircle cx='20' cy='30' r='1.2' opacity='.85'/%3E%3Ccircle cx='90' cy='14' r='.9' opacity='.55'/%3E%3Ccircle cx='150' cy='48' r='1.5' opacity='.8'/%3E%3Ccircle cx='212' cy='26' r='1' opacity='.5'/%3E%3Ccircle cx='44' cy='104' r='1' opacity='.6'/%3E%3Ccircle cx='118' cy='132' r='1.6' opacity='.9'/%3E%3Ccircle cx='196' cy='96' r='.9' opacity='.45'/%3E%3Ccircle cx='70' cy='188' r='1.3' opacity='.7'/%3E%3Ccircle cx='160' cy='206' r='1' opacity='.55'/%3E%3Ccircle cx='232' cy='164' r='1.4' opacity='.75'/%3E%3Ccircle cx='18' cy='236' r='.8' opacity='.4'/%3E%3Ccircle cx='238' cy='224' r='.9' opacity='.5'/%3E%3C/g%3E%3Cg fill='%239ac0ff'%3E%3Ccircle cx='56' cy='62' r='.9' opacity='.4'/%3E%3Ccircle cx='176' cy='136' r='.8' opacity='.35'/%3E%3Ccircle cx='104' cy='222' r='.9' opacity='.4'/%3E%3Ccircle cx='220' cy='62' r='.8' opacity='.3'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='700'%3E%3Cg fill='none' stroke='%23f3d894' stroke-width='3' opacity='.12'%3E%3Cpath d='M120 180 L230 120 L320 190 L420 130'/%3E%3Cpath d='M700 90 L810 150 L920 100 L1000 170'/%3E%3Cpath d='M180 520 L300 470 L390 540'/%3E%3Cpath d='M520 300 L610 250 L690 320'/%3E%3Cpath d='M80 60 L170 40 L240 90'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f3d894' stroke-width='1.3' opacity='.5'%3E%3Cpath d='M120 180 L230 120 L320 190 L420 130'/%3E%3Cpath d='M700 90 L810 150 L920 100 L1000 170'/%3E%3Cpath d='M180 520 L300 470 L390 540'/%3E%3Cpath d='M520 300 L610 250 L690 320'/%3E%3Cpath d='M80 60 L170 40 L240 90'/%3E%3C/g%3E%3Cg fill='%23f6e0a8' opacity='.85'%3E%3Ccircle cx='120' cy='180' r='2.2'/%3E%3Ccircle cx='230' cy='120' r='1.8'/%3E%3Ccircle cx='320' cy='190' r='2'/%3E%3Ccircle cx='420' cy='130' r='2.2'/%3E%3Ccircle cx='700' cy='90' r='2'/%3E%3Ccircle cx='810' cy='150' r='2.2'/%3E%3Ccircle cx='920' cy='100' r='1.8'/%3E%3Ccircle cx='1000' cy='170' r='2'/%3E%3Ccircle cx='180' cy='520' r='1.8'/%3E%3Ccircle cx='300' cy='470' r='2'/%3E%3Ccircle cx='390' cy='540' r='1.8'/%3E%3Ccircle cx='520' cy='300' r='1.8'/%3E%3Ccircle cx='610' cy='250' r='1.6'/%3E%3Ccircle cx='690' cy='320' r='1.8'/%3E%3Ccircle cx='80' cy='60' r='1.6'/%3E%3Ccircle cx='170' cy='40' r='1.8'/%3E%3Ccircle cx='240' cy='90' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 260px 260px, 1100px 700px;
+  background-position: 0 0, 50% -40px;
+  background-repeat: repeat, repeat;
+  opacity: 0.95;
+}
+
+#game:has(.ps-player) {
+  position: relative;
+  z-index: 1;
+  color: #e8e6f2;
+  --ps-gold: #d9b25c;
+  --ps-gold-bright: #f3d894;
+  --ps-gold-dim: #8a6a2e;
+  --ps-line: rgba(217, 178, 92, 0.24);
+  --ps-violet: #8a5cc9;
+  --ps-violet-bright: #c9a7ff;
+  --ps-text: #e8e6f2;
+  --ps-muted: #9aa4c8;
+  --ps-faint: #6c7699;
+  --ps-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+
+#game:has(.ps-player) ::selection {
+  background: rgba(138, 92, 201, 0.45);
+  color: #f6f1ff;
+}
+
+#game:has(.ps-player) :focus-visible {
+  outline-color: rgba(243, 216, 148, 0.85);
+}
+
+/* ---------- 顶栏 ---------- */
+#game:has(.ps-player) .game-header {
+  border-bottom-color: var(--ps-line);
+}
+
+#game:has(.ps-player) #game-title {
+  display: flex;
+  align-items: center;
+  font-family: var(--ps-serif);
+  font-weight: 600;
+  letter-spacing: 5px;
+  color: #f6e8c2;
+  text-shadow: 0 0 26px rgba(138, 92, 201, 0.45), 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+
+#game:has(.ps-player) #game-title::before {
+  content: "✦";
+  margin-right: 12px;
+  flex: none;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ps-gold-bright);
+  text-shadow: 0 0 14px rgba(243, 216, 148, 0.7);
+}
+
+#game:has(.ps-player) .match-info {
+  color: var(--ps-muted);
+}
+
+#game:has(.ps-player) .match-id {
+  color: var(--ps-gold-bright);
+  background: rgba(138, 92, 201, 0.14);
+  border: 1px solid var(--ps-line);
+  box-shadow: inset 0 1px 0 rgba(243, 216, 148, 0.08);
+}
+
+/* ---------- 按钮 ---------- */
+#game:has(.ps-player) .btn {
+  background: linear-gradient(180deg, rgba(26, 24, 58, 0.92), rgba(10, 10, 28, 0.96));
+  border: 1px solid rgba(217, 178, 92, 0.34);
+  color: #e8d9b4;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(243, 216, 148, 0.07), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+#game:has(.ps-player) .btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(44, 38, 84, 0.95), rgba(18, 16, 44, 0.98));
+  border-color: rgba(243, 216, 148, 0.6);
+  color: #f6e8c2;
+  box-shadow: inset 0 1px 0 rgba(243, 216, 148, 0.12), 0 0 16px rgba(138, 92, 201, 0.3);
+}
+
+#game:has(.ps-player) .btn-primary {
+  background: linear-gradient(150deg, #f3d894 0%, #d9b25c 48%, #a87e33 100%);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 18px rgba(217, 178, 92, 0.3);
+}
+
+#game:has(.ps-player) .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(150deg, #fbe6b2 0%, #e8c471 48%, #b98c3b 100%);
+  color: #160f04;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 26px rgba(243, 216, 148, 0.45);
+}
+
+/* ---------- 面板容器 ---------- */
+#game:has(.ps-player) :is(.table-wrap, .hand-wrap) {
+  position: relative;
+  border: 1px solid var(--ps-line);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(243, 216, 148, 0.06);
+}
+
+#game:has(.ps-player) .table-wrap {
+  background:
+    radial-gradient(60% 80% at 50% 0%, rgba(138, 92, 201, 0.18), transparent 70%),
+    radial-gradient(90% 70% at 100% 100%, rgba(40, 80, 180, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(10, 14, 38, 0.92), rgba(5, 7, 20, 0.95));
+}
+
+#game:has(.ps-player) .hand-wrap {
+  background:
+    linear-gradient(180deg, rgba(14, 16, 44, 0.94), rgba(6, 8, 24, 0.96)),
+    radial-gradient(70% 120% at 50% 0%, rgba(138, 92, 201, 0.12), transparent 70%);
+}
+
+#game:has(.ps-player) :is(.table-wrap, .hand-wrap)::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(217, 178, 92, 0.12);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+/* ---------- 区域标题 ---------- */
+#game:has(.ps-player) .section-label {
+  font-family: var(--ps-serif);
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: #eedcaf;
+  --sc: #d9b25c;
+}
+
+#game:has(.ps-player) .section-label::before {
+  background: linear-gradient(180deg, var(--ps-gold-bright), var(--ps-gold-dim));
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(.ps-player) :is(.section-label-sub, .empty-hint, .dest-title) {
+  color: var(--ps-muted);
+}
+
+/* ---------- 轮次 / 状态 ---------- */
+#game:has(.ps-player) .ps-round-title {
+  font-family: var(--ps-serif);
+  letter-spacing: 3px;
+  color: #f3d894;
+  text-shadow: 0 0 18px rgba(217, 178, 92, 0.25);
+}
+
+#game:has(.ps-player) .ps-round-sub {
+  color: var(--ps-muted);
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-status {
+  background: rgba(138, 92, 201, 0.18);
+  border: 1px solid rgba(201, 167, 255, 0.5);
+  color: #e4d2ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 18px rgba(138, 92, 201, 0.2);
+}
+
+/* ---------- 律法缎带 ---------- */
+#game:has(.ps-player) .ps-law {
+  background: linear-gradient(90deg, rgba(150, 106, 40, 0.9), rgba(232, 196, 113, 0.95), rgba(150, 106, 40, 0.9));
+  border: 1px solid rgba(255, 240, 200, 0.55);
+  border-radius: 999px;
+  color: #1b1206;
+  font-weight: 600;
+  box-shadow:
+    0 0 22px rgba(217, 178, 92, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+#game:has(.ps-player) .ps-law-badge {
+  background: #161022;
+  border: 1px solid rgba(243, 216, 148, 0.5);
+  color: var(--ps-gold-bright);
+}
+
+/* ---------- 揭示 / 上回合摘要 ---------- */
+#game:has(.ps-player) .ps-reveals {
+  color: var(--ps-muted);
+}
+
+#game:has(.ps-player) .ps-reveals-label {
+  color: var(--ps-muted);
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-reveal-chip {
+  background: rgba(138, 92, 201, 0.2);
+  border: 1px solid rgba(201, 167, 255, 0.45);
+  color: #ddc9ff;
+}
+
+#game:has(.ps-player) .ps-last {
+  background: rgba(6, 8, 24, 0.62);
+  border-left: 3px solid var(--tc);
+  color: #cfd3e8;
+}
+
+#game:has(.ps-player) .ps-last-title {
+  filter: brightness(1.25);
+}
+
+#game:has(.ps-player) .ps-reserve {
+  color: var(--ps-faint);
+  opacity: 1;
+}
+
+/* ---------- 玩家领地 ---------- */
+#game:has(.ps-player) .territory {
+  background: linear-gradient(180deg, rgba(18, 20, 50, 0.9), rgba(8, 10, 28, 0.94));
+  border: 1px solid rgba(217, 178, 92, 0.18);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(243, 216, 148, 0.05), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+#game:has(.ps-player) .territory.active {
+  border: 1px solid rgba(243, 216, 148, 0.8);
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(138, 92, 201, 0.22), transparent 65%),
+    linear-gradient(180deg, rgba(30, 26, 72, 0.95), rgba(12, 12, 36, 0.96));
+}
+
+#game:has(.ps-player) .territory.active::before {
+  box-shadow: 0 0 0 1px rgba(243, 216, 148, 0.5), 0 0 28px rgba(138, 92, 201, 0.6);
+  animation: ps-turn-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes ps-turn-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+#game:has(.ps-player) .territory[data-turn-text]:not([data-turn-text=""])::after {
+  background: linear-gradient(150deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5), 0 0 12px rgba(217, 178, 92, 0.35);
+}
+
+#game:has(.ps-player) .territory-name {
+  color: #efeae0;
+}
+
+#game:has(.ps-player) .player-no {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(150deg, #d9b25c, #8a6a2e);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 10px rgba(217, 178, 92, 0.4);
+}
+
+#game:has(.ps-player) .player-me {
+  background: linear-gradient(135deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.5);
+}
+
+#game:has(.ps-player) .ps-player-stats {
+  color: #b9c0dc;
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-stat-done {
+  color: #9ad6a8;
+}
+
+#game:has(.ps-player) .ps-player-team {
+  filter: brightness(1.2);
+}
+
+#game:has(.ps-player) .ps-played-detail {
+  background: rgba(6, 8, 24, 0.62);
+  border-left: 3px solid var(--c);
+  color: #cfd3e8;
+}
+
+#game:has(.ps-player) .ps-played-detail-text {
+  color: #b9c0dc;
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-played-detail-note {
+  color: var(--ps-faint);
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-played-detail-title {
+  filter: brightness(1.35);
+}
+
+/* ---------- 卡牌（插画与身份色保留，加金线 + 紫光） ---------- */
+#game:has(.ps-player) .ps-card {
+  border-width: 2px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--c) 50%, #d9b25c);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(217, 178, 92, 0.2),
+    inset 0 1px 0 rgba(243, 216, 148, 0.12);
+  color: #f4eee0;
+}
+
+#game:has(.ps-player) .ps-card:not(.ps-card-art) {
+  background:
+    radial-gradient(120% 80% at 30% 16%, rgba(243, 216, 148, 0.1), transparent 55%),
+    linear-gradient(158deg, color-mix(in srgb, var(--c) 30%, #10162e), #070b18 138%);
+}
+
+#game:has(.ps-player) .ps-card-mini {
+  border-width: 1px;
+}
+
+#game:has(.ps-player) .ps-card-art {
+  background:
+    linear-gradient(180deg, rgba(6, 8, 22, 0.48) 0%, rgba(6, 8, 22, 0.28) 42%, rgba(6, 8, 22, 0.55) 100%),
+    var(--art) center / cover no-repeat;
+}
+
+#game:has(.ps-player) .ps-card::after {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+#game:has(.ps-player) .ps-head .ps-corner,
+#game:has(.ps-player) .ps-head .ps-name,
+#game:has(.ps-player) .ps-head .ps-sym {
+  background: linear-gradient(rgba(6, 8, 22, 0.62), rgba(6, 8, 22, 0.62)), var(--c);
+  border-color: rgba(243, 216, 148, 0.28);
+  color: #f6f1ff;
+}
+
+#game:has(.ps-player) .ps-card:not(.ps-card-mini) .ps-effect {
+  background: rgba(6, 8, 22, 0.55);
+  border-color: rgba(243, 216, 148, 0.2);
+  color: #e8e6f2;
+}
+
+#game:has(.ps-player) .ps-corner,
+#game:has(.ps-player) .ps-name {
+  color: #f6f1ff;
+}
+
+#game:has(.ps-player) .ps-sym {
+  color: #efe4cc;
+}
+
+#game:has(.ps-player) .ps-card-clickable:hover {
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.6),
+    0 0 22px rgba(138, 92, 201, 0.45),
+    0 0 0 1px rgba(243, 216, 148, 0.5);
+}
+
+#game:has(.ps-player) .ps-card-selected {
+  border: 2px solid var(--ps-gold-bright);
+  outline: 2px solid rgba(243, 216, 148, 0.8);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 26px rgba(138, 92, 201, 0.6),
+    0 10px 22px rgba(0, 0, 0, 0.6);
+}
+
+#game:has(.ps-player) .ps-card-winning {
+  border-color: var(--ps-gold-bright);
+}
+
+#game:has(.ps-player) .ps-card-winning::before {
+  box-shadow: 0 0 0 1px rgba(243, 216, 148, 0.6), 0 0 18px rgba(201, 167, 255, 0.6);
+}
+
+#game:has(.ps-player) .ps-card-dimmed {
+  opacity: 0.34;
+  filter: grayscale(0.6);
+}
+
+/* ---------- 结算预览 / 提示 ---------- */
+#game:has(.ps-player) .ps-preview-win {
+  color: var(--ps-gold-bright);
+  border-color: rgba(243, 216, 148, 0.55);
+  background: rgba(217, 178, 92, 0.16);
+}
+
+#game:has(.ps-player) .ps-preview-discard {
+  color: #9ad6a8;
+  border-color: rgba(122, 214, 151, 0.5);
+  background: rgba(90, 170, 120, 0.16);
+}
+
+#game:has(.ps-player) .ps-panel-title {
+  font-family: var(--ps-serif);
+  letter-spacing: 2px;
+  color: #f3d894;
+}
+
+#game:has(.ps-player) .ps-panel-hint {
+  color: #c3c8de;
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-detail {
+  background: rgba(6, 8, 24, 0.62);
+  border-left: 4px solid var(--c);
+  color: #cfd3e8;
+}
+
+#game:has(.ps-player) .ps-detail-title {
+  filter: brightness(1.35);
+}
+
+#game:has(.ps-player) .ps-detail-text {
+  color: #b9c0dc;
+  opacity: 1;
+}
+
+#game:has(.ps-player) .ps-detail-note {
+  color: var(--ps-faint);
+  opacity: 1;
+}
+
+/* ---------- 结算 ---------- */
+#game:has(.ps-player) .gameover-box {
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(138, 92, 201, 0.22), transparent 65%),
+    linear-gradient(180deg, rgba(16, 18, 46, 0.95), rgba(6, 8, 22, 0.97));
+  border: 1px solid rgba(217, 178, 92, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(243, 216, 148, 0.08);
+}
+
+#game:has(.ps-player) .gameover-box h2 {
+  font-family: var(--ps-serif);
+  letter-spacing: 3px;
+  color: var(--ps-gold-bright);
+}
+
+#game:has(.ps-player) .ps-go-label {
+  color: var(--ps-muted);
+  opacity: 1;
+}
+
+/* ---------- 结束回合浮层（挂在 body 上） ---------- */
+body:has(.ps-player) .end-turn-toast {
+  background: linear-gradient(180deg, rgba(16, 18, 46, 0.97), rgba(6, 8, 22, 0.98));
+  border-color: rgba(217, 178, 92, 0.5);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(138, 92, 201, 0.25);
+}
+
+body:has(.ps-player) .end-turn-toast-text {
+  color: var(--ps-gold-bright);
+}
+
+body:has(.ps-player) .end-turn-toast-close {
+  color: #a9b0cc;
+}
+
+body:has(.ps-player) .end-turn-toast-close:hover {
+  color: #f3d894;
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 768px) {
+  #game:has(.ps-player) :is(.table-wrap, .hand-wrap) {
+    border-radius: 16px;
+  }
+  #game:has(.ps-player) :is(.table-wrap, .hand-wrap)::before {
+    inset: 5px;
+    border-radius: 11px;
+  }
+  #game:has(.ps-player) #game-title {
+    letter-spacing: 3px;
+  }
+}
+
+@media (max-width: 480px) {
+  #game:has(.ps-player) :is(.table-wrap, .hand-wrap) {
+    border-radius: 14px;
+  }
+  #game:has(.ps-player) #game-title::before {
+    font-size: 12px;
+    margin-right: 9px;
+  }
+}

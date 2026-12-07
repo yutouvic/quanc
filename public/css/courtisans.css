@@ -394,3 +394,566 @@
   .card:not(.card-mini) .card-type { font-size: 11px; }
   .board-head-cell .fate-badge { padding: 1px 2px; font-size: 10px; }
 }
+
+/* ============================================================
+   暗夜东方主题（仅作用于「宫廷权谋」）
+   —— 以 #courtisans-root 触发，族徽 SVG 与家族配色保持原样。
+   —— 本文件先于 table-theme.css 加载，故选择器统一带上
+      #game:has(#courtisans-root) 提升优先级。
+   ============================================================ */
+body:has(#courtisans-root) {
+  background:
+    radial-gradient(120% 82% at 50% -12%, rgba(217, 178, 92, 0.22), transparent 55%),
+    radial-gradient(85% 65% at 2% 100%, rgba(20, 80, 62, 0.28), transparent 62%),
+    radial-gradient(80% 60% at 100% 0%, rgba(14, 58, 46, 0.34), transparent 58%),
+    radial-gradient(105% 105% at 50% 48%, transparent 32%, rgba(3, 10, 8, 0.62) 100%),
+    linear-gradient(160deg, rgba(7, 18, 15, 0.34) 0%, rgba(10, 31, 25, 0.27) 55%, rgba(6, 16, 13, 0.46) 100%),
+    url("../assets/courtisans/table-wood.webp") center / 100% 100% no-repeat;
+  background-attachment: fixed;
+  color: #efe4cc;
+}
+
+body:has(#courtisans-root)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E");
+}
+
+#game:has(#courtisans-root) {
+  position: relative;
+  z-index: 1;
+  color: #efe4cc;
+  --cs-gold: #d9b25c;
+  --cs-gold-bright: #f3d894;
+  --cs-gold-dim: #8a6a2e;
+  --cs-line: rgba(217, 178, 92, 0.26);
+  --cs-text: #efe4cc;
+  --cs-muted: #9fb0a5;
+  --cs-faint: #6f8177;
+  --cs-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+
+#game:has(#courtisans-root) ::selection {
+  background: rgba(217, 178, 92, 0.32);
+  color: #fff8e6;
+}
+
+#game:has(#courtisans-root) :focus-visible {
+  outline-color: rgba(243, 216, 148, 0.85);
+}
+
+/* ---------- 顶栏 ---------- */
+#game:has(#courtisans-root) .game-header {
+  border-bottom-color: var(--cs-line);
+}
+
+#game:has(#courtisans-root) #game-title {
+  display: flex;
+  align-items: center;
+  font-family: var(--cs-serif);
+  font-weight: 600;
+  letter-spacing: 5px;
+  color: #f6e8c2;
+  text-shadow: 0 0 26px rgba(217, 178, 92, 0.28), 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+
+#game:has(#courtisans-root) #game-title::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-right: 13px;
+  flex: none;
+  background: linear-gradient(135deg, var(--cs-gold-bright), var(--cs-gold-dim));
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(#courtisans-root) .match-info {
+  color: var(--cs-muted);
+}
+
+#game:has(#courtisans-root) .match-id {
+  color: var(--cs-gold-bright);
+  background: rgba(217, 178, 92, 0.09);
+  border: 1px solid var(--cs-line);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06);
+}
+
+/* ---------- 按钮 ---------- */
+#game:has(#courtisans-root) .btn {
+  background: linear-gradient(180deg, rgba(18, 46, 38, 0.92), rgba(8, 24, 19, 0.96));
+  border: 1px solid rgba(217, 178, 92, 0.36);
+  color: #e8d5a4;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+#game:has(#courtisans-root) .btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(28, 66, 54, 0.95), rgba(12, 34, 27, 0.98));
+  border-color: rgba(243, 216, 148, 0.6);
+  color: #f6e8c2;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.1), 0 0 16px rgba(217, 178, 92, 0.22);
+}
+
+#game:has(#courtisans-root) .btn-primary {
+  background: linear-gradient(150deg, #f3d894 0%, #d9b25c 48%, #a87e33 100%);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 18px rgba(217, 178, 92, 0.28);
+}
+
+#game:has(#courtisans-root) .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(150deg, #fbe6b2 0%, #e8c471 48%, #b98c3b 100%);
+  color: #160f04;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 26px rgba(243, 216, 148, 0.45);
+}
+
+#game:has(#courtisans-root) .btn-favored {
+  background: linear-gradient(180deg, #1c5b45, #103a2d);
+  border-color: rgba(111, 206, 159, 0.5);
+  color: #d9f3e4;
+}
+
+#game:has(#courtisans-root) .btn-favored:hover:not(:disabled) {
+  background: linear-gradient(180deg, #247058, #154636);
+  border-color: rgba(143, 224, 176, 0.75);
+  color: #effff6;
+}
+
+#game:has(#courtisans-root) .btn-disfavored,
+#game:has(#courtisans-root) .btn-leave {
+  background: linear-gradient(180deg, #6d302b, #451b18);
+  border-color: rgba(226, 160, 143, 0.45);
+  color: #ffdcd4;
+}
+
+#game:has(#courtisans-root) .btn-disfavored:hover:not(:disabled),
+#game:has(#courtisans-root) .btn-leave:hover:not(:disabled) {
+  background: linear-gradient(180deg, #84413a, #55231f);
+  border-color: rgba(240, 160, 143, 0.7);
+  color: #fff1ed;
+}
+
+#game:has(#courtisans-root) .btn-undo {
+  border-color: rgba(217, 178, 92, 0.55) !important;
+  color: var(--cs-gold-bright) !important;
+}
+
+#game:has(#courtisans-root) .btn-undo:hover:not(:disabled) {
+  background: rgba(217, 178, 92, 0.14) !important;
+}
+
+/* ---------- 面板容器 ---------- */
+#game:has(#courtisans-root) :is(.table-wrap, .hand-wrap) {
+  position: relative;
+  border: 1px solid var(--cs-line);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 240, 200, 0.05);
+}
+
+#game:has(#courtisans-root) .table-wrap {
+  background:
+    linear-gradient(180deg, rgba(7, 20, 16, 0.84), rgba(5, 14, 11, 0.91)),
+    radial-gradient(62% 82% at 50% 46%, rgba(217, 178, 92, 0.1), transparent 72%),
+    url("../assets/courtisans/table-wood.webp") center / cover no-repeat;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.5),
+    0 0 60px rgba(217, 178, 92, 0.06),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 200, 0.06);
+}
+
+#game:has(#courtisans-root) .hand-wrap {
+  background:
+    linear-gradient(180deg, rgba(10, 28, 22, 0.9), rgba(6, 18, 14, 0.94)),
+    radial-gradient(70% 120% at 50% 0%, rgba(217, 178, 92, 0.07), transparent 70%);
+}
+
+#game:has(#courtisans-root) :is(.table-wrap, .hand-wrap)::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(217, 178, 92, 0.1);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+/* ---------- 区域标题 ---------- */
+#game:has(#courtisans-root) .section-label {
+  font-family: var(--cs-serif);
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: #eedcaf;
+  --sc: #d9b25c;
+}
+
+#game:has(#courtisans-root) .section-label::before {
+  background: linear-gradient(180deg, var(--cs-gold-bright), var(--cs-gold-dim));
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(#courtisans-root) :is(.section-label-sub, .empty-hint, .dest-title) {
+  color: var(--cs-muted);
+}
+
+/* ---------- 玩家领地 ---------- */
+#game:has(#courtisans-root) .territory {
+  background: linear-gradient(180deg, rgba(12, 34, 27, 0.88), rgba(8, 22, 18, 0.93));
+  border: 1px solid rgba(217, 178, 92, 0.18);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.04), 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+#game:has(#courtisans-root) .territory.active {
+  border: 1px solid rgba(243, 216, 148, 0.8);
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(217, 178, 92, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(18, 44, 35, 0.95), rgba(10, 28, 22, 0.96));
+}
+
+#game:has(#courtisans-root) .territory.active::before {
+  box-shadow: 0 0 0 1px rgba(243, 216, 148, 0.5), 0 0 28px rgba(217, 178, 92, 0.55);
+  animation: turn-glow 2.2s ease-in-out infinite;
+}
+
+#game:has(#courtisans-root) .territory[data-turn-text]:not([data-turn-text=""])::after {
+  background: linear-gradient(150deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5), 0 0 12px rgba(217, 178, 92, 0.35);
+}
+
+#game:has(#courtisans-root) .territory-name {
+  color: #efe4cc;
+}
+
+#game:has(#courtisans-root) .territory-score {
+  color: var(--cs-gold-bright);
+  font-weight: 700;
+}
+
+#game:has(#courtisans-root) .player-no {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(150deg, #d9b25c, #8a6a2e);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 10px rgba(217, 178, 92, 0.4);
+}
+
+#game:has(#courtisans-root) .player-me {
+  background: linear-gradient(135deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.5);
+}
+
+/* ---------- 餐桌 ---------- */
+#game:has(#courtisans-root) .board-col {
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--c) 38%, rgba(217, 178, 92, 0.4));
+  background: rgba(5, 16, 12, 0.5);
+}
+
+#game:has(#courtisans-root) .board-col-spy {
+  border-color: rgba(124, 141, 181, 0.5);
+  background: rgba(14, 22, 38, 0.45);
+}
+
+#game:has(#courtisans-root) .board-head-cell {
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, rgba(217, 178, 92, 0.45));
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(10, 30, 23, 0.95), rgba(6, 18, 14, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.05), 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+#game:has(#courtisans-root) .board-head-spy {
+  border-color: rgba(124, 141, 181, 0.55);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(124, 141, 181, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(12, 22, 38, 0.95), rgba(7, 12, 22, 0.95));
+}
+
+#game:has(#courtisans-root) .board-head-name {
+  font-family: var(--cs-serif);
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #f0dfb8;
+}
+
+#game:has(#courtisans-root) .board-head-sub {
+  color: #9fb0c8;
+}
+
+#game:has(#courtisans-root) .board-side span {
+  font-family: var(--cs-serif);
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+#game:has(#courtisans-root) .board-side-favored span {
+  color: #8fe0b0;
+}
+
+#game:has(#courtisans-root) .board-side-disfavored span {
+  color: #f0a08f;
+}
+
+#game:has(#courtisans-root) .fate-badge {
+  font-family: var(--cs-serif);
+  font-weight: 700;
+}
+
+#game:has(#courtisans-root) .fate-favored .fate-badge {
+  color: #8fe0b0;
+  text-shadow: 0 0 10px rgba(111, 206, 159, 0.5);
+}
+
+#game:has(#courtisans-root) .fate-disfavored .fate-badge {
+  color: #f0a08f;
+  text-shadow: 0 0 10px rgba(226, 120, 100, 0.45);
+}
+
+#game:has(#courtisans-root) .fate-neutral .fate-badge {
+  color: #a9b8ae;
+}
+
+/* ---------- 卡牌（族徽与家族色保持不变） ---------- */
+#game:has(#courtisans-root) .card {
+  color: #f2ead8;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--c) 70%, #e8d3a0 18%) 0%,
+    var(--c) 36%,
+    color-mix(in srgb, var(--c) 46%, #04100c 55%) 66%,
+    color-mix(in srgb, var(--c) 66%, #d9b25c 12%) 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(217, 178, 92, 0.26);
+}
+
+#game:has(#courtisans-root) .card-frame {
+  background:
+    radial-gradient(130% 90% at 28% 16%, rgba(255, 240, 210, 0.16), transparent 52%),
+    linear-gradient(165deg,
+      color-mix(in srgb, var(--c) 50%, #0b1712),
+      color-mix(in srgb, var(--c) 30%, #000 62%) 66%);
+  box-shadow: inset 0 0 0 1px rgba(243, 216, 148, 0.14);
+}
+
+#game:has(#courtisans-root) .card-emblem {
+  border: 1px solid color-mix(in srgb, var(--c) 55%, #d9b25c);
+  background: radial-gradient(circle at 34% 28%, rgba(255, 240, 210, 0.14), rgba(3, 10, 8, 0.5) 74%);
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.18),
+    0 2px 7px rgba(0, 0, 0, 0.5),
+    0 0 16px color-mix(in srgb, var(--c) 42%, transparent);
+}
+
+#game:has(#courtisans-root) .card-fam {
+  font-family: var(--cs-serif);
+  letter-spacing: 2px;
+  color: #f4e6c4;
+}
+
+#game:has(#courtisans-root) .card-type {
+  background: rgba(3, 10, 8, 0.55);
+  border-color: rgba(217, 178, 92, 0.25);
+  color: rgba(239, 228, 204, 0.88);
+}
+
+#game:has(#courtisans-root) .card-weight {
+  background: linear-gradient(150deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(217, 178, 92, 0.4);
+}
+
+#game:has(#courtisans-root) .card.card-selected {
+  outline: 2px solid var(--cs-gold-bright);
+  outline-offset: 2px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 26px rgba(243, 216, 148, 0.45);
+}
+
+#game:has(#courtisans-root) .card-back {
+  background: linear-gradient(160deg, #22302b, #101a16 45%, #050c09 72%, #15211c);
+}
+
+#game:has(#courtisans-root) .card-back .card-frame {
+  background:
+    radial-gradient(130% 90% at 28% 16%, rgba(243, 216, 148, 0.08), transparent 52%),
+    repeating-linear-gradient(45deg, rgba(217, 178, 92, 0.05) 0 4px, transparent 4px 8px),
+    linear-gradient(165deg, #16241f, #060e0b 66%);
+  box-shadow: inset 0 0 0 1px rgba(217, 178, 92, 0.24);
+}
+
+#game:has(#courtisans-root) .card-back .card-emblem {
+  color: #cbb77f;
+  border-color: rgba(217, 178, 92, 0.35);
+}
+
+/* ---------- 任务面板 ---------- */
+#game:has(#courtisans-root) .task-item {
+  background: linear-gradient(180deg, rgba(10, 30, 23, 0.88), rgba(6, 18, 14, 0.92));
+  border: 1px solid rgba(217, 178, 92, 0.2);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.04);
+}
+
+#game:has(#courtisans-root) .task-item.task-done {
+  background: linear-gradient(180deg, rgba(24, 70, 52, 0.55), rgba(12, 40, 30, 0.7));
+  border-color: rgba(111, 206, 159, 0.45);
+}
+
+#game:has(#courtisans-root) .task-label {
+  color: var(--cs-gold);
+  opacity: 0.9;
+}
+
+#game:has(#courtisans-root) .task-name {
+  font-family: var(--cs-serif);
+  color: #f0dfb8;
+  letter-spacing: 1px;
+}
+
+#game:has(#courtisans-root) .task-desc {
+  color: var(--cs-muted);
+}
+
+#game:has(#courtisans-root) .task-item .task-status {
+  color: #b9c6bc;
+}
+
+#game:has(#courtisans-root) .task-done .task-status {
+  color: #8fe0b0;
+}
+
+/* ---------- 操作区 ---------- */
+#game:has(#courtisans-root) .turn-actions {
+  border-top-color: rgba(217, 178, 92, 0.16);
+}
+
+#game:has(#courtisans-root) .panel-forced {
+  background: rgba(229, 57, 53, 0.09);
+  border-color: #c65b4b;
+}
+
+#game:has(#courtisans-root) .assassin-title {
+  color: var(--cs-gold-bright);
+}
+
+/* ---------- 结算 ---------- */
+#game:has(#courtisans-root) .gameover-box {
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(217, 178, 92, 0.14), transparent 65%),
+    linear-gradient(180deg, rgba(12, 34, 27, 0.94), rgba(7, 20, 15, 0.96));
+  border: 1px solid rgba(217, 178, 92, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 200, 0.07);
+}
+
+#game:has(#courtisans-root) .gameover-box h2 {
+  font-family: var(--cs-serif);
+  letter-spacing: 3px;
+  color: var(--cs-gold-bright);
+}
+
+#game:has(#courtisans-root) :is(.go-row, .go-task, .go-fam-table) {
+  background: rgba(5, 16, 12, 0.5);
+  border-color: rgba(217, 178, 92, 0.18);
+}
+
+#game:has(#courtisans-root) .go-fam-row + .go-fam-row {
+  border-color: rgba(217, 178, 92, 0.12);
+}
+
+#game:has(#courtisans-root) .go-score {
+  color: var(--cs-gold-bright);
+}
+
+#game:has(#courtisans-root) .go-detail {
+  color: rgba(243, 216, 148, 0.72);
+}
+
+#game:has(#courtisans-root) :is(.go-fam-head .go-fam-total, .go-fam-cell.pos, .go-fam-total.pos) {
+  color: #8fe0b0;
+}
+
+#game:has(#courtisans-root) :is(.go-fam-cell.neg, .go-fam-total.neg) {
+  color: #f0a08f;
+}
+
+#game:has(#courtisans-root) :is(.go-fam-cell.zero, .go-fam-total.zero) {
+  color: #8c9a90;
+}
+
+#game:has(#courtisans-root) .go-fam-label {
+  color: var(--cs-muted);
+}
+
+#game:has(#courtisans-root) .go-task {
+  border-radius: 8px;
+}
+
+#game:has(#courtisans-root) .go-task.go-task-done {
+  background: rgba(24, 70, 52, 0.45);
+  border-color: rgba(111, 206, 159, 0.4);
+}
+
+#game:has(#courtisans-root) .go-task-done .go-task-status {
+  color: #8fe0b0;
+}
+
+#game:has(#courtisans-root) .go-task:not(.go-task-done) .go-task-status {
+  color: var(--cs-muted);
+}
+
+/* ---------- 结束回合浮层（挂在 body 上） ---------- */
+body:has(#courtisans-root) .end-turn-toast {
+  background: linear-gradient(180deg, rgba(10, 30, 23, 0.97), rgba(6, 18, 14, 0.98));
+  border-color: rgba(217, 178, 92, 0.5);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(217, 178, 92, 0.16);
+}
+
+body:has(#courtisans-root) .end-turn-toast-text {
+  color: var(--cs-gold-bright);
+}
+
+body:has(#courtisans-root) .end-turn-toast-close {
+  color: #a9b8ae;
+}
+
+body:has(#courtisans-root) .end-turn-toast-close:hover {
+  color: #f3d894;
+}
+
+/* ---------- 小屏：保持区块压缩，仅调整装饰尺度 ---------- */
+@media (max-width: 768px) {
+  #game:has(#courtisans-root) :is(.table-wrap, .hand-wrap) {
+    border-radius: 16px;
+  }
+  #game:has(#courtisans-root) :is(.table-wrap, .hand-wrap)::before {
+    inset: 5px;
+    border-radius: 11px;
+  }
+  #game:has(#courtisans-root) #game-title {
+    letter-spacing: 3px;
+  }
+}
+
+@media (max-width: 480px) {
+  #game:has(#courtisans-root) :is(.table-wrap, .hand-wrap) {
+    border-radius: 14px;
+  }
+  #game:has(#courtisans-root) #game-title::before {
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+  }
+}
+

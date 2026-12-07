@@ -323,3 +323,208 @@
   .r7-preview-fx::after { animation: none; opacity: 0.6; }
   .r7-preview-draw::after { animation: none; opacity: 0.6; }
 }
+
+/* ============================================================
+   温暖纸艺 · 手账风（仅 Red7）
+   奶油纸底 / 马卡龙色 / 圆角贴纸 / 手绘涂鸦
+   ============================================================ */
+body:has(.r7-card) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23c9a27a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.3'%3E%3Cpath d='M26 39c6-8 12-8 18 0'/%3E%3Cpath d='M196 48l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z'/%3E%3Cpath d='M116 24c0-5 8-5 8 0 0 4-4 7-4 7s-4-3-4-7z'/%3E%3Ccircle cx='74' cy='86' r='2.5'/%3E%3Cpath d='M22 148c10-6 18 2 10 8s-18-2-10-8'/%3E%3Cpath d='M202 138c8 4 8 12 0 14'/%3E%3Cpath d='M120 196l2 5 6 1-5 4 2 6-5-3-5 3 2-6-5-4 6-1z'/%3E%3Ccircle cx='214' cy='196' r='2.5'/%3E%3Cpath d='M64 214c8-8 16 0 8 8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px repeat,
+    radial-gradient(120% 80% at 18% 0%, #fff7e8, transparent 55%),
+    linear-gradient(160deg, #fbf3e4 0%, #f7ecd9 60%, #f3e6d2 100%);
+  background-attachment: fixed;
+  color: #5a4635;
+}
+
+#game:has(.r7-card) {
+  --paper: #fffaf0;
+  --paper-2: #fbf1df;
+  --ink: #5a4635;
+  --muted: #8a7460;
+  --line: #e4cfb3;
+  --coral: #e9a58c;
+}
+
+#game:has(.r7-card) .game-header { border-bottom: 1px dashed var(--line); }
+#game:has(.r7-card) .game-header h1 {
+  color: var(--ink);
+  font-family: "Kaiti SC", "STKaiti", Georgia, serif;
+  letter-spacing: .02em;
+}
+#game:has(.r7-card) .match-id {
+  background: #f8ead7;
+  border: 1px dashed #dcc0a0;
+  color: #7a5b45;
+}
+
+#game:has(.r7-card) .table-wrap,
+#game:has(.r7-card) .hand-wrap {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 24px;
+  box-shadow: 0 10px 24px rgba(122, 96, 66, 0.08);
+}
+#game:has(.r7-card) .table-wrap { padding: 16px; }
+#game:has(.r7-card) .hand-wrap { padding: 16px; }
+
+#game:has(.r7-card) .section-label {
+  color: #7a5b45;
+  --sc: #e0a98d;
+  letter-spacing: .08em;
+}
+#game:has(.r7-card) .section-label-sub { color: var(--muted); }
+
+#game:has(.r7-card) .territory {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 18px;
+}
+#game:has(.r7-card) .territory.active {
+  background: #fdf0e4;
+  border-color: #e9b57e;
+}
+#game:has(.r7-card) .territory.active::before { box-shadow: 0 0 0 2px #f3d3b6; }
+#game:has(.r7-card) .territory[data-turn-text]:not([data-turn-text=""])::after {
+  background: #f6dfb8;
+  color: #6b4a22;
+  border-radius: 999px;
+}
+#game:has(.r7-card) .player-no { background: #e6b69d; border-color: #fff8ee; box-shadow: none; text-shadow: none; }
+#game:has(.r7-card) .player-me { background: #f3d9a8; color: #6b4a22; box-shadow: 0 2px 0 #e3c187; }
+
+/* 卡牌：马卡龙粉彩 + 贴纸质感（保留七色身份） */
+#game:has(.r7-card) .r7-card {
+  border-radius: 16px;
+  background:
+    radial-gradient(110% 75% at 28% 16%, rgba(255, 255, 255, 0.85), transparent 60%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--c) 30%, #fff8ee) 0%,
+      color-mix(in srgb, var(--c) 52%, #fff3e3) 100%);
+  border: 2px solid color-mix(in srgb, var(--c) 40%, #fffdf8);
+  color: #4f3a2a;
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--c) 16%, #eadbc6),
+    0 12px 20px rgba(122, 96, 66, 0.16);
+}
+#game:has(.r7-card) .r7-card:hover {
+  transform: translateY(-4px) rotate(-0.6deg);
+  box-shadow:
+    0 7px 0 color-mix(in srgb, var(--c) 18%, #eadbc6),
+    0 16px 26px rgba(122, 96, 66, 0.2);
+}
+#game:has(.r7-card) .r7-num {
+  color: #4f3a2a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+#game:has(.r7-card) .r7-color {
+  color: #6f523d;
+  text-shadow: none;
+}
+#game:has(.r7-card) .r7-card-fx-badge {
+  color: #b56a3f;
+  text-shadow: none;
+  background: #fff3cf;
+  border-radius: 999px;
+  padding: 0 3px;
+}
+#game:has(.r7-card) .r7-card-selected {
+  transform: translateY(-6px);
+  outline: 3px solid #efb59e;
+  outline-offset: 3px;
+  box-shadow:
+    0 6px 0 #f0d8c8,
+    0 14px 24px rgba(180, 110, 90, 0.22);
+}
+#game:has(.r7-card) .r7-card-dimmed { opacity: 0.45; filter: grayscale(0.35); }
+#game:has(.r7-card) .r7-card-soft { opacity: 0.65; filter: grayscale(0.15); }
+#game:has(.r7-card) .r7-card-mini { border-radius: 10px; box-shadow: 0 3px 0 rgba(210, 186, 158, 0.6), 0 6px 10px rgba(122, 96, 66, 0.12); }
+#game:has(.r7-card) .r7-card-static:hover { transform: none; }
+#game:has(.r7-card) .r7-key-sheen-wrap { border-radius: inherit; }
+
+/* 规则区 */
+#game:has(.r7-card) .r7-rule {
+  background: var(--paper);
+  border: 2px dashed color-mix(in srgb, var(--c) 42%, #f0ddc6);
+  border-radius: 16px;
+  color: var(--ink);
+}
+#game:has(.r7-card) .r7-rule-chip {
+  background: color-mix(in srgb, var(--c) 42%, #fffaf0);
+  border: 2px solid color-mix(in srgb, var(--c) 60%, #fff);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 20%, #eadbc6);
+}
+#game:has(.r7-card) .r7-rule-color { color: #4f3a2a; text-shadow: none; }
+#game:has(.r7-card) .r7-rule-text { color: var(--ink); }
+#game:has(.r7-card) .r7-rule-card {
+  background: color-mix(in srgb, var(--c) 9%, #fffaf0);
+  border: 1px dashed color-mix(in srgb, var(--c) 40%, #f0ddc6);
+  border-radius: 12px;
+  color: #6b5442;
+  opacity: 0.92;
+}
+#game:has(.r7-card) .r7-rule-card-active {
+  background: color-mix(in srgb, var(--c) 17%, #fffaf0);
+  border: 2px solid color-mix(in srgb, var(--c) 62%, #fff);
+  opacity: 1;
+}
+#game:has(.r7-card) .r7-rule-hint { color: var(--muted); }
+
+/* 手账式提示卡 */
+#game:has(.r7-card) .r7-tip {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 18px;
+}
+#game:has(.r7-card) .r7-tip-head {
+  background: #f8edd9;
+  color: #7a5b45;
+  border-bottom: 1px dashed var(--line);
+  letter-spacing: .08em;
+}
+#game:has(.r7-card) .r7-tip-section + .r7-tip-section { border-left: 1px dashed var(--line); }
+#game:has(.r7-card) .r7-tip-foot { border-top: 1px dashed var(--line); }
+#game:has(.r7-card) .r7-preview-title { color: var(--ink); }
+#game:has(.r7-card) .r7-preview-line { color: #6b5442; opacity: 1; }
+#game:has(.r7-card) .r7-preview-fx,
+#game:has(.r7-card) .r7-preview-draw {
+  background: #fde8d8;
+  color: #a35c3a;
+  border-left: 3px solid #e8a07f;
+  border-radius: 0 10px 10px 0;
+}
+#game:has(.r7-card) .r7-preview-fx::after,
+#game:has(.r7-card) .r7-preview-draw::after { box-shadow: none; opacity: 0; animation: none; }
+#game:has(.r7-card) .r7-preview-state-ok { background: #dff0e2; color: #3f6b4c; }
+#game:has(.r7-card) .r7-preview-state-off { background: #efe7db; color: #8a7460; }
+#game:has(.r7-card) .r7-hint { color: #7a6450; opacity: 1; }
+#game:has(.r7-card) .r7-hint-forced,
+#game:has(.r7-card) .r7-hint-suggest { color: #c46a55; }
+#game:has(.r7-card) .r7-hand-count { color: #8a6a4a; }
+#game:has(.r7-card) .r7-badge-win { background: #dff0e2; color: #3f6b4c; }
+#game:has(.r7-card) .r7-badge-out { background: #ece3d6; color: #8a7460; }
+
+/* 按钮：圆角珊瑚色 + 奶油描边 */
+#game:has(.r7-card) .btn { border-radius: 999px; }
+#game:has(.r7-card) .btn-primary,
+#game:has(.r7-card) .btn-favored {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #4f2f22;
+  box-shadow: 0 3px 0 #d98e74;
+}
+#game:has(.r7-card) .btn-primary:hover:not(:disabled),
+#game:has(.r7-card) .btn-favored:hover:not(:disabled) { background: #f0b49d; }
+#game:has(.r7-card) .btn:not(.btn-primary):not(.btn-favored) {
+  background: var(--paper);
+  border: 1px dashed #d8bfa1;
+  color: #7a5b45;
+}
+#game:has(.r7-card) .btn-end-suggest::after { box-shadow: 0 0 0 2px #efb59e; opacity: .7; animation: none; }
+
+@media (max-width: 560px) {
+  #game:has(.r7-card) .r7-tip-section + .r7-tip-section {
+    border-left: none;
+    border-top: 1px dashed var(--line);
+  }
+}

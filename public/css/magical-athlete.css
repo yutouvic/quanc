@@ -1100,3 +1100,276 @@
     flex-direction: column;
   }
 }
+
+/* ============================================================
+   温暖纸艺 · 手账风（仅《胡闹运动会》）
+   奶油纸底 / 马卡龙赛道 / 圆角贴纸 / 手绘涂鸦
+   ============================================================ */
+body:has(.ma-layout) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23c9a27a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.3'%3E%3Cpath d='M26 39c6-8 12-8 18 0'/%3E%3Cpath d='M196 48l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z'/%3E%3Cpath d='M116 24c0-5 8-5 8 0 0 4-4 7-4 7s-4-3-4-7z'/%3E%3Ccircle cx='74' cy='86' r='2.5'/%3E%3Cpath d='M22 148c10-6 18 2 10 8s-18-2-10-8'/%3E%3Cpath d='M202 138c8 4 8 12 0 14'/%3E%3Cpath d='M120 196l2 5 6 1-5 4 2 6-5-3-5 3 2-6-5-4 6-1z'/%3E%3Ccircle cx='214' cy='196' r='2.5'/%3E%3Cpath d='M64 214c8-8 16 0 8 8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px repeat,
+    radial-gradient(120% 80% at 18% 0%, #fff7e8, transparent 55%),
+    linear-gradient(160deg, #fbf3e4 0%, #f7ecd9 60%, #f3e6d2 100%);
+  background-attachment: fixed;
+  color: #5a4635;
+}
+
+#game:has(.ma-layout) {
+  --paper: #fffaf0;
+  --paper-2: #fbf1df;
+  --ink: #5a4635;
+  --muted: #8a7460;
+  --line: #e4cfb3;
+  --coral: #e9a58c;
+}
+
+#game:has(.ma-layout) .game-header { border-bottom: 1px dashed var(--line); }
+#game:has(.ma-layout) .game-header h1 {
+  color: var(--ink);
+  font-family: "Kaiti SC", "STKaiti", Georgia, serif;
+  letter-spacing: .02em;
+}
+#game:has(.ma-layout) .match-id {
+  background: #f8ead7;
+  border: 1px dashed #dcc0a0;
+  color: #7a5b45;
+}
+
+/* 顶部信息与阶段提示 */
+#game:has(.ma-layout) .ma-status-item {
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  box-shadow: 0 2px 0 #f1e2cf;
+}
+#game:has(.ma-layout) .ma-status-label { color: var(--muted); opacity: 1; }
+#game:has(.ma-layout) .ma-race-stage:not([hidden]) {
+  background: #fde9d8;
+  border: 2px dashed #e9b08a;
+  border-radius: 18px;
+  color: #6b4530;
+  box-shadow: 0 4px 0 #f5d6c0;
+  animation: none;
+}
+#game:has(.ma-layout) .ma-race-stage-label {
+  background: #f9dfae;
+  color: #6b4a22;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+#game:has(.ma-layout) .ma-dice-result:not([hidden]) {
+  background: #fff3cf;
+  border: 1px dashed #e3c27f;
+  border-radius: 14px;
+  color: #6b4a22;
+}
+
+/* 赛道：奶油画框 + 马卡龙棋盘 */
+#game:has(.ma-layout) .ma-track {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 24px;
+  padding: clamp(10px, 1.6vw, 18px);
+  box-shadow: 0 10px 24px rgba(122, 96, 66, 0.08);
+}
+#game:has(.ma-layout) .ma-track-grid {
+  --board: #dff3e4;
+  --edge: #a9d3b8;
+  --tile: #f8fcf4;
+  --alternate: #ecf8ef;
+  --accent: #52896b;
+  --endpoint: #bfe4cb;
+  --endpoint-ink: #2f5a44;
+  border-radius: 18px;
+  border-color: var(--edge);
+}
+#game:has(.ma-layout) .ma-track-wild {
+  --board: #e4e6fb;
+  --edge: #b7bce8;
+  --tile: #f8f7ff;
+  --alternate: #eeedff;
+  --accent: #656aa8;
+  --endpoint: #cdd1f7;
+  --endpoint-ink: #3c3f6b;
+}
+#game:has(.ma-layout) .ma-track-twisty {
+  --board: #f3e3ef;
+  --edge: #d5b4cc;
+  --tile: #fdf6fb;
+  --alternate: #f8ecf5;
+  --accent: #9a5f86;
+  --endpoint: #f1d3e6;
+  --endpoint-ink: #5c3852;
+}
+#game:has(.ma-layout) .ma-track-spiral {
+  --board: #dff0ee;
+  --edge: #a8d4cf;
+  --tile: #f5fbfa;
+  --alternate: #eaf7f5;
+  --accent: #4a8c84;
+  --endpoint: #c4e7e1;
+  --endpoint-ink: #28544f;
+}
+#game:has(.ma-layout) .ma-cell {
+  border: 1px solid rgba(120, 95, 70, 0.12);
+  border-radius: 6px;
+  background: var(--tile);
+  color: #5a4635;
+}
+#game:has(.ma-layout) .ma-cell:nth-of-type(even) { background: var(--alternate); }
+#game:has(.ma-layout) .ma-track-grid .ma-cell-start,
+#game:has(.ma-layout) .ma-track-grid .ma-cell-finish {
+  background: var(--endpoint);
+  color: var(--endpoint-ink);
+}
+#game:has(.ma-layout) .ma-cell-lane { border-color: color-mix(in srgb, var(--accent) 55%, #fff); color: var(--endpoint-ink); }
+#game:has(.ma-layout) .ma-track-grid .ma-cell-star { background: #ffe9a8; color: #7a5512; }
+#game:has(.ma-layout) .ma-track-grid .ma-cell-rock { background: #ffd9df; color: #8a4a57; }
+#game:has(.ma-layout) .ma-track-grid .ma-cell-arrow { background: #cdeee6; color: #2f6b5e; }
+#game:has(.ma-layout) .ma-track-scenery { border-color: var(--edge); border-radius: 12px; }
+#game:has(.ma-layout) .ma-track-rules {
+  background: linear-gradient(135deg, var(--board), var(--tile));
+  color: #5a4635;
+  border-radius: 12px;
+}
+#game:has(.ma-layout) .ma-track-legend { color: var(--muted); }
+
+/* 棋子：贴纸标签 */
+#game:has(.ma-layout) .ma-token {
+  border-radius: 999px;
+  border: 1px solid #fff8ee;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(80, 55, 35, 0.45);
+  box-shadow: 0 2px 0 rgba(122, 96, 66, 0.18);
+}
+#game:has(.ma-layout) .ma-token-gold { box-shadow: 0 0 0 2px #f3c96f; }
+#game:has(.ma-layout) .ma-token-silver { box-shadow: 0 0 0 2px #d8dde3; }
+
+/* 操作面板 / 选秀池 / 玩家卡 */
+#game:has(.ma-layout) .ma-panel {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+}
+#game:has(.ma-layout) .ma-panel-post {
+  background: var(--paper);
+  border-color: var(--line);
+  border-radius: 24px;
+  color: var(--ink);
+  box-shadow: 0 10px 24px rgba(122, 96, 66, 0.08);
+}
+#game:has(.ma-layout) .ma-post-hero { border-bottom: 1px dashed var(--line); }
+#game:has(.ma-layout) .ma-post-title { font-family: "Kaiti SC", "STKaiti", Georgia, serif; }
+#game:has(.ma-layout) .ma-post-eyebrow,
+#game:has(.ma-layout) .ma-post-subtitle { color: var(--muted); }
+#game:has(.ma-layout) .ma-rank-line { background: #fffdf8; border: 1px dashed #e6d3ba; border-left: 4px solid var(--c); border-radius: 14px; }
+#game:has(.ma-layout) .ma-rank-winner { background: #fff1c9; border-color: #e3c27f; }
+#game:has(.ma-layout) .ma-pool {
+  background: var(--paper);
+  border: 2px solid #f0dfc9;
+  border-radius: 22px;
+  color: var(--ink);
+  box-shadow: 0 10px 24px rgba(122, 96, 66, 0.08);
+}
+#game:has(.ma-layout) .ma-pool[data-can-pick="true"] {
+  border-color: #e6b58d;
+  box-shadow: 0 0 0 3px #f7dcc8;
+}
+#game:has(.ma-layout) .ma-pool-header h2 {
+  color: var(--ink);
+  font-family: "Kaiti SC", "STKaiti", Georgia, serif;
+}
+#game:has(.ma-layout) .ma-pool-progress { background: #f7ead7; color: #7a5b45; border-radius: 999px; }
+#game:has(.ma-layout) .ma-pool .ma-racer-card {
+  background: #fffdf8;
+  border: 1px dashed #e6d3ba;
+  border-top: 4px solid #a9c9a2;
+  border-radius: 16px;
+  color: var(--ink);
+}
+#game:has(.ma-layout) .ma-pool .ma-racer-name { color: var(--ink); }
+#game:has(.ma-layout) .ma-pool .ma-racer-skill { color: var(--muted); }
+#game:has(.ma-layout) .ma-pool .ma-racer-description { color: #6b5442; border-top: 1px dashed var(--line); }
+#game:has(.ma-layout) .ma-player {
+  background: var(--paper);
+  border: 1px solid #efdfca;
+  border-top: 4px solid var(--c);
+  border-radius: 18px;
+  color: var(--ink);
+  box-shadow: 0 4px 0 #f2e4d2;
+}
+#game:has(.ma-layout) .ma-player-me { background: #fff4e6; }
+#game:has(.ma-layout) .ma-player-turn {
+  border-color: #e6b58d;
+  box-shadow: 0 0 0 3px #f7dcc8;
+}
+#game:has(.ma-layout) .ma-player-you,
+#game:has(.ma-layout) .ma-player-turn-label {
+  background: #e3f1e6;
+  color: #3f6b4c;
+  border-radius: 999px;
+}
+#game:has(.ma-layout) .ma-player-turn-label { background: #f9dfae; color: #745217; }
+#game:has(.ma-layout) .ma-player-score { background: #f9efd9; color: #8a6428; border-radius: 999px; }
+#game:has(.ma-layout) .ma-player-ready { color: #4b7a55; }
+#game:has(.ma-layout) .ma-chip {
+  background: #fdf6ea;
+  border: 1px dashed #ead8c0;
+  border-radius: 12px;
+  color: #5f4a39;
+}
+#game:has(.ma-layout) .ma-chip-status { color: var(--muted); }
+#game:has(.ma-layout) .ma-chip-empty { background: transparent; border-style: dashed; }
+#game:has(.ma-layout) .ma-chip-inst {
+  background: color-mix(in srgb, var(--c) 9%, #fffaf0);
+  border-color: color-mix(in srgb, var(--c) 35%, #ead8c0);
+}
+#game:has(.ma-layout) .ma-chip-gold { background: #fff1c9; border-color: #e3c27f; }
+#game:has(.ma-layout) .ma-chip-silver { background: #f0f2f4; border-color: #d3dbe0; }
+#game:has(.ma-layout) .ma-edition-picker { color: var(--ink); }
+#game:has(.ma-layout) .ma-edition-option {
+  background: var(--paper);
+  border: 1px dashed #d8bfa1;
+  border-radius: 14px;
+}
+#game:has(.ma-layout) .ma-edition-option:has(input:checked) {
+  background: #fde9d8;
+  border-color: #e6b58d;
+}
+#game:has(.ma-layout) .ma-log-section {
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+#game:has(.ma-layout) .ma-log-section > summary { color: #7a5b45; }
+#game:has(.ma-layout) .ma-log { color: #6b5442; }
+
+/* 技能弹窗 */
+#game:has(.ma-layout) .ma-skill-dialog {
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 24px;
+  color: var(--ink);
+}
+#game:has(.ma-layout) .ma-skill-header { border-bottom: 1px dashed var(--line); }
+#game:has(.ma-layout) .ma-skill-header h2 { font-family: "Kaiti SC", "STKaiti", Georgia, serif; }
+
+/* 按钮：圆角珊瑚色 */
+#game:has(.ma-layout) .btn { border-radius: 999px; }
+#game:has(.ma-layout) .btn-primary,
+#game:has(.ma-layout) .btn-favored {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #4f2f22;
+  box-shadow: 0 3px 0 #d98e74;
+}
+#game:has(.ma-layout) .btn-primary:hover:not(:disabled),
+#game:has(.ma-layout) .btn-favored:hover:not(:disabled) { background: #f0b49d; }
+#game:has(.ma-layout) .btn:not(.btn-primary):not(.btn-favored) {
+  background: var(--paper);
+  border: 1px dashed #d8bfa1;
+  color: #7a5b45;
+}

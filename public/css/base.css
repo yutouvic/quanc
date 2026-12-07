@@ -98,8 +98,7 @@ label input:focus, label select:focus {
 label input::placeholder { color: rgba(255, 255, 255, 0.35); }
 .empty-hint { opacity: 0.55; font-size: 13px; }
 
-/* ========== 玩家标识：编号徽章 + 昵称（全局共用） ========== */
-.player-tag { display: inline-flex; align-items: center; gap: 6px; }
+/* ========== 玩家标识：编号徽章 + 昵称（全局共用） ========== */.player-tag { display: inline-flex; align-items: center; gap: 6px; }
 .player-no {
   --pc: #d4a017; /* 座号统一金色，不按座位区分颜色 */
   width: 20px; height: 20px; border-radius: 50%; flex: none;

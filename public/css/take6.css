@@ -410,3 +410,256 @@ button.t6-card:disabled {
 
   .t6-column-pickable { touch-action: manipulation; }
 }
+
+/* ============================================================
+   水彩绘本冒险（仅《谁是牛头王》）
+   米色纸纹 / 水彩晕染 / 手绘牛头角色卡
+   ============================================================ */
+body:has(.t6-layout) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)' opacity='.5'/%3E%3C/svg%3E") 0 0 / 200px 200px repeat,
+    radial-gradient(40% 32% at 10% 6%, rgba(169, 195, 207, 0.42), transparent 72%),
+    radial-gradient(42% 34% at 92% 16%, rgba(217, 164, 91, 0.24), transparent 74%),
+    radial-gradient(46% 36% at 82% 94%, rgba(201, 123, 90, 0.2), transparent 74%),
+    radial-gradient(38% 30% at 6% 90%, rgba(156, 90, 99, 0.14), transparent 72%),
+    linear-gradient(160deg, #f7efdf 0%, #f1e5d0 58%, #ebdcc5 100%);
+  background-attachment: fixed;
+  color: #4a3b2e;
+}
+
+#game:has(.t6-layout) {
+  --wc-paper: #f8f1e3;
+  --wc-paper-2: #f3e8d5;
+  --wc-ink: #4a3b2e;
+  --wc-muted: #8c765f;
+  --wc-line: #c9b295;
+  --wc-sage: #a8bfa8;
+  --wc-ochre: #d9a45b;
+  --wc-terra: #c97b5a;
+  --wc-berry: #9c5a63;
+  --wc-sky: #a9c3cf;
+}
+
+#game:has(.t6-layout) .game-header { border-bottom: 1px dashed var(--wc-line); }
+#game:has(.t6-layout) .game-header h1 {
+  color: var(--wc-ink);
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  letter-spacing: .02em;
+}
+#game:has(.t6-layout) .match-id {
+  background: #efe1c9;
+  border: 1px dashed var(--wc-line);
+  color: #6b533d;
+}
+
+#game:has(.t6-layout) .table-wrap,
+#game:has(.t6-layout) .hand-wrap {
+  background:
+    radial-gradient(52% 44% at 12% 0%, rgba(169, 195, 207, 0.24), transparent 70%),
+    radial-gradient(45% 40% at 94% 100%, rgba(201, 123, 90, 0.14), transparent 74%),
+    var(--wc-paper);
+  border: 1px solid #d7c3a6;
+  border-radius: 22px;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.75), 0 12px 28px rgba(90, 66, 45, 0.1);
+}
+
+#game:has(.t6-layout) .section-label {
+  color: #6b533d;
+  --sc: var(--wc-ochre);
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  letter-spacing: .08em;
+}
+#game:has(.t6-layout) .section-label-sub { color: var(--wc-muted); }
+
+/* 卡牌：水彩纸片 + 手绘牛头角色 */
+#game:has(.t6-layout) .t6-card {
+  --edge: #b9c5ab;
+  --wash: rgba(168, 191, 168, 0.42);
+  --wash-2: rgba(217, 196, 150, 0.3);
+  isolation: isolate;
+  border-radius: 12px;
+  border: 2px solid var(--edge);
+  background:
+    radial-gradient(78% 62% at 18% 12%, rgba(255, 255, 255, 0.85), transparent 62%),
+    radial-gradient(72% 66% at 84% 22%, var(--wash), transparent 70%),
+    radial-gradient(86% 72% at 68% 94%, var(--wash-2), transparent 72%),
+    linear-gradient(150deg, #fcf7eb, #f2e5cd);
+  color: var(--wc-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 6px rgba(90, 66, 45, 0.16);
+}
+#game:has(.t6-layout) .t6-card::before {
+  content: '';
+  position: absolute;
+  inset: 10% 10% 14%;
+  z-index: -1;
+  border-radius: 0;
+  background: url('../assets/take6/bull-head.svg') center / contain no-repeat;
+  opacity: 0.19;
+  filter: sepia(0.15) saturate(0.85);
+  pointer-events: none;
+}
+#game:has(.t6-layout) .t6-card::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(120, 90, 60, 0.24);
+  border-radius: 9px;
+  transform: rotate(-0.35deg);
+  pointer-events: none;
+}
+#game:has(.t6-layout) .t6-card-mini::after { inset: 2px; border-radius: 6px; }
+
+#game:has(.t6-layout) .t6-bulls-1 { --edge: #a9b99b; --wash: rgba(168, 191, 168, 0.4); --wash-2: rgba(217, 196, 150, 0.28); }
+#game:has(.t6-layout) .t6-bulls-2 { --edge: #d3b07c; --wash: rgba(217, 164, 91, 0.38); --wash-2: rgba(201, 123, 90, 0.22); }
+#game:has(.t6-layout) .t6-bulls-3 { --edge: #c98f74; --wash: rgba(201, 123, 90, 0.4); --wash-2: rgba(156, 90, 99, 0.22); }
+#game:has(.t6-layout) .t6-bulls-5,
+#game:has(.t6-layout) .t6-bulls-7 { --edge: #a96b72; --wash: rgba(156, 90, 99, 0.4); --wash-2: rgba(201, 123, 90, 0.28); }
+
+#game:has(.t6-layout) .t6-num {
+  position: relative;
+  z-index: 1;
+  font-family: "Chalkboard SE", "Marker Felt", "Comic Sans MS", "PingFang SC", cursive;
+  font-size: 26px;
+  font-weight: 700;
+  color: #3f3125;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+#game:has(.t6-layout) .t6-bulls {
+  position: relative;
+  z-index: 1;
+  margin-top: 5px;
+  background: rgba(255, 250, 240, 0.74);
+  border: 1px solid rgba(120, 90, 60, 0.22);
+  border-radius: 9px;
+  color: #8c4a3c;
+}
+#game:has(.t6-layout) .t6-card-mini .t6-num { font-size: 18px; }
+
+#game:has(.t6-layout) .t6-card-committed { box-shadow: 0 0 0 2px #7d9b82, 0 3px 6px rgba(90, 66, 45, 0.16); }
+#game:has(.t6-layout) .t6-card-selected {
+  box-shadow: 0 0 0 3px var(--wc-ochre), 0 6px 12px rgba(90, 66, 45, 0.2);
+  transform: translateY(-4px) rotate(-1deg);
+}
+@media (hover: hover) {
+  #game:has(.t6-layout) button.t6-card:hover:not(:disabled):not(.t6-card-selected) {
+    transform: translateY(-3px) rotate(-0.6deg);
+  }
+}
+
+/* 四列：水彩晕染的纸面章节 */
+#game:has(.t6-layout) .t6-column {
+  background:
+    radial-gradient(68% 55% at 18% 8%, rgba(255, 255, 255, 0.7), transparent 64%),
+    radial-gradient(56% 46% at 86% 82%, rgba(168, 191, 168, 0.22), transparent 72%),
+    radial-gradient(60% 50% at 30% 100%, rgba(169, 195, 207, 0.16), transparent 72%),
+    #f6eedf;
+  border: 1.5px dashed var(--wc-line);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.42);
+}
+#game:has(.t6-layout) .t6-column-full {
+  background:
+    radial-gradient(70% 60% at 80% 16%, rgba(201, 123, 90, 0.24), transparent 70%),
+    radial-gradient(60% 50% at 18% 90%, rgba(156, 90, 99, 0.16), transparent 72%),
+    #f7e6dc;
+  border-color: var(--wc-terra);
+}
+#game:has(.t6-layout) .t6-column-pickable {
+  border: 2px solid var(--wc-ochre);
+  background:
+    radial-gradient(70% 60% at 24% 10%, rgba(255, 255, 255, 0.75), transparent 66%),
+    radial-gradient(66% 56% at 82% 88%, rgba(217, 164, 91, 0.34), transparent 72%),
+    #fbf0da;
+  box-shadow: 0 0 0 4px rgba(217, 164, 91, 0.18), 0 8px 20px rgba(90, 66, 45, 0.14);
+  animation: t6-pickable-pulse 2.2s ease-in-out infinite;
+}
+@keyframes t6-pickable-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(217, 164, 91, 0.16), 0 8px 20px rgba(90, 66, 45, 0.14); }
+  50%      { box-shadow: 0 0 0 7px rgba(217, 164, 91, 0.28), 0 10px 24px rgba(90, 66, 45, 0.18); }
+}
+#game:has(.t6-layout) .t6-col-head { border-bottom: 1px dashed var(--wc-line); }
+#game:has(.t6-layout) .t6-col-num {
+  color: #6b533d;
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  font-size: 14px;
+}
+#game:has(.t6-layout) .t6-col-count { color: var(--wc-muted); }
+#game:has(.t6-layout) .t6-column-full .t6-col-count { color: #a6573f; }
+
+#game:has(.t6-layout) .t6-reveal {
+  background: var(--wc-paper-2);
+  border: 1px dashed var(--wc-line);
+  border-radius: 14px;
+}
+#game:has(.t6-layout) .t6-reveal-label { color: #7a5f45; }
+
+/* 玩家面板 */
+#game:has(.t6-layout) .t6-player {
+  background: var(--wc-paper);
+  border: 1px solid #d7c3a6;
+  border-radius: 14px;
+  color: var(--wc-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+#game:has(.t6-layout) .t6-player-self {
+  background: #eef2e6;
+  border-color: var(--wc-sage);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+#game:has(.t6-layout) .t6-player-stats { border-top: 1px dashed var(--wc-line); }
+#game:has(.t6-layout) .t6-hand-count { color: var(--wc-muted); }
+#game:has(.t6-layout) .t6-bulls-tag {
+  background: #f0e1c8;
+  color: #7a5a3a;
+  border-radius: 8px;
+}
+#game:has(.t6-layout) .t6-over66 .t6-bulls-tag { background: #f5dfd6; color: #963f32; }
+#game:has(.t6-layout) .t6-player-status { background: #efe6d6; color: #7d6851; }
+#game:has(.t6-layout) .t6-picked { color: #4f6b54; background: #e2ecd9; }
+#game:has(.t6-layout) .t6-must-choose { color: #8a5a20; background: #f7e6c4; }
+#game:has(.t6-layout) .t6-action-hint { color: var(--wc-muted); }
+#game:has(.t6-layout) .t6-action-forced { color: #a6573f; }
+
+/* 按钮：低饱和森林绿 / 水彩纸次按钮 */
+#game:has(.t6-layout) .btn { border-radius: 12px; }
+#game:has(.t6-layout) .btn-primary,
+#game:has(.t6-layout) .btn-favored {
+  background: #6f8f74;
+  border-color: #6f8f74;
+  color: #fff9ee;
+  box-shadow: 0 3px 0 #55715a;
+}
+#game:has(.t6-layout) .btn-primary:hover:not(:disabled),
+#game:has(.t6-layout) .btn-favored:hover:not(:disabled) { background: #7fa185; }
+#game:has(.t6-layout) .btn:not(.btn-primary):not(.btn-favored) {
+  background: var(--wc-paper);
+  border: 1px dashed var(--wc-line);
+  color: #6b533d;
+}
+
+/* 结算与历史 */
+#game:has(.t6-layout) .gameover-box {
+  background: var(--wc-paper);
+  border: 1px dashed var(--wc-line);
+  border-radius: 18px;
+}
+#game:has(.t6-layout) .go-row-winner {
+  background: linear-gradient(90deg, rgba(217, 164, 91, 0.28), transparent);
+}
+#game:has(.t6-layout) .go-winner-tag { color: #9a6a24; }
+#game:has(.t6-layout) .t6-history {
+  border: 1px dashed var(--wc-line);
+  border-radius: 14px;
+  background: var(--wc-paper);
+}
+#game:has(.t6-layout) .t6-hist-head {
+  background:
+    radial-gradient(80% 120% at 10% 0%, rgba(255, 255, 255, 0.25), transparent 70%),
+    linear-gradient(135deg, #a5794a, #c99a58);
+}
+#game:has(.t6-layout) .t6-hist-row:nth-child(even):not(.t6-hist-head) {
+  background: rgba(201, 178, 149, 0.12);
+}
+#game:has(.t6-layout) .t6-hist-row span:first-child { color: #7a5f45; }

@@ -218,3 +218,549 @@
 @media (prefers-reduced-motion: reduce) {
   .rg-preview-fx::after { animation: none; opacity: 0.6; }
 }
+
+/* ============================================================
+   暗夜东方主题（仅作用于《弑君者》）
+   —— 与「宫廷权谋」共用同一套视觉语言：墨绿木桌、黄铜金线、宋体标题。
+   —— 以 .rg-player 触发（对局中始终存在）；本文件先于
+      table-theme.css 加载，故选择器统一带 #game:has(.rg-player) 提升优先级。
+   —— 花色仍是红桃/方块/梅花/黑桃的身份色，只调整卡面质感与底衬。
+   ============================================================ */
+body:has(.rg-player) {
+  background:
+    radial-gradient(120% 82% at 50% -12%, rgba(217, 178, 92, 0.22), transparent 55%),
+    radial-gradient(85% 65% at 2% 100%, rgba(20, 80, 62, 0.28), transparent 62%),
+    radial-gradient(80% 60% at 100% 0%, rgba(14, 58, 46, 0.34), transparent 58%),
+    radial-gradient(105% 105% at 50% 48%, transparent 32%, rgba(3, 10, 8, 0.62) 100%),
+    linear-gradient(160deg, rgba(7, 18, 15, 0.34) 0%, rgba(10, 31, 25, 0.27) 55%, rgba(6, 16, 13, 0.46) 100%),
+    url("../assets/courtisans/table-wood.webp") center / 100% 100% no-repeat;
+  background-attachment: fixed;
+  color: #efe4cc;
+}
+
+body:has(.rg-player)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E");
+}
+
+#game:has(.rg-player) {
+  position: relative;
+  z-index: 1;
+  color: #efe4cc;
+  --rg-gold: #d9b25c;
+  --rg-gold-bright: #f3d894;
+  --rg-gold-dim: #8a6a2e;
+  --rg-line: rgba(217, 178, 92, 0.26);
+  --rg-text: #efe4cc;
+  --rg-muted: #9fb0a5;
+  --rg-faint: #6f8177;
+  --rg-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+
+#game:has(.rg-player) ::selection {
+  background: rgba(217, 178, 92, 0.32);
+  color: #fff8e6;
+}
+
+#game:has(.rg-player) :focus-visible {
+  outline-color: rgba(243, 216, 148, 0.85);
+}
+
+/* ---------- 顶栏 ---------- */
+#game:has(.rg-player) .game-header {
+  border-bottom-color: var(--rg-line);
+}
+
+#game:has(.rg-player) #game-title {
+  display: flex;
+  align-items: center;
+  font-family: var(--rg-serif);
+  font-weight: 600;
+  letter-spacing: 5px;
+  color: #f6e8c2;
+  text-shadow: 0 0 26px rgba(217, 178, 92, 0.28), 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+
+#game:has(.rg-player) #game-title::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-right: 13px;
+  flex: none;
+  background: linear-gradient(135deg, var(--rg-gold-bright), var(--rg-gold-dim));
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(.rg-player) .match-info {
+  color: var(--rg-muted);
+}
+
+#game:has(.rg-player) .match-id {
+  color: var(--rg-gold-bright);
+  background: rgba(217, 178, 92, 0.09);
+  border: 1px solid var(--rg-line);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06);
+}
+
+/* ---------- 按钮 ---------- */
+#game:has(.rg-player) .btn {
+  background: linear-gradient(180deg, rgba(18, 46, 38, 0.92), rgba(8, 24, 19, 0.96));
+  border: 1px solid rgba(217, 178, 92, 0.36);
+  color: #e8d5a4;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+#game:has(.rg-player) .btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(28, 66, 54, 0.95), rgba(12, 34, 27, 0.98));
+  border-color: rgba(243, 216, 148, 0.6);
+  color: #f6e8c2;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.1), 0 0 16px rgba(217, 178, 92, 0.22);
+}
+
+#game:has(.rg-player) .btn-primary {
+  background: linear-gradient(150deg, #f3d894 0%, #d9b25c 48%, #a87e33 100%);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 18px rgba(217, 178, 92, 0.28);
+}
+
+#game:has(.rg-player) .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(150deg, #fbe6b2 0%, #e8c471 48%, #b98c3b 100%);
+  color: #160f04;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 26px rgba(243, 216, 148, 0.45);
+}
+
+#game:has(.rg-player) .rg-btn-danger {
+  background: linear-gradient(180deg, #6d302b, #451b18);
+  border: 1px solid rgba(226, 160, 143, 0.45);
+  color: #ffdcd4;
+  font-weight: 700;
+}
+
+#game:has(.rg-player) .rg-btn-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #84413a, #55231f);
+  border-color: rgba(240, 160, 143, 0.7);
+  color: #fff1ed;
+}
+
+/* ---------- 面板容器 ---------- */
+#game:has(.rg-player) :is(.table-wrap, .hand-wrap) {
+  position: relative;
+  border: 1px solid var(--rg-line);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 240, 200, 0.05);
+}
+
+#game:has(.rg-player) .table-wrap {
+  background:
+    linear-gradient(180deg, rgba(7, 20, 16, 0.84), rgba(5, 14, 11, 0.91)),
+    radial-gradient(62% 82% at 50% 46%, rgba(217, 178, 92, 0.1), transparent 72%),
+    url("../assets/courtisans/table-wood.webp") center / cover no-repeat;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.5),
+    0 0 60px rgba(217, 178, 92, 0.06),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 200, 0.06);
+}
+
+#game:has(.rg-player) .hand-wrap {
+  background:
+    linear-gradient(180deg, rgba(10, 28, 22, 0.9), rgba(6, 18, 14, 0.94)),
+    radial-gradient(70% 120% at 50% 0%, rgba(217, 178, 92, 0.07), transparent 70%);
+}
+
+#game:has(.rg-player) :is(.table-wrap, .hand-wrap)::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(217, 178, 92, 0.1);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+/* ---------- 区域标题 ---------- */
+#game:has(.rg-player) .section-label {
+  font-family: var(--rg-serif);
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: #eedcaf;
+  --sc: #d9b25c;
+}
+
+#game:has(.rg-player) .section-label::before {
+  background: linear-gradient(180deg, var(--rg-gold-bright), var(--rg-gold-dim));
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.55);
+}
+
+#game:has(.rg-player) :is(.section-label-sub, .empty-hint, .dest-title) {
+  color: var(--rg-muted);
+}
+
+/* ---------- 玩家领地 ---------- */
+#game:has(.rg-player) .territory {
+  background: linear-gradient(180deg, rgba(12, 34, 27, 0.88), rgba(8, 22, 18, 0.93));
+  border: 1px solid rgba(217, 178, 92, 0.18);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.04), 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+#game:has(.rg-player) .territory.active {
+  border: 1px solid rgba(243, 216, 148, 0.8);
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(217, 178, 92, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(18, 44, 35, 0.95), rgba(10, 28, 22, 0.96));
+}
+
+#game:has(.rg-player) .territory.active::before {
+  box-shadow: 0 0 0 1px rgba(243, 216, 148, 0.5), 0 0 28px rgba(217, 178, 92, 0.55);
+  animation: rg-turn-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes rg-turn-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+#game:has(.rg-player) .territory[data-turn-text]:not([data-turn-text=""])::after {
+  background: linear-gradient(150deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5), 0 0 12px rgba(217, 178, 92, 0.35);
+}
+
+#game:has(.rg-player) .territory-name {
+  color: #efe4cc;
+}
+
+#game:has(.rg-player) .player-no {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(150deg, #d9b25c, #8a6a2e);
+  border-color: rgba(255, 240, 200, 0.6);
+  color: #1b1206;
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 10px rgba(217, 178, 92, 0.4);
+}
+
+#game:has(.rg-player) .player-me {
+  background: linear-gradient(135deg, #f3d894, #c79a45);
+  color: #1b1206;
+  box-shadow: 0 0 10px rgba(217, 178, 92, 0.5);
+}
+
+#game:has(.rg-player) .rg-hand-count {
+  color: var(--rg-gold-bright);
+}
+
+/* ---------- 敌人 ---------- */
+#game:has(.rg-player) .rg-enemy {
+  background: linear-gradient(180deg, rgba(12, 34, 27, 0.9), rgba(8, 22, 18, 0.94));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, rgba(217, 178, 92, 0.3));
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.05), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+#game:has(.rg-player) .rg-enemy-name {
+  font-family: var(--rg-serif);
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #f6e8c2;
+  text-shadow: 0 0 18px rgba(217, 178, 92, 0.25);
+}
+
+#game:has(.rg-player) .rg-enemy-line {
+  color: #b9c6bc;
+  opacity: 1;
+}
+
+#game:has(.rg-player) .rg-hpbar {
+  background: rgba(3, 10, 8, 0.6);
+  border-color: rgba(217, 178, 92, 0.25);
+}
+
+#game:has(.rg-player) .rg-hp-fill {
+  background: linear-gradient(90deg, #d98a6a, #b23a2e);
+}
+
+/* ---------- 花色技能看板 ---------- */
+#game:has(.rg-player) .rg-suit-item {
+  background: rgba(5, 16, 12, 0.55);
+  border: 1px solid color-mix(in srgb, var(--c) 42%, rgba(217, 178, 92, 0.28));
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.04);
+}
+
+#game:has(.rg-player) .rg-suit-symbol {
+  color: color-mix(in srgb, var(--c) 78%, #f3d894);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+#game:has(.rg-player) .rg-suit-name {
+  font-family: var(--rg-serif);
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #eedcaf;
+}
+
+#game:has(.rg-player) .rg-suit-desc {
+  color: var(--rg-muted);
+  opacity: 1;
+}
+
+/* ---------- 牌堆 ---------- */
+#game:has(.rg-player) .rg-pile {
+  background: rgba(5, 16, 12, 0.5);
+  border: 1px solid rgba(217, 178, 92, 0.18);
+  border-radius: 12px;
+}
+
+#game:has(.rg-player) .rg-pile-title {
+  font-family: var(--rg-serif);
+  letter-spacing: 1px;
+  color: var(--rg-gold);
+  opacity: 1;
+}
+
+#game:has(.rg-player) .rg-pile-body {
+  color: #d9d0b8;
+}
+
+#game:has(.rg-player) .rg-pile-count {
+  color: var(--rg-muted);
+  opacity: 1;
+}
+
+/* ---------- 徽章 ---------- */
+#game:has(.rg-player) .rg-badge {
+  background: rgba(5, 16, 12, 0.55);
+  border: 1px solid rgba(217, 178, 92, 0.18);
+  color: #cfd8ce;
+}
+
+#game:has(.rg-player) :is(.rg-badge-immune, .rg-badge-damage) {
+  background: rgba(178, 58, 46, 0.22);
+  border-color: rgba(226, 120, 100, 0.4);
+  color: #ff9a8a;
+}
+
+#game:has(.rg-player) .rg-badge-free {
+  background: rgba(142, 108, 201, 0.22);
+  border-color: rgba(171, 143, 224, 0.4);
+  color: #d1b3ff;
+}
+
+#game:has(.rg-player) .rg-badge-shield {
+  background: rgba(92, 107, 192, 0.22);
+  border-color: rgba(129, 143, 219, 0.4);
+  color: #aab6ff;
+}
+
+#game:has(.rg-player) :is(.rg-badge-rank, .rg-badge-active) {
+  background: rgba(217, 178, 92, 0.14);
+  border-color: rgba(217, 178, 92, 0.35);
+  color: var(--rg-gold-bright);
+}
+
+/* ---------- 提示 / 行动预览 ---------- */
+#game:has(.rg-player) .rg-hint {
+  color: #cfd8ce;
+  opacity: 1;
+}
+
+#game:has(.rg-player) .rg-hint-forced {
+  color: #ff9a8a;
+}
+
+#game:has(.rg-player) .rg-preview-line {
+  color: #c9d3c9;
+  opacity: 1;
+}
+
+#game:has(.rg-player) .rg-preview-fx {
+  color: var(--rg-gold-bright);
+  background: rgba(217, 178, 92, 0.12);
+  border-left: 3px solid var(--rg-gold);
+  font-weight: 700;
+}
+
+#game:has(.rg-player) .rg-preview-fx::after {
+  box-shadow: 0 0 10px 2px rgba(217, 178, 92, 0.45);
+  animation: rg-glow-pulse 1.6s ease-in-out infinite;
+  opacity: 1;
+}
+
+#game:has(.rg-player) .rg-damage-total {
+  color: var(--rg-gold-bright);
+}
+
+#game:has(.rg-player) .rg-tip {
+  background: rgba(5, 16, 12, 0.55);
+  border: 1px solid rgba(217, 178, 92, 0.22);
+  border-radius: 14px;
+}
+
+#game:has(.rg-player) .rg-tip-head {
+  font-family: var(--rg-serif);
+  letter-spacing: 3px;
+  color: var(--rg-gold-bright);
+  background: rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid rgba(217, 178, 92, 0.18);
+}
+
+/* ---------- 卡牌（花色身份色保留，卡面转暗夜金线） ---------- */
+#game:has(.rg-player) .rg-card {
+  border: 1px solid rgba(243, 216, 148, 0.28);
+  background:
+    radial-gradient(120% 80% at 30% 18%, rgba(255, 240, 210, 0.18), transparent 55%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--c) 58%, #0b1712) 0%,
+      color-mix(in srgb, var(--c) 34%, #06100c) 46%,
+      color-mix(in srgb, var(--c) 22%, #000 78%) 100%);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(217, 178, 92, 0.22),
+    inset 0 1px 0 rgba(255, 240, 200, 0.08);
+  color: #f6e8c2;
+}
+
+#game:has(.rg-player) .rg-card::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(243, 216, 148, 0.16);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+#game:has(.rg-player) .rg-card-mini::before {
+  inset: 2px;
+  border-radius: 5px;
+}
+
+#game:has(.rg-player) .rg-num {
+  font-family: var(--rg-serif);
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #f6e8c2;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+#game:has(.rg-player) .rg-suit {
+  font-family: var(--rg-serif);
+  letter-spacing: 1px;
+  color: color-mix(in srgb, var(--c) 55%, #f3e4bd);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+#game:has(.rg-player) .rg-card-joker {
+  background:
+    radial-gradient(120% 80% at 30% 18%, rgba(255, 240, 210, 0.2), transparent 55%),
+    linear-gradient(160deg, #3a2f52 0%, #241d36 55%, #0d0a14 100%);
+}
+
+#game:has(.rg-player) .rg-card-joker .rg-num,
+#game:has(.rg-player) .rg-card-joker .rg-suit {
+  color: #eadfb8;
+}
+
+#game:has(.rg-player) .rg-card:hover {
+  box-shadow:
+    0 14px 26px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(217, 178, 92, 0.28),
+    0 0 0 1px rgba(243, 216, 148, 0.5);
+}
+
+#game:has(.rg-player) .rg-card-selected {
+  outline: 2px solid var(--rg-gold-bright);
+  outline-offset: 2px;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(243, 216, 148, 0.45);
+}
+
+#game:has(.rg-player) .rg-card-static:hover {
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(217, 178, 92, 0.22),
+    inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+
+#game:has(.rg-player) .rg-card-dimmed {
+  opacity: 0.42;
+  filter: grayscale(0.5);
+}
+
+/* ---------- 结算 ---------- */
+#game:has(.rg-player) .gameover-box {
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(217, 178, 92, 0.14), transparent 65%),
+    linear-gradient(180deg, rgba(12, 34, 27, 0.94), rgba(7, 20, 15, 0.96));
+  border: 1px solid rgba(217, 178, 92, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 200, 0.07);
+}
+
+#game:has(.rg-player) .gameover-box h2 {
+  font-family: var(--rg-serif);
+  letter-spacing: 3px;
+  color: var(--rg-gold-bright);
+}
+
+#game:has(.rg-player) .go-summary {
+  color: #b9c6bc;
+}
+
+/* ---------- 结束回合浮层（挂在 body 上） ---------- */
+body:has(.rg-player) .end-turn-toast {
+  background: linear-gradient(180deg, rgba(10, 30, 23, 0.97), rgba(6, 18, 14, 0.98));
+  border-color: rgba(217, 178, 92, 0.5);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(217, 178, 92, 0.16);
+}
+
+body:has(.rg-player) .end-turn-toast-text {
+  color: var(--rg-gold-bright);
+}
+
+body:has(.rg-player) .end-turn-toast-close {
+  color: #a9b8ae;
+}
+
+body:has(.rg-player) .end-turn-toast-close:hover {
+  color: #f3d894;
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 768px) {
+  #game:has(.rg-player) :is(.table-wrap, .hand-wrap) {
+    border-radius: 16px;
+  }
+  #game:has(.rg-player) :is(.table-wrap, .hand-wrap)::before {
+    inset: 5px;
+    border-radius: 11px;
+  }
+  #game:has(.rg-player) #game-title {
+    letter-spacing: 3px;
+  }
+}
+
+@media (max-width: 480px) {
+  #game:has(.rg-player) :is(.table-wrap, .hand-wrap) {
+    border-radius: 14px;
+  }
+  #game:has(.rg-player) #game-title::before {
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+  }
+}
+
