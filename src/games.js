@@ -17,6 +17,7 @@ import { RegicideGame } from './regicide.js';
 import { PresagesGame } from './presages.js';
 import { MagicalAthleteGame } from './magical-athlete.js';
 import { Take6Game } from './take6.js';
+import { SplendorGame } from './splendor.js';
 
 export const TAKE6_BULL_ICON = 'assets/take6/bull-head.svg';
 
@@ -92,6 +93,20 @@ export const GAMES = [
     game: Take6Game,
     css: 'css/take6.css',
     template: 'template-take6',
+  },
+  {
+    title: 'Splendor',
+    chineseTitle: '璀璨宝石',
+    cover: 'assets/library/splendor.webp?v=1',
+    coverSize: 'cover',
+    coverPosition: 'center 12%',
+    tagline: '2-4 人 · 宝石交易 · 永久折扣',
+    description: '在沙漠商路上收集宝石、购置发展卡，积累永久折扣与声望，吸引贵族来访。',
+    icon: '💎',
+    color: '#be8043',
+    game: SplendorGame,
+    css: 'css/splendor.css',
+    template: 'template-splendor',
   },
 ];
 

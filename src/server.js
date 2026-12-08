@@ -62,23 +62,29 @@ server.transport.removeClient = socketID => {
 // 命名空间事件校验：boardgame.io 的对局数据库按 matchID 全局共享，重启后
 // 4 位随机 ID 可能被另一款游戏复用。若客户端用旧 matchID 自动重连到错误
 // 游戏的命名空间，sync 会拉到结构不匹配的 G，导致该游戏的 playerView 抛错。
-// 这里在事件分发前拦截 gameName 不匹配的 sync，客户端需重新进入房间。
+// 同步和操作都必须进入所属游戏的命名空间。
 for (const { game } of GAMES) {
   const nsp = server.app._io.of(game.name);
   nsp.on('connection', (socket) => {
     socket.use(async (packet, next) => {
-      if (packet[0] !== 'sync') return next();
+      const [event, action] = packet;
+      const updating = event === 'update';
+      if (event !== 'sync' && !updating) return next();
+      // 璀璨宝石的回合、阶段和结算只能由服务端 move 推进。
+      if (updating && game.name === 'splendor' &&
+          (action?.type !== 'MAKE_MOVE' || action.payload?.playerID !== packet[4])) return;
+      const matchID = updating ? packet[3] : packet[1];
       try {
-        const { metadata } = await server.db.fetch(packet[1], { metadata: true });
-        if (!metadata || rooms.closing.has(packet[1])) {
-          socket.emit('roomClosed', packet[1], { message: '房间已关闭，请重新创建或加入房间。' });
+        const { metadata } = await server.db.fetch(matchID, { metadata: true });
+        if (!metadata || rooms.closing.has(matchID)) {
+          socket.emit('roomClosed', matchID, { message: '房间已关闭，请重新创建或加入房间。' });
           return;
         }
         if (metadata.gameName !== game.name) {
           return;
         }
       } catch {
-        // 查询失败时不拦截，交由 boardgame.io 正常处理
+        if (updating) return;
       }
       next();
     });

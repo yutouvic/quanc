@@ -239,6 +239,74 @@
 
   </template>
 
-  <script src="client.js?v=183"></script>
+  <template id="template-splendor">
+    <div id="splendor-root">
+      <div class="sp-banner">
+        <h2 class="sp-banner-title">璀璨宝石</h2>
+        <div class="sp-banner-score"><strong id="sp-target"></strong><span>声望触发最后一轮</span></div>
+      </div>
+
+      <div class="sp-turnbar" role="status">
+        <span id="sp-round"></span>
+        <strong id="sp-turn"></strong>
+        <span id="sp-status"></span>
+      </div>
+      <section id="sp-results" class="sp-panel sp-results" aria-label="对局结算" hidden></section>
+
+      <div class="sp-layout">
+        <main class="sp-panel sp-market-board">
+          <section aria-labelledby="sp-nobles-title">
+            <h2 id="sp-nobles-title" tabindex="-1">贵族来访</h2>
+            <div id="sp-nobles" class="sp-nobles"></div>
+          </section>
+
+          <section aria-labelledby="sp-market-title">
+            <div class="sp-section-head">
+              <h2 id="sp-market-title">发展卡市场</h2>
+              <span>左侧为各等级牌堆</span>
+            </div>
+            <div id="sp-market" class="sp-market-grid"></div>
+          </section>
+
+          <section aria-labelledby="sp-bank-title">
+            <h2 id="sp-bank-title">筹码库存</h2>
+            <div id="sp-bank" class="sp-bank-tokens"></div>
+            <div id="sp-bank-actions" class="sp-bank-actions"></div>
+            <section id="sp-mandatory" class="end-turn-toast sp-mandatory" tabindex="-1" aria-label="退回超额筹码" hidden></section>
+            <div id="sp-holdings" class="sp-holdings" role="group" aria-label="玩家筹码"></div>
+            <div id="sp-turn-actions" class="sp-turn-actions" role="group" aria-label="回合操作" hidden></div>
+          </section>
+        </main>
+
+        <aside class="sp-side">
+          <section class="sp-panel" aria-labelledby="sp-reserve-title">
+            <div class="sp-section-head">
+              <h2 id="sp-reserve-title">我的预留</h2>
+              <span id="sp-reserve-count"></span>
+            </div>
+            <div id="sp-reserve" class="sp-reserve"></div>
+          </section>
+
+          <section class="sp-panel" aria-labelledby="sp-players-title">
+            <h2 id="sp-players-title">玩家账册</h2>
+            <div id="sp-players" class="sp-players"></div>
+          </section>
+        </aside>
+      </div>
+
+      <dialog id="sp-action-prompt" class="end-turn-toast sp-action-prompt" aria-describedby="sp-action-message">
+        <span id="sp-action-message" class="end-turn-toast-text"></span>
+        <button id="sp-action-confirm" class="btn btn-sm btn-primary" type="button"></button>
+        <button id="sp-action-cancel" class="end-turn-toast-close" type="button" autofocus>×</button>
+      </dialog>
+
+      <dialog class="sp-dialog" aria-labelledby="sp-dialog-title">
+        <h2 id="sp-dialog-title"></h2>
+        <div id="sp-dialog-content"></div>
+      </dialog>
+    </div>
+  </template>
+
+  <script src="client.js?v=204"></script>
 </body>
 </html>

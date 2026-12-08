@@ -1,0 +1,430 @@
+import {
+  GEMS, TOKENS, TOKEN_LIMIT, RESERVE_LIMIT, WIN_PRESTIGE, tokenCount,
+  availableColors, eligibleNobles, bonusesOf, paymentQuote, canTakeGems, canTakeTurnAction,
+} from './splendor.js';
+
+const LABELS = {
+  white: '钻石', blue: '蓝宝石', green: '翡翠', red: '红宝石', black: '缟玛瑙', gold: '黄金',
+};
+const TIERS = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
+const ACTIONS = { take: '拿取了宝石', reserve: '预留了发展卡', buy: '购买了发展卡', pass: '跳过了回合' };
+
+export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }) {
+  let selectedGems = [];
+  let returned = {};
+  let selectedCard = null;
+  let turnKey = null;
+
+  function reset() {
+    selectedGems = [];
+    returned = Object.fromEntries(TOKENS.map(color => [color, 0]));
+    selectedCard = null;
+    turnKey = null;
+  }
+
+  function gem(color, label = LABELS[color]) {
+    return el('span', {
+      class: `sp-gem sp-gem-${color}`, role: label ? 'img' : undefined,
+      'aria-label': label || undefined, 'aria-hidden': label ? undefined : 'true',
+    });
+  }
+
+  function gemAmount(color, count) {
+    return el('span', { class: 'sp-amount', title: LABELS[color] }, [gem(color), String(count)]);
+  }
+
+  function amounts(counts, colors = GEMS, hideZero = false) {
+    return el('span', { class: 'sp-amounts' }, colors.filter(color => !hideZero || counts[color])
+      .map(color => gemAmount(color, counts[color])));
+  }
+
+  function tokenRow(label, tokens, totalId) {
+    return el('div', { class: 'sp-ledger-row' }, [
+      el('span', {}, [
+        `${label} `,
+        el('strong', { id: totalId, class: 'sp-token-count', text: `${tokenCount(tokens)}/${TOKEN_LIMIT}` }),
+      ]),
+      amounts(tokens, TOKENS),
+    ]);
+  }
+
+  function development(card, onClick, affordable = false, selected = false) {
+    const attrs = {
+      class: `sp-development sp-card-${card.bonus}${affordable ? ' sp-affordable' : ''}`,
+      'data-card': card.id,
+    };
+    if (onClick) {
+      Object.assign(attrs, { type: 'button', onClick, 'aria-pressed': String(selected) });
+    }
+    return el(onClick ? 'button' : 'div', attrs, [
+      el('span', { class: 'sp-card-points', title: '声望', 'aria-label': `${card.points} 点声望`, text: String(card.points) }),
+      el('span', { class: 'sp-card-bonus' }, [gem(card.bonus, `永久折扣：${LABELS[card.bonus]}`)]),
+      el('span', { class: 'sp-card-cost' }, [amounts(card.cost, GEMS, true)]),
+      el('span', { class: 'sp-card-tier', 'aria-label': `${card.tier} 级`, text: TIERS[card.tier - 1] }),
+    ]);
+  }
+
+  function nobleTile(noble, onClick) {
+    return el(onClick ? 'button' : 'div', {
+      class: `sp-noble${onClick ? ' sp-claim' : ''}`,
+      type: onClick ? 'button' : undefined,
+      onClick,
+    }, [
+      el('strong', { text: '+3 声望' }),
+      amounts(noble.cost, GEMS, true),
+      ...(onClick ? [el('span', { class: 'sp-claim-label', text: '邀请来访' })] : []),
+    ]);
+  }
+
+  function deedGroup(title, cards) {
+    return el('section', { class: 'sp-deed-group' }, [
+      el('h3', { text: title }),
+      el('div', { class: 'sp-mini-grid' }, cards),
+    ]);
+  }
+
+  function blindCard(tier, pending = false) {
+    const label = `${TIERS[tier - 1]} 级暗牌`;
+    return el('div', { class: 'sp-empty-card', text: pending ? `${label} · 结束回合后可查看` : label });
+  }
+
+  function costBreakdown(card, quote, gold) {
+    const colors = GEMS.filter(color => card.cost[color] > 0);
+    const rows = [
+      ['原始费用', color => gemAmount(color, card.cost[color])],
+      ['折扣', color => gemAmount(color, card.cost[color] - quote.cost[color])],
+      ['折后费用', color => gemAmount(color, quote.cost[color])],
+      ['支付筹码', color => {
+        if (!quote.affordable) return '—';
+        const colored = quote.cost[color] - gold[color];
+        if (!gold[color]) return gemAmount(color, colored);
+        return el('span', { class: 'sp-payment-cell' }, [
+          ...(colored ? [gemAmount(color, colored)] : []),
+          gemAmount('gold', gold[color]),
+        ]);
+      }],
+    ];
+    return el('table', { class: 'sp-cost-table', 'aria-label': '购买费用明细' }, [
+      el('thead', {}, [el('tr', {}, [
+        el('td'),
+        ...colors.map(color => el('th', { scope: 'col', title: LABELS[color] }, [gem(color)])),
+      ])]),
+      el('tbody', {}, rows.map(([label, cell]) => el('tr', {}, [
+        el('th', { scope: 'row', text: label }),
+        ...colors.map(color => el('td', {}, [cell(color)])),
+      ]))),
+    ]);
+  }
+
+  function button(label, onClick, { primary = false, disabled = false, key, ariaLabel } = {}) {
+    return el('button', {
+      type: 'button', class: `btn${primary ? ' btn-primary' : ''}`,
+      text: label, onClick, disabled, 'data-focus': key, 'aria-label': ariaLabel,
+    });
+  }
+
+  function tokenCounter(color, count, onChange, { key, label, more, less, canIncrease, canDecrease }) {
+    return el('div', { class: 'sp-token-counter' }, [
+      button('+', () => onChange(1), { disabled: !canIncrease, key: `${key}-plus-${color}`, ariaLabel: more }),
+      el('output', { 'aria-label': label }, [gemAmount(color, count)]),
+      button('−', () => onChange(-1), { disabled: !canDecrease, key: `${key}-minus-${color}`, ariaLabel: less }),
+    ]);
+  }
+
+  function render(state, root, moves, names) {
+    const { G, ctx, playerID } = state;
+    const player = G.players[playerID];
+    if (!player) return;
+    const active = state.isConnected && ctx.currentPlayer === playerID && !G.results;
+    const canAct = active && G.step === 'action';
+    const canEnd = active && G.step === 'confirm';
+    const canReserve = canAct && player.reserved.length < RESERVE_LIMIT;
+    const nobles = G.step === 'noble' && active ? eligibleNobles(player, G.nobles) : [];
+    const id = `${ctx.turn}:${G.step}`;
+    const stepChanged = turnKey !== id;
+    const dialog = root.querySelector('.sp-dialog');
+    const get = suffix => root.querySelector(`#sp-${suffix}`);
+    const actionPrompt = get('action-prompt');
+    if ((!canAct || stepChanged) && actionPrompt.open) actionPrompt.close();
+    if (stepChanged || !active) {
+      reset();
+      turnKey = id;
+      if (dialog.open) dialog.close();
+    }
+
+    const name = id => names.get(id) || `玩家 ${Number(id) + 1}`;
+    const redraw = () => render(state, root, moves, names);
+    const focusKey = root.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+    const openDeeds = new Set([...root.querySelectorAll('.sp-deeds[open]')].map(node => node.dataset.player));
+    const activeName = name(ctx.currentPlayer);
+    const availableCount = Math.min(3, availableColors(G.bank).length);
+    const heldCount = tokenCount(player.tokens);
+
+    function confirmAction(action, message, onConfirm) {
+      actionPrompt.setAttribute('aria-label', `确认${action}`);
+      get('action-message').textContent = message;
+      const cancel = get('action-cancel');
+      cancel.setAttribute('aria-label', `取消${action}`);
+      cancel.onclick = () => actionPrompt.close();
+      const confirm = get('action-confirm');
+      confirm.textContent = `确认${action}`;
+      confirm.onclick = () => {
+        actionPrompt.close();
+        onConfirm();
+      };
+      actionPrompt.showModal();
+    }
+
+    get('target').textContent = WIN_PRESTIGE;
+    get('round').textContent = G.finalRound ? `第 ${G.round} 轮 · 最后一轮` : `第 ${G.round} 轮`;
+    get('turn').textContent = G.results ? '本局已结算' : active ? '轮到你了' : `${activeName} 的回合`;
+    let hint = '拿取宝石、预留或购买一张发展卡';
+    if (G.step === 'return') hint = active ? `请退回 ${heldCount - TOKEN_LIMIT} 枚筹码` : '正在退回多余的筹码';
+    if (G.step === 'noble') hint = active ? '请选择来访的贵族' : '正在选择来访的贵族';
+    if (G.step === 'confirm') hint = '本回合行动已完成，请确认结束回合';
+    const lastAction = G.lastAction && `${name(G.lastAction.playerID)}${ACTIONS[G.lastAction.type]}${G.lastAction.noble ? '，并获得贵族来访' : ''}`;
+    get('status').textContent = G.results ? '' : !state.isConnected ? '连接中…'
+      : active || G.step !== 'action' ? hint : lastAction || hint;
+    get('holdings').replaceChildren(
+      tokenRow('我的筹码', player.tokens, 'sp-holdings-count'),
+      ...G.playOrder.filter(id => id !== playerID).map(id => tokenRow(`${name(id)}的筹码`, G.players[id].tokens)),
+    );
+
+    const turnActions = get('turn-actions');
+    turnActions.hidden = !active;
+    turnActions.replaceChildren(...(active ? [
+      button(`回退（剩 ${G.undoLeft} 次）`, () => moves.undoTurn(), {
+        disabled: G.step === 'action' || G.undoLeft <= 0, key: 'undo-turn',
+      }),
+      button('结束回合', () => moves.endTurn(), { primary: true, disabled: !canEnd, key: 'end-turn' }),
+    ] : []));
+
+    get('bank').replaceChildren(...TOKENS.map(color => {
+      const count = selectedGems.filter(value => value === color).length;
+      const pickable = canAct && color !== 'gold' && G.bank[color] > 0;
+      const node = el(pickable ? 'button' : 'div', {
+        class: `sp-bank-token${count ? ' sp-picked' : ''}`,
+        title: LABELS[color],
+        type: pickable ? 'button' : undefined,
+        'aria-pressed': pickable ? String(Boolean(count)) : undefined,
+        'data-focus': pickable ? `bank-${color}` : undefined,
+        onClick: pickable ? () => {
+          if (count === 0) {
+            if (selectedGems.length === 3 || new Set(selectedGems).size !== selectedGems.length) selectedGems = [];
+            selectedGems.push(color);
+          } else if (count === 1 && selectedGems.length === 1 && G.bank[color] >= 4) {
+            selectedGems.push(color);
+          } else {
+            selectedGems = selectedGems.filter(entry => entry !== color);
+          }
+          redraw();
+        } : undefined,
+      }, [
+        gem(color, ''),
+        el('span', { class: 'sp-bank-name', text: LABELS[color] }),
+        el('strong', { class: 'sp-bank-count', text: String(G.bank[color]) }),
+        ...(count ? [el('span', { class: 'sp-picked-count', text: `+${count}` })] : []),
+      ]);
+      return node;
+    }));
+
+    const bankActions = get('bank-actions');
+    bankActions.hidden = !canAct;
+    bankActions.replaceChildren(...(canAct ? [
+      el('p', { text: selectedGems.length ? `已选 ${selectedGems.map(color => LABELS[color]).join('、')}`
+        : availableCount ? `选择 ${availableCount} 种宝石。同色库存至少 4 枚时，连选同色可拿 2 枚。` : '普通宝石库存已空。' }),
+      button('拿取宝石', () => {
+        const colors = [...selectedGems];
+        const total = heldCount + colors.length;
+        if (total > TOKEN_LIMIT) {
+          confirmAction('拿取', `拿取后将持有 ${total} 枚筹码，需要退回 ${total - TOKEN_LIMIT} 枚。确定拿取吗？`,
+            () => moves.takeGems(colors));
+        } else {
+          moves.takeGems(colors);
+        }
+      }, {
+        primary: true, disabled: !canTakeGems(G.bank, selectedGems), key: 'take',
+      }),
+      ...(canTakeTurnAction(G, player, G.deckCounts) ? [] : [
+        button('跳过回合', () => moves.passTurn(), { key: 'pass' }),
+      ]),
+    ] : []));
+
+    const mandatory = get('mandatory');
+    mandatory.hidden = !active || G.step !== 'return';
+    mandatory.replaceChildren();
+    if (!mandatory.hidden) {
+      const excess = heldCount - TOKEN_LIMIT;
+      const selected = tokenCount(returned);
+      mandatory.append(
+        el('p', { class: 'end-turn-toast-text', text: `筹码超过 ${TOKEN_LIMIT} 枚，已选择退回 ${selected} / ${excess} 枚。` }),
+        el('div', { class: 'sp-counter-grid' }, TOKENS.map(color => el('div', { class: 'sp-return-counter' }, [
+          tokenCounter(color, returned[color], delta => { returned[color] += delta; redraw(); }, {
+            key: 'return',
+            label: `退回${LABELS[color]}`,
+            more: `多退回一枚${LABELS[color]}`,
+            less: `少退回一枚${LABELS[color]}`,
+            canIncrease: selected < excess && returned[color] < player.tokens[color],
+            canDecrease: returned[color] > 0,
+          }),
+          el('small', { text: `持有 ${player.tokens[color]}` }),
+        ]))),
+        button('确认退回', () => moves.returnTokens({ ...returned }), { primary: true, disabled: selected !== excess, key: 'return' }),
+      );
+    }
+
+    get('nobles').replaceChildren(...(G.nobles.length ? G.nobles.map(noble =>
+      nobleTile(noble, nobles.includes(noble) ? () => moves.claimNoble(noble.id) : undefined),
+    ) : [el('p', { class: 'sp-muted', text: '贵族已全部来访' })]));
+
+    function selectCard(card, source, tier, slot) {
+      selectedCard = { card, source, tier, slot, gold: { ...paymentQuote(player, card).minimumGold } };
+      redraw();
+      if (!dialog.open) dialog.showModal();
+    }
+
+    get('market').replaceChildren(...[2, 1, 0].map(tier => {
+      const count = G.deckCounts[tier];
+      const deck = el(canReserve && count ? 'button' : 'div', {
+        class: 'sp-deck',
+        type: canReserve && count ? 'button' : undefined,
+        onClick: canReserve && count
+          ? () => confirmAction('暗抽', `确定暗抽预留 ${TIERS[tier]} 级发展卡？结束回合后才能查看牌面。`,
+            () => moves.reserveCard('deck', tier))
+          : undefined,
+        'data-focus': `deck-${tier}`,
+      }, [
+        el('strong', { text: TIERS[tier] }),
+        el('span', { text: `余 ${count} 张` }),
+        el('small', { text: count ? '暗抽预留' : '牌堆已空' }),
+      ]);
+      return el('div', { class: 'sp-market-row', 'aria-label': `${tier + 1} 级发展卡` }, [
+        deck,
+        ...G.market[tier].map((card, slot) => card
+          ? development(card, canAct ? () => selectCard(card, 'market', tier, slot) : undefined,
+            canAct && paymentQuote(player, card).affordable, selectedCard?.card.id === card.id)
+          : el('div', { class: 'sp-empty-card', text: '空位' })),
+      ]);
+    }));
+
+    get('reserve-count').textContent = `${player.reserved.length} / ${RESERVE_LIMIT}`;
+    get('reserve').replaceChildren(...(player.reserved.length
+      ? player.reserved.map(({ card, tier }) => card
+        ? development(card, canAct ? () => selectCard(card, 'reserved', null, null) : undefined,
+          canAct && paymentQuote(player, card).affordable, selectedCard?.card.id === card.id)
+        : blindCard(tier, true))
+      : [el('p', { class: 'sp-muted', text: '暂无预留发展卡' })]));
+
+    get('players').replaceChildren(...G.playOrder.map(id => {
+      const entry = G.players[id];
+      return el('article', {
+        class: `sp-player${id === ctx.currentPlayer && !G.results ? ' sp-current' : ''}`,
+      }, [
+        el('div', { class: 'sp-player-head' }, [
+          playerNameNode(id, names, { me: id === playerID }),
+          el('strong', { text: `${entry.prestige} 声望` }),
+        ]),
+        tokenRow('筹码', entry.tokens),
+        el('div', { class: 'sp-ledger-row' }, [el('span', { text: '折扣' }), amounts(bonusesOf(entry))]),
+        el('details', { class: 'sp-deeds', 'data-player': id, open: openDeeds.has(id) }, [
+          el('summary', { text: `发展卡 ${entry.purchased.length} · 贵族 ${entry.nobles.length} · 预留 ${entry.reserved.length}` }),
+          ...(entry.purchased.length ? [deedGroup('已购发展卡', entry.purchased.map(card => development(card)))] : []),
+          ...(entry.nobles.length ? [deedGroup('来访贵族', entry.nobles.map(noble => nobleTile(noble)))] : []),
+          ...(entry.reserved.length
+            ? [deedGroup('预留发展卡', entry.reserved.map(({ card, blind, tier }) => blind
+              ? blindCard(card?.tier ?? tier)
+              : development(card)))]
+            : []),
+        ]),
+      ]);
+    }));
+
+    if (selectedCard) renderDialog();
+    if (G.results) {
+      get('results').hidden = false;
+      get('results').replaceChildren(
+        el('h2', { text: `${G.results.winners.map(name).join('、')}${G.results.winners.length > 1 ? '共享胜利' : '获胜'}` }),
+        el('ol', {}, G.results.standings.map(row => el('li', {}, [
+          el('strong', { text: name(row.id) }),
+          el('span', { text: `${row.points} 声望 · ${row.developmentCount} 张发展卡` }),
+        ]))),
+        backToLobbyButton(),
+      );
+    }
+
+    if (focusKey) {
+      const target = [...root.querySelectorAll('[data-focus]')].find(node => node.dataset.focus === focusKey);
+      if (target && !target.disabled) target.focus({ preventScroll: true });
+    }
+    if (stepChanged && active) {
+      if (G.step === 'return') get('mandatory').focus();
+      if (G.step === 'noble') get('nobles-title').focus();
+      if (canEnd) turnActions.querySelector('[data-focus="end-turn"]').focus();
+    }
+
+    function renderDialog() {
+      const { card, source, tier, slot, gold } = selectedCard;
+      const quote = paymentQuote(player, card);
+      const goldUsed = GEMS.reduce((sum, color) => sum + gold[color], 0);
+      const payments = GEMS.filter(color => quote.cost[color] > 0);
+      const focused = dialog.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+      const close = () => dialog.close();
+      dialog.onclose = () => {
+        selectedCard = null;
+        if (root.isConnected) {
+          const previous = root.querySelector(`button[data-card="${card.id}"]`);
+          if (previous) {
+            previous.setAttribute('aria-pressed', 'false');
+            previous.focus({ preventScroll: true });
+          }
+        }
+      };
+      get('dialog-title').textContent = `${card.tier} 级 · ${LABELS[card.bonus]}发展卡`;
+      get('dialog-content').replaceChildren(
+        el('div', { class: 'sp-dialog-card' }, [
+          development(card),
+          el('div', {}, [
+            costBreakdown(card, quote, gold),
+            ...(!quote.affordable || !payments.length ? [
+              el('p', { class: 'sp-cost-note', text: quote.affordable ? '免费购买' : '筹码不足' }),
+            ] : []),
+          ]),
+        ]),
+        ...(quote.affordable && player.tokens.gold > 0 && payments.length ? [
+          el('p', { text: `黄金替代 · 已用 ${goldUsed} / ${player.tokens.gold}` }),
+          el('div', { class: 'sp-counter-grid' }, payments.map(color =>
+            tokenCounter(color, gold[color], delta => { gold[color] += delta; renderDialog(); }, {
+              key: 'gold',
+              label: `用于替代${LABELS[color]}的黄金数量`,
+              more: `多用一枚黄金替代${LABELS[color]}`,
+              less: `少用一枚黄金替代${LABELS[color]}`,
+              canIncrease: goldUsed < player.tokens.gold && gold[color] < quote.cost[color],
+              canDecrease: gold[color] > quote.minimumGold[color],
+            })
+          )),
+        ] : []),
+        source === 'market'
+          ? el('p', { class: 'sp-muted', text: canReserve
+            ? (G.bank.gold ? '预留此卡可获得 1 枚黄金。' : '黄金库存已空，仍可预留此卡。')
+            : '预留已满。' })
+          : el('p', { class: 'sp-muted', text: '这张卡已由你预留。' }),
+        el('div', { class: 'sp-dialog-actions' }, [
+          button('关闭', close, { key: 'dialog-close' }),
+          ...(source === 'market' ? [
+            button('预留', () => moves.reserveCard(source, tier, slot, card.id), { disabled: !canReserve, key: 'reserve' }),
+          ] : []),
+          button('购买', () => moves.buyCard(source, tier, slot, card.id, { ...gold }), {
+            disabled: !quote.affordable, primary: true, key: 'buy',
+          }),
+        ]),
+      );
+      if (focused) {
+        const target = dialog.querySelector(`[data-focus="${focused}"]:not(:disabled)`);
+        (target || dialog.querySelector('[data-focus="buy"]:not(:disabled)'))?.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  reset();
+  return { render, reset };
+}

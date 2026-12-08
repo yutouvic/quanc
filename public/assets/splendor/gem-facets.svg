@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="40" viewBox="0 0 240 40">
+  <title>无底托的宝石与黄金图标</title>
+  <g transform="translate(-12 -12)">
+    <path d="M14 27l8-9h20l8 9-18 21z" fill="#f1f8ff" stroke="#7089a7" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M14 27h36L32 48z" fill="#b8cde4"/>
+    <path d="M22 18l4 9 6 21 6-21 4-9" fill="none" stroke="#7089a7" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(28 -12)">
+    <path d="M32 13l17 19-17 19-17-19z" fill="#65bcff"/>
+    <path d="M32 13v38L15 32z" fill="#4d96f0"/>
+    <path d="M32 51l17-19H32z" fill="#2d63cf"/>
+    <path d="M32 13v19H15z" fill="#a8ddff"/>
+  </g>
+  <g transform="translate(68 -12)">
+    <path d="M24 14h16l8 8v20l-8 8H24l-8-8V22z" fill="#69e0a4"/>
+    <path d="M24 14v36l-8-8V22z" fill="#38b983"/>
+    <path d="M40 14l8 8v20l-8 8z" fill="#279572"/>
+    <path d="M24 14h16l-4 8h-8z" fill="#b1f6cb"/>
+  </g>
+  <g transform="translate(108 -12)">
+    <path d="M20 17h24l8 12-20 21-20-21z" fill="#ff8095"/>
+    <path d="M20 17h24l-7 12H27z" fill="#ffb1bd"/>
+    <path d="M12 29h15l5 21z" fill="#e04866"/>
+    <path d="M37 29h15L32 50z" fill="#b93056"/>
+  </g>
+  <g transform="translate(148 -12)">
+    <path d="M23 16h18l9 16-9 16H23l-9-16z" fill="#9288a7"/>
+    <path d="M23 16h18l-6 9H23l-9 7z" fill="#c5bdd2"/>
+    <path d="M23 25h12l5 7-5 7H23l-4-7z" fill="#4b445f"/>
+    <path d="M35 39l5-7h10l-9 16H23z" fill="#625970"/>
+  </g>
+  <g transform="translate(188 -12)">
+    <path d="M20 21h24l7 13-5 9H18l-5-9z" fill="#f5bf5e"/>
+    <path d="M20 21h24l7 13H13z" fill="#ffdf83"/>
+    <path d="M13 34h38l-5 9H18z" fill="#c98432"/>
+    <path d="M24 25h14" fill="none" stroke="#fff2ba" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

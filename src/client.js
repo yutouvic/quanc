@@ -22,6 +22,8 @@ import { RACER_BY_ID, TRACK_BY_ID, TRACK_SEQUENCES, TWIST_CARDS } from './magica
 import { FAMILIES, getFamily } from './courtisans-cards.js';
 import { FAMILY_ICONS, TYPE_ICONS, BACK_EMBLEM, PRESAGES_TIMING_ICONS } from './courtisans-icons.js';
 import { Take6Game, bullsOf, findPlacement } from './take6.js';
+import { RANDOM_STARTER, SplendorGame } from './splendor.js';
+import { createSplendorRenderer } from './splendor-ui.js';
 
 const API_BASE = `${window.location.protocol}//${window.location.host}`;
 /** 会话存储键：保存当前房间与座位凭证，用于刷新后自动恢复。 */
@@ -43,7 +45,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '117';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '137';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -933,6 +935,7 @@ function resetGameUIState() {
   resetRegicideSelection();
   resetPresagesSelection();
   resetTake6UI();
+  splendorRenderer.reset();
   hideEndTurnHint();
   seenCardIds.clear();
   prevEnded = false;
@@ -3273,6 +3276,35 @@ function drawMagicalAthlete(state) {
   window.scrollTo(scrollPosition);
 }
 
+const splendorRenderer = createSplendorRenderer({ el, playerNameNode, backToLobbyButton });
+let splendorHintTurn = null;
+
+function canEndSplendorTurn(state) {
+  return state?.isConnected && state.ctx.currentPlayer === state.playerID && state.G.step === 'confirm';
+}
+
+function renderSplendor(state) {
+  splendorRenderer.render(state, $('#splendor-root'), client.moves, nicknameMap());
+  if (!canEndSplendorTurn(state)) {
+    hideEndTurnHint();
+    splendorHintTurn = null;
+    return;
+  }
+
+  const turn = state.ctx.turn;
+  if (splendorHintTurn === turn) return;
+  splendorHintTurn = turn;
+  const matchID = currentMatchID;
+  const stillReady = () => currentMatchID === matchID && currentState?.ctx.turn === turn &&
+    canEndSplendorTurn(currentState);
+  endTurnHintTimer = setTimeout(() => {
+    if (!stillReady()) return;
+    showEndTurnHint('本回合行动已完成，是否结束回合？', () => {
+      if (stillReady()) client.moves.endTurn();
+    });
+  }, 5000);
+}
+
 const GAME_RENDERERS = {
   [CourtisansGame.name]: renderCourtisans,
   [Red7Game.name]: renderRed7,
@@ -3280,6 +3312,7 @@ const GAME_RENDERERS = {
   [PresagesGame.name]: renderPresages,
   [MagicalAthleteGame.name]: renderMagicalAthlete,
   [Take6Game.name]: renderTake6,
+  [SplendorGame.name]: renderSplendor,
 };
 
 // ---------- 卡牌飞行动画（FLIP：First / Last / Invert / Play） ----------
@@ -3710,7 +3743,7 @@ function renderGame(state) {
   if (!state) return;
   const fn = currentGame && GAME_RENDERERS[currentGame.game.name];
   if (!fn) return;
-  if (currentGame.game.name === Take6Game.name) {
+  if (currentGame.game.name === Take6Game.name || currentGame.game.name === SplendorGame.name) {
     fn(state);
     return;
   }
@@ -3838,6 +3871,7 @@ function renderLobby(state) {
   const actionEl = $('#room-action');
   const statusEl = $('#room-status');
   seatsEl.innerHTML = '';
+  const previousStarter = $('#splendor-starter')?.value;
   actionEl.innerHTML = '';
   statusEl.textContent = '';
 
@@ -3946,17 +3980,31 @@ function renderLobby(state) {
         onClick: () => client.moves.setConfig(!doubled),
       }));
     }
-    actionEl.appendChild(el('button', {
+    let startingPlayer;
+    if (gameName() === SplendorGame.name) {
+      const picker = el('select', { id: 'splendor-starter' }, [
+        el('option', { value: RANDOM_STARTER, text: '随机' }),
+        ...filledSeats.map(seat => el('option', { value: String(seat.id), text: seat.name })),
+      ]);
+      picker.value = filledSeats.some(seat => String(seat.id) === previousStarter) ? previousStarter : RANDOM_STARTER;
+      startingPlayer = picker;
+      actionEl.appendChild(el('label', { class: 'sp-starter-field' }, [
+        el('span', { text: '起始玩家' }), picker,
+      ]));
+    }
+    const startButton = el('button', {
       class: 'btn btn-primary btn-start',
       text: '开始游戏',
       onClick: () => {
         try {
-          client.moves.startGame();
+          if (startingPlayer) client.moves.startGame(startingPlayer.value);
+          else client.moves.startGame();
         } catch (e) {
           statusEl.textContent = `无法开始：${e.message}`;
         }
       },
-    }));
+    });
+    actionEl.appendChild(startButton);
   } else {
     actionEl.appendChild(el('div', { class: 'room-hint room-ready-hint', text: '全部玩家已就位，等待房主开始游戏…' }));
   }
@@ -4061,7 +4109,7 @@ function renderLibrary() {
       el('div', {
         class: 'library-cover',
         'aria-hidden': 'true',
-        style: `background-image: url("${g.cover}")`,
+        style: `background-image: url("${g.cover}")${g.coverSize ? `; background-size: ${g.coverSize}` : ''}${g.coverPosition ? `; background-position: ${g.coverPosition}` : ''}`,
       }),
       el('div', { class: 'game-card-body' }, [
         el('div', { class: 'library-title-row' }, [

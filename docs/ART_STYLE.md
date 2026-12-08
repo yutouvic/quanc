@@ -2,8 +2,8 @@
 
 记录「一起玩 PLAYBOX」各页面与各游戏当前生效的视觉风格、设计令牌、素材位置与维护约定。
 
-> 最后更新：2026-12-07
-> 适用范围：`public/index.html` 单页应用 + 6 款 boardgame.io 游戏
+> 最后更新：2026-12-08
+> 适用范围：`public/index.html` 单页应用 + 7 款 boardgame.io 游戏
 
 ---
 
@@ -301,13 +301,24 @@
 - 玩家面板 / 历史 / 结算均为米色纸面板 + 棕色虚线；主按钮为低饱和森林绿 `#6f8f74`，配 `#55715a` 下沿阴影。
 - 牛头图标：`assets/take6/bull-head.svg`。
 
+### 4.7 璀璨宝石 Splendor（`public/css/splendor.css`）
+
+**阿拉伯沙漠商路 · 骆驼商队与宝石贸易**
+
+- 大厅封面使用原版盒绘 `assets/library/splendor.webp`（竖版，按 `cover` 居中偏上裁切）；牌桌横幅使用原创沙漠商队场景 `assets/splendor/caravan.webp`，驮货的骆驼、沙岩拱门与赭色沙丘表现商路和财富主题。牌桌横幅左下显示「璀璨宝石」，右下显示终局声望门槛。
+- 牌桌用沙色纸面 `#fff7e7`、黄铜描边 `#c6a578`、赤陶牌堆 `#864029` 与深青绿操作区 `#214d49`。贵族板块使用拱形轮廓。
+- 发展卡固定高 116px，视口宽度不超过 700px 时固定高 96px。声望在左上角，永久折扣图标在右上角，等级在右下角。左下角的费用区预留五行，每行高 12px，图标和右对齐的数字分两列排列。钻石、蓝宝石、翡翠、红宝石和缟玛瑙的圆形底托依次采用钢灰、深蓝、墨绿、酒红和深紫灰。贵族板块通过图标呈现红利门槛。
+- 五种发展卡插图沿用沙岩拱门、商路织物与金属工艺的绘画风格。卡面以永久折扣颜色选择插图，市场、预留、账册和购买预览共用同一套映射。声望、费用与等级放在浅色衬底上。
+- 主面板从上到下依次为贵族来访、发展卡市场和筹码库存，区域之间使用细分隔线。桌面右侧放预留与玩家账册。玩家账册的筹码和折扣按相同的宝石列对齐，最右列显示黄金筹码。窄屏保留主面板的区域顺序及各等级的四个公开市场位。
+- 作用域通过 `#splendor-root` 限定在本游戏，房间仅增加起始玩家选择。
+
 ---
 
 ## 5. 素材目录
 
 | 路径 | 内容 | 当前用途 |
 | --- | --- | --- |
-| `public/assets/library/*.webp` | 6 张游戏原版封面 | 首页卡片封面 |
+| `public/assets/library/*.webp` | 7 张游戏原版封面 | 首页卡片封面 |
 | `public/assets/library/deco/emerald-marble.webp` | 墨绿大理石 | 首页、房间背景 |
 | `public/assets/library/deco/sunburst.svg` | Art Deco 放射日芒 | 首页、房间装饰 |
 | `public/assets/library/deco/cover-*.webp` | 6 张 Art Deco 复古封面 | 已生成保留，当前未引用 |
@@ -316,6 +327,11 @@
 | `public/assets/presages/1–30.webp` | 奥秘小队插画 | Presages 卡面 |
 | `public/assets/magical-athlete/*.webp` | 两条赛道场景 | 胡闹运动会 |
 | `public/assets/take6/bull-head.svg` | 牛头图标 | Take 6! |
+| `public/assets/splendor/caravan.webp` | 沙漠骆驼商队 | 璀璨宝石牌桌横幅 |
+| `public/assets/library/splendor.webp` | 璀璨宝石原版盒绘 | 璀璨宝石首页封面 |
+| `public/assets/splendor/cards/*.webp` | 五种宝石主题插图 | 璀璨宝石发展卡，按永久折扣选图 |
+| `public/assets/splendor/gem-tokens.svg` | 六种筹码图标 | 璀璨宝石费用、折扣、库存与持有量 |
+| `public/assets/splendor/gem-facets.svg` | 宝石切面图标 | 璀璨宝石发展卡左下角费用，圆形底托由 CSS 着色 |
 
 素材格式约定：位图优先 WebP；图标优先 SVG；新增装饰纹理尽量做成可平铺或可缩放资源。
 
@@ -358,6 +374,7 @@ base.css → [游戏 CSS，首次进入游戏时动态注入] → card-designs.c
 | `public/css/presages.css` | 星界塔罗主题与塔罗牌版面 |
 | `public/css/magical-athlete.css` | 赛道、选手池、玩家区 |
 | `public/css/take6.css` | 水彩绘本卡牌与四列牌阵 |
+| `public/css/splendor.css` | 沙漠商路主题、宝石市场与玩家账册 |
 | `src/courtisans-icons.js` | 六族徽章内联 SVG（锁定） |
 | `src/courtisans-cards.js` | 六族 ID / 颜色映射（锁定） |
 
