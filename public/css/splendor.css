@@ -623,3 +623,25 @@ button.sp-deck:hover { background: var(--sp-terracotta); }
   .sp-dialog-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .sp-dialog-card > .sp-development { width: 90px; }
 }
+
+/* Permanent card bonuses use square backing; payments retain round tokens. */
+.sp-gem-discount {
+  background-image: url("../assets/splendor/gem-discounts.svg");
+}
+
+@media (min-width: 801px) {
+  .sp-development {
+    --sp-cost-row-height: 20px;
+    height: 180px;
+    padding: 9px;
+    gap: 4px;
+  }
+  .sp-card-points { font-size: 1.65rem; padding: 2px 6px; }
+  .sp-card-bonus .sp-gem,
+  .sp-mini-grid .sp-card-bonus .sp-gem { --sp-gem-size: 40px; }
+  .sp-card-cost .sp-amount { font-size: 1rem; column-gap: 4px; }
+  .sp-card-cost .sp-amounts { padding: 3px 4px; }
+  .sp-card-tier { font-size: .9rem; padding: 2px 4px; }
+  .sp-deck strong { font-size: 1.55rem; }
+  .sp-deck span, .sp-deck small { font-size: .9rem; }
+}

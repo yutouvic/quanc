@@ -10,54 +10,60 @@ const UNDO_LIMIT = 3;
 
 const SUPPLY_BY_PLAYERS = { 2: 4, 3: 5, 4: 7 };
 
-// Each row gives the prestige and five costs relative to the bonus colour.
-// Rotating each row through all five colours gives each colour the same supply.
-const CARD_PATTERNS = [
-  [
-    [0, [0, 2, 1, 0, 0]], [0, [2, 0, 0, 1, 0]],
-    [0, [0, 1, 0, 2, 1]], [0, [1, 1, 1, 0, 1]],
-    [0, [0, 0, 2, 0, 2]], [0, [1, 0, 0, 0, 3]],
-    [0, [0, 0, 0, 4, 0]], [1, [0, 2, 0, 2, 1]],
-  ],
-  [
-    [1, [1, 0, 4, 0, 0]], [1, [0, 2, 0, 3, 1]],
-    [2, [0, 0, 5, 0, 1]], [2, [2, 3, 0, 0, 2]],
-    [2, [0, 1, 0, 4, 2]], [3, [0, 0, 3, 0, 5]],
-  ],
-  [
-    [3, [0, 4, 2, 0, 3]], [4, [0, 0, 7, 1, 1]],
-    [4, [3, 0, 0, 4, 4]], [5, [0, 3, 6, 0, 4]],
-  ],
+// Transcribed from the four supplied card photos. Costs are always ordered
+// white, blue, green, red, black; each colour has its own printed recipes.
+const CARD_DATA = [
+  {
+    white: [[0,'31001'],[0,'02201'],[0,'01211'],[0,'02002'],[0,'01111'],[0,'03000'],[0,'00021'],[1,'00040']],
+    blue:  [[0,'01310'],[0,'10220'],[0,'10121'],[0,'00202'],[0,'10111'],[0,'00003'],[0,'10002'],[1,'00400']],
+    green: [[0,'13100'],[0,'01022'],[0,'11012'],[0,'02020'],[0,'11011'],[0,'00030'],[0,'21000'],[1,'00004']],
+    red:   [[0,'10013'],[0,'20102'],[0,'21101'],[0,'20020'],[0,'11101'],[0,'30000'],[0,'02100'],[1,'40000']],
+    black: [[0,'00131'],[0,'22010'],[0,'12110'],[0,'20200'],[0,'11110'],[0,'00300'],[0,'00210'],[1,'04000']],
+  },
+  {
+    white: [[1,'23030'],[1,'00322'],[2,'00142'],[2,'00050'],[2,'00053'],[3,'60000']],
+    blue:  [[1,'02303'],[1,'02230'],[2,'20014'],[2,'05000'],[2,'53000'],[3,'06000']],
+    green: [[1,'30230'],[1,'23002'],[2,'42001'],[2,'00500'],[2,'05300'],[3,'00600']],
+    red:   [[1,'03023'],[1,'20023'],[2,'14200'],[2,'00005'],[2,'30005'],[3,'00060']],
+    black: [[1,'30302'],[1,'32200'],[2,'01420'],[2,'50000'],[2,'00530'],[3,'00006']],
+  },
+  {
+    white: [[4,'00007'],[5,'30007'],[4,'30036'],[3,'03353']],
+    blue:  [[4,'70000'],[5,'73000'],[4,'63003'],[3,'30335']],
+    green: [[4,'07000'],[5,'07300'],[4,'36300'],[3,'53303']],
+    red:   [[4,'00700'],[5,'00730'],[4,'03630'],[3,'03533']],
+    black: [[4,'00070'],[5,'00073'],[4,'00363'],[3,'35033']],
+  },
 ];
 
 function colorCounts(colors, getValue = () => 0) {
   return Object.fromEntries(colors.map(color => [color, getValue(color)]));
 }
 
+function printedCosts(costs) {
+  return Object.fromEntries(GEMS.map((color, index) => [color, Number(costs[index])]));
+}
+
 function makeDecks() {
-  return CARD_PATTERNS.map((patterns, tier) =>
-    GEMS.flatMap((bonus, colorIndex) => patterns.map(([points, costs], recipe) => ({
+  return CARD_DATA.map((colors, tier) =>
+    GEMS.flatMap(bonus => colors[bonus].map(([points, costs], recipe) => ({
       id: `development-${tier + 1}-${bonus}-${recipe + 1}`,
       tier: tier + 1,
       bonus,
       points,
-      cost: Object.fromEntries(costs.map((cost, offset) => [
-        GEMS[(colorIndex + offset) % GEMS.length], cost,
-      ])),
+      cost: printedCosts(costs),
     }))),
   );
 }
 
 function makeNobles() {
-  return [
-    [4, 4, 0, 0, 0],
-    [3, 0, 3, 0, 3],
-  ].flatMap((requirements, pattern) => GEMS.map((_, index) => ({
-    id: `noble-${pattern + 1}-${index + 1}`,
+  // Photo 4: five pairs requiring four bonuses and five triples requiring three.
+  return ['00044', '00440', '04400', '44000', '40004',
+    '30033', '00333', '03330', '33300', '33003'].map((costs, index) => ({
+    id: `noble-${Math.floor(index / 5) + 1}-${index % 5 + 1}`,
     points: 3,
-    cost: colorCounts(GEMS, color =>
-      requirements[(GEMS.indexOf(color) - index + GEMS.length) % GEMS.length]),
-  })));
+    cost: printedCosts(costs),
+  }));
 }
 
 export const tokenCount = tokens => TOKENS.reduce((sum, color) => sum + tokens[color], 0);

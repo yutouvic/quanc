@@ -22,20 +22,20 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     turnKey = null;
   }
 
-  function gem(color, label = LABELS[color]) {
+  function gem(color, label = LABELS[color], backing = 'token') {
     return el('span', {
-      class: `sp-gem sp-gem-${color}`, role: label ? 'img' : undefined,
+      class: `sp-gem sp-gem-${color} sp-gem-${backing}`, role: label ? 'img' : undefined,
       'aria-label': label || undefined, 'aria-hidden': label ? undefined : 'true',
     });
   }
 
-  function gemAmount(color, count) {
-    return el('span', { class: 'sp-amount', title: LABELS[color] }, [gem(color), String(count)]);
+  function gemAmount(color, count, backing = 'token') {
+    return el('span', { class: 'sp-amount', title: LABELS[color] }, [gem(color, LABELS[color], backing), String(count)]);
   }
 
-  function amounts(counts, colors = GEMS, hideZero = false) {
+  function amounts(counts, colors = GEMS, hideZero = false, backing = 'token') {
     return el('span', { class: 'sp-amounts' }, colors.filter(color => !hideZero || counts[color])
-      .map(color => gemAmount(color, counts[color])));
+      .map(color => gemAmount(color, counts[color], backing)));
   }
 
   function tokenRow(label, tokens, totalId) {
@@ -58,7 +58,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     }
     return el(onClick ? 'button' : 'div', attrs, [
       el('span', { class: 'sp-card-points', title: '声望', 'aria-label': `${card.points} 点声望`, text: String(card.points) }),
-      el('span', { class: 'sp-card-bonus' }, [gem(card.bonus, `永久折扣：${LABELS[card.bonus]}`)]),
+      el('span', { class: 'sp-card-bonus' }, [gem(card.bonus, `永久折扣：${LABELS[card.bonus]}`, 'discount')]),
       el('span', { class: 'sp-card-cost' }, [amounts(card.cost, GEMS, true)]),
       el('span', { class: 'sp-card-tier', 'aria-label': `${card.tier} 级`, text: TIERS[card.tier - 1] }),
     ]);
@@ -71,7 +71,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
       onClick,
     }, [
       el('strong', { text: '+3 声望' }),
-      amounts(noble.cost, GEMS, true),
+      amounts(noble.cost, GEMS, true, 'discount'),
       ...(onClick ? [el('span', { class: 'sp-claim-label', text: '邀请来访' })] : []),
     ]);
   }
@@ -92,7 +92,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     const colors = GEMS.filter(color => card.cost[color] > 0);
     const rows = [
       ['原始费用', color => gemAmount(color, card.cost[color])],
-      ['折扣', color => gemAmount(color, card.cost[color] - quote.cost[color])],
+      ['折扣', color => gemAmount(color, card.cost[color] - quote.cost[color], 'discount')],
       ['折后费用', color => gemAmount(color, quote.cost[color])],
       ['支付筹码', color => {
         if (!quote.affordable) return '—';
@@ -325,7 +325,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
           el('strong', { text: `${entry.prestige} 声望` }),
         ]),
         tokenRow('筹码', entry.tokens),
-        el('div', { class: 'sp-ledger-row' }, [el('span', { text: '折扣' }), amounts(bonusesOf(entry))]),
+        el('div', { class: 'sp-ledger-row' }, [el('span', { text: '折扣' }), amounts(bonusesOf(entry), GEMS, false, 'discount')]),
         el('details', { class: 'sp-deeds', 'data-player': id, open: openDeeds.has(id) }, [
           el('summary', { text: `发展卡 ${entry.purchased.length} · 贵族 ${entry.nobles.length} · 预留 ${entry.reserved.length}` }),
           ...(entry.purchased.length ? [deedGroup('已购发展卡', entry.purchased.map(card => development(card)))] : []),

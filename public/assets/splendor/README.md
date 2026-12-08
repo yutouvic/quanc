@@ -87,3 +87,21 @@ Game-icons.net 提供以下 SVG 和 PNG，采用 [CC BY 3.0](https://creativecom
 | [Emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |
 | [Gems](https://game-icons.net/1x1/lorc/gems.html) | Lorc |
 | [Jewel crown](https://game-icons.net/1x1/delapouite/jewel-crown.html) | Delapouite |
+
+## 宝石轮廓修订
+
+五张卡面已用内置 `image_gen` 以原图为编辑目标修改，保存在上表的 `cards/*.webp` 路径，保持 480 × 600。保留背景、色彩、构图和宝石位置，仅调整主宝石与镶座以匹配本地图标。
+
+共用编辑提示：
+
+> precise-object-edit. Edit this existing card illustration. Preserve portrait composition, painterly realism, scene, lighting, color and jewel placement. Change only the main jewel silhouette and adapt its setting to fit: [shape]. This is essential to match the game's geometric icon. Keep jewel large and readable around x64%, y52%. No text, no UI. Save resulting image.
+
+各图的 `[shape]`：
+
+- diamond: classic diamond side silhouette: flat wide top, two clipped upper shoulders, horizontal girdle, tapering triangular lower half ending in a single downward point
+- sapphire: upright rhombus (diamond shape), exactly four sharp corners: top, right, bottom, left; angular straight edges, not oval
+- emerald: upright elongated rectangular emerald cut, eight straight sides with clipped corners, taller than wide
+- ruby: pentagonal ruby cut silhouette: wide flat top, two short sloping shoulders ending at wide horizontal girdle, then two long straight edges tapering to single downward point
+- onyx: wide hexagonal gemstone, flat horizontal top and bottom, pointed left and right corners, six straight edges, wider than tall
+
+卡牌数值来自用户提供的四张实物照片：图 1 为一级卡（40 张），图 2 为二级卡（30 张），图 3 为三级卡（20 张），图 4 为贵族（10 张）。在 `src/splendor.js` 中按白、蓝、绿、红、黑顺序逐色记录费用，不再循环旋转费用模板。新数值在新开局时生效，已开始的对局保留其现有状态。
