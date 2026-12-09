@@ -78,8 +78,7 @@ function prestigeOf(player) {
   return [...player.purchased, ...player.nobles].reduce((sum, card) => sum + card.points, 0);
 }
 
-export function paymentQuote(player, card) {
-  const bonuses = bonusesOf(player);
+export function paymentQuote(player, card, bonuses = bonusesOf(player)) {
   const cost = colorCounts(GEMS, color => Math.max(0, card.cost[color] - bonuses[color]));
   const minimumGold = colorCounts(GEMS, color => Math.max(0, cost[color] - player.tokens[color]));
   const affordable = GEMS.reduce((sum, color) => sum + minimumGold[color], 0) <= player.tokens.gold;
@@ -124,6 +123,7 @@ function freshState() {
     finalRound: false,
     results: null,
     lastAction: null,
+    turnReports: [],
     pendingTurn: null,
     undoCount: {},
   };
@@ -188,6 +188,7 @@ function beginTurnAction(G, playerID, type, draw = null) {
   G.pendingTurn = {
     playerID,
     draw,
+    report: {},
     before: {
       bank: { ...G.bank },
       market: G.market.map(row => [...row]),
@@ -230,10 +231,13 @@ function takeGems(context, colors) {
   const { G, playerID } = context;
   if (!canTakeGems(G.bank, colors)) return INVALID_MOVE;
   beginTurnAction(G, playerID, 'take');
+  const taken = {};
   for (const color of colors) {
     G.bank[color]--;
     G.players[playerID].tokens[color]++;
+    taken[color] = (taken[color] ?? 0) + 1;
   }
+  G.pendingTurn.report.taken = taken;
   resolveAfterAction(context);
 }
 
@@ -245,11 +249,13 @@ function reserveCard(context, source, tier, slot, cardID) {
   if (source === 'deck') {
     if (!Number.isInteger(tier) || !G.decks[tier]?.length) return INVALID_MOVE;
     beginTurnAction(G, playerID, 'reserve', { type: 'blind', tier });
+    G.pendingTurn.report.card = { tier: tier + 1 };
     player.reserved.push({ blind: true, tier: tier + 1 });
   } else if (source === 'market') {
     const card = marketIndex(G, tier, slot, cardID);
     if (!card) return INVALID_MOVE;
     beginTurnAction(G, playerID, 'reserve', { type: 'market', tier, slot });
+    G.pendingTurn.report.card = { tier: card.tier, bonus: card.bonus };
     player.reserved.push({ card, blind: false });
     G.market[tier][slot] = null;
   } else {
@@ -258,6 +264,7 @@ function reserveCard(context, source, tier, slot, cardID) {
   if (G.bank.gold > 0) {
     G.bank.gold--;
     player.tokens.gold++;
+    G.pendingTurn.report.gold = true;
   }
   resolveAfterAction(context);
 }
@@ -285,13 +292,12 @@ function buyCard(context, source, tier, slot, cardID, goldByColor) {
   if (totalGold > player.tokens.gold) return INVALID_MOVE;
 
   beginTurnAction(G, playerID, 'buy', source === 'market' ? { type: 'market', tier, slot } : null);
-  for (const color of GEMS) {
-    const paid = cost[color] - gold[color];
-    player.tokens[color] -= paid;
-    G.bank[color] += paid;
+  const paid = colorCounts(TOKENS, color => color === 'gold' ? totalGold : cost[color] - gold[color]);
+  G.pendingTurn.report = { paid, source, card: { tier: card.tier, bonus: card.bonus } };
+  for (const color of TOKENS) {
+    player.tokens[color] -= paid[color];
+    G.bank[color] += paid[color];
   }
-  player.tokens.gold -= totalGold;
-  G.bank.gold += totalGold;
   player.purchased.push(card);
   if (source === 'market') G.market[tier][slot] = null;
   else player.reserved.splice(reservedIndex, 1);
@@ -310,6 +316,7 @@ function returnTokens(context, counts) {
     tokens[color] -= counts[color];
     G.bank[color] += counts[color];
   }
+  G.pendingTurn.report.returned = colorCounts(TOKENS, color => counts[color]);
   resolveAfterAction(context);
 }
 
@@ -348,6 +355,15 @@ function confirmTurn(context) {
   } else if (draw?.type === 'market') {
     G.market[draw.tier][draw.slot] = G.decks[draw.tier].shift() ?? null;
   }
+  const before = prestigeOf(G.pendingTurn.before.player);
+  const after = prestigeOf(G.players[playerID]);
+  G.turnReports ??= [];
+  G.turnReports.push({
+    round: G.round,
+    ...G.lastAction,
+    ...G.pendingTurn.report,
+    ...(before === after ? {} : { score: { before, after } }),
+  });
   G.pendingTurn = null;
   finishTurn(context);
 }
