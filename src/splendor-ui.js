@@ -9,7 +9,7 @@ const LABELS = {
 const TIERS = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
 const ACTIONS = { take: '拿取了宝石', reserve: '预留了发展卡', buy: '购买了发展卡', pass: '跳过了回合' };
 
-export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }) {
+export function createSplendorRenderer({ el, backToLobbyButton }) {
   let selectedGems = [];
   let returned = {};
   let selectedCard = null;
@@ -64,14 +64,18 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     return action;
   }
 
-  function tokenRow(label, tokens, totalId) {
-    return el('div', { class: 'sp-ledger-row' }, [
-      el('span', {}, [
-        `${label} `,
-        el('strong', { id: totalId, class: 'sp-token-count', text: `${tokenCount(tokens)}/${TOKEN_LIMIT}` }),
-      ]),
-      amounts(tokens, TOKENS),
-    ]);
+  function ledgerGems(tokens, bonuses) {
+    return el('span', { class: 'sp-ledger-gems' }, TOKENS.map(color => {
+      const discount = bonuses[color];
+      const label = `${LABELS[color]}，筹码 ${tokens[color]}${discount === undefined ? '' : `，折扣 ${discount}`}`;
+      return el('span', { class: 'sp-ledger-gem', 'data-gem': color, role: 'img', title: label, 'aria-label': label }, [
+        gem(color, ''),
+        el('span', { class: 'sp-ledger-held', 'aria-hidden': 'true', text: String(tokens[color]) }),
+        ...(discount === undefined ? [] : [
+          el('span', { class: 'sp-ledger-discount', 'aria-hidden': 'true', text: String(discount) }),
+        ]),
+      ]);
+    }));
   }
 
   function development(card, onClick, affordable = false, selected = false) {
@@ -93,6 +97,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
   function nobleTile(noble, onClick) {
     return el(onClick ? 'button' : 'div', {
       class: `sp-noble${onClick ? ' sp-claim' : ''}`,
+      'data-noble': noble.id,
       type: onClick ? 'button' : undefined,
       onClick,
     }, [
@@ -163,7 +168,8 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     if (!player) return;
     const playerBonuses = bonusesOf(player);
     const quoteFor = card => paymentQuote(player, card, playerBonuses);
-    const active = state.isConnected && ctx.currentPlayer === playerID && !G.results;
+    const isMyTurn = ctx.currentPlayer === playerID;
+    const active = state.isConnected && isMyTurn && !G.results;
     const canAct = active && G.step === 'action';
     const canEnd = active && G.step === 'confirm';
     const canReserve = canAct && player.reserved.length < RESERVE_LIMIT;
@@ -206,20 +212,13 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     get('target').textContent = WIN_PRESTIGE;
     get('round').textContent = G.finalRound ? `第 ${G.round} 轮 · 最后一轮` : `第 ${G.round} 轮`;
     get('turn').textContent = G.results ? '本局已结算' : active ? '轮到你了' : `${activeName} 的回合`;
-    let hint = active
-      ? '三选一：1、拿取宝石；2、购买1张发展卡；3、预留1张发展卡(包含暗抽)。'
-      : '拿取宝石、预留或购买一张发展卡';
-    if (G.step === 'return') hint = active ? `请退回 ${heldCount - TOKEN_LIMIT} 枚筹码` : '正在退回多余的筹码';
-    if (G.step === 'noble') hint = active ? '请选择来访的贵族' : '正在选择来访的贵族';
+    let hint = '行动三选一：\n1、拿取宝石。\n2、购买1张发展卡。\n3、预留1张发展卡(包含暗抽)，并拿取1枚黄金。';
+    if (G.step === 'return') hint = `请退回 ${heldCount - TOKEN_LIMIT} 枚筹码`;
+    if (G.step === 'noble') hint = '请选择来访的贵族';
     if (G.step === 'confirm') hint = '本回合行动已完成，请确认结束回合';
-    const lastAction = G.lastAction && `${name(G.lastAction.playerID)}${ACTIONS[G.lastAction.type]}${G.lastAction.noble ? '，并获得贵族来访' : ''}`;
-    get('status').textContent = G.results ? '' : !state.isConnected ? '连接中…'
-      : active || G.step !== 'action' ? hint : lastAction || hint;
-    get('holdings').replaceChildren(
-      tokenRow('我的筹码', player.tokens, 'sp-holdings-count'),
-      ...G.playOrder.filter(id => id !== playerID).map(id => tokenRow(`${name(id)}的筹码`, G.players[id].tokens)),
-    );
-
+    const status = get('status');
+    status.classList.toggle('sp-action-options', canAct);
+    status.textContent = G.results || !isMyTurn ? '' : (state.isConnected ? hint : '连接中…');
     const turnActions = get('turn-actions');
     turnActions.hidden = !active;
     turnActions.replaceChildren(...(active ? [
@@ -234,6 +233,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
       const pickable = canAct && color !== 'gold' && G.bank[color] > 0;
       const node = el(pickable ? 'button' : 'div', {
         class: `sp-bank-token${count ? ' sp-picked' : ''}`,
+        'data-color': color,
         title: LABELS[color],
         type: pickable ? 'button' : undefined,
         'aria-pressed': pickable ? String(Boolean(count)) : undefined,
@@ -262,7 +262,7 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
     bankActions.hidden = !canAct;
     bankActions.replaceChildren(...(canAct ? [
       el('p', { text: selectedGems.length ? `已选 ${selectedGems.map(color => LABELS[color]).join('、')}`
-        : availableCount ? `选择 ${availableCount} 种宝石。同色库存至少 4 枚时，连选同色可拿 2 枚。` : '普通宝石库存已空。' }),
+        : availableCount ? `${availableCount}种宝石各拿1枚。同种宝石拿2枚(该宝石库存≧4时)。` : '普通宝石库存已空。' }),
       button('拿取宝石', () => {
         const colors = [...selectedGems];
         const total = heldCount + colors.length;
@@ -346,29 +346,40 @@ export function createSplendorRenderer({ el, playerNameNode, backToLobbyButton }
         : blindCard(tier, true))
       : [el('p', { class: 'sp-muted', text: '暂无预留发展卡' })]));
 
-    get('players').replaceChildren(...G.playOrder.map(id => {
+    const { playOrder } = G;
+    const ledgerStart = Math.max(0, playOrder.indexOf(playerID));
+    const ledgerOrder = [...playOrder.slice(ledgerStart), ...playOrder.slice(0, ledgerStart)];
+    get('players').replaceChildren(...ledgerOrder.map(id => {
       const entry = G.players[id];
       const isMe = id === playerID;
       const isCurrent = id === ctx.currentPlayer && !G.results;
-      const identity = playerNameNode(id, names, { me: isMe });
-      if (id === G.startingPlayer) {
-        identity.append(el('span', { class: 'sp-starter-tag', text: '先手' }));
-      }
+      const total = tokenCount(entry.tokens);
+      const reserved = `${entry.reserved.length}/${RESERVE_LIMIT}`;
       return el('article', {
         class: `sp-player territory${isCurrent ? ' active' : ''}`,
         'data-turn-text': isCurrent ? (isMe ? '轮到你了' : '该玩家行动中') : '',
       }, [
-        el('div', { class: 'sp-player-head' }, [
-          identity,
-          el('strong', { text: `${entry.prestige} 声望` }),
-        ]),
-        tokenRow('筹码', entry.tokens),
-        el('div', { class: 'sp-ledger-row' }, [
-          el('span', { text: '折扣' }),
-          amounts(isMe ? playerBonuses : bonusesOf(entry), GEMS, false, 'discount'),
-        ]),
         el('details', { class: 'sp-deeds', 'data-player': id, open: openDeeds.has(id) }, [
-          el('summary', { text: `发展卡 ${entry.purchased.length} · 贵族 ${entry.nobles.length} · 预留 ${entry.reserved.length}` }),
+          el('summary', { class: 'sp-ledger-summary', 'data-focus': `ledger-${id}` }, [
+            el('span', { class: 'sp-ledger-identity' }, [
+              el('strong', { class: 'sp-ledger-name', text: name(id), title: name(id) }),
+              el('span', { class: 'sp-ledger-badges' }, [
+                el('span', { class: 'sp-ledger-score', text: `${entry.prestige} 分`, title: '声望' }),
+                ...(isMe ? [el('span', { class: 'sp-ledger-me', text: '你' })] : []),
+                ...(id === G.startingPlayer ? [el('span', { class: 'sp-starter-tag', text: '先手' })] : []),
+              ]),
+            ]),
+            ledgerGems(entry.tokens, isMe ? playerBonuses : bonusesOf(entry)),
+            el('span', { class: 'sp-ledger-overview' }, [
+              el('strong', { class: 'sp-token-count', text: `${total}/${TOKEN_LIMIT}`, title: '筹码总数' }),
+              el('span', { class: 'sp-ledger-reserve' }, [
+                el('span', { class: 'sp-ledger-reserve-count', role: 'img', text: reserved,
+                  'aria-label': `已预留 ${entry.reserved.length} 张，上限 ${RESERVE_LIMIT} 张`, title: '预留发展卡' }),
+                el('span', { class: 'sp-ledger-chevron', 'aria-hidden': 'true' }),
+              ]),
+            ]),
+          ]),
+          el('p', { class: 'sp-deed-counts', text: `发展卡 ${entry.purchased.length} · 贵族 ${entry.nobles.length} · 预留 ${reserved}` }),
           ...(entry.purchased.length ? [deedGroup('已购发展卡', entry.purchased.map(card => development(card)))] : []),
           ...(entry.nobles.length ? [deedGroup('来访贵族', entry.nobles.map(noble => nobleTile(noble)))] : []),
           ...(entry.reserved.length

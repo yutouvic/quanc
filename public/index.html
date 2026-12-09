@@ -261,10 +261,7 @@
           </section>
 
           <section aria-labelledby="sp-market-title">
-            <div class="sp-section-head">
-              <h2 id="sp-market-title">发展卡市场</h2>
-              <span>左侧为各等级牌堆</span>
-            </div>
+            <h2 id="sp-market-title">发展卡市场</h2>
             <div id="sp-market" class="sp-market-grid"></div>
           </section>
 
@@ -273,12 +270,16 @@
             <div id="sp-bank" class="sp-bank-tokens"></div>
             <div id="sp-bank-actions" class="sp-bank-actions"></div>
             <section id="sp-mandatory" class="end-turn-toast sp-mandatory" tabindex="-1" aria-label="退回超额筹码" hidden></section>
-            <div id="sp-holdings" class="sp-holdings" role="group" aria-label="玩家筹码"></div>
             <div id="sp-turn-actions" class="sp-turn-actions" role="group" aria-label="回合操作" hidden></div>
           </section>
         </main>
 
         <aside class="sp-side">
+          <section class="sp-panel" aria-labelledby="sp-players-title">
+            <h2 id="sp-players-title">玩家账册</h2>
+            <div id="sp-players" class="sp-players"></div>
+          </section>
+
           <section class="sp-panel" aria-labelledby="sp-reserve-title">
             <div class="sp-section-head">
               <h2 id="sp-reserve-title">我的预留</h2>
@@ -287,18 +288,11 @@
             <div id="sp-reserve" class="sp-reserve"></div>
           </section>
 
-          <div class="sp-ledger-column">
-            <section class="sp-panel" aria-labelledby="sp-players-title">
-              <h2 id="sp-players-title">玩家账册</h2>
-              <div id="sp-players" class="sp-players"></div>
-            </section>
-
-            <details class="sp-panel sp-report" open>
-              <summary>战报</summary>
-              <p id="sp-report-empty" class="sp-muted">暂无战报</p>
-              <ol id="sp-reports" class="sp-reports" tabindex="0" aria-label="战报记录" hidden></ol>
-            </details>
-          </div>
+          <details class="sp-panel sp-report" open>
+            <summary>战报</summary>
+            <p id="sp-report-empty" class="sp-muted">暂无战报</p>
+            <ol id="sp-reports" class="sp-reports" tabindex="0" aria-label="战报记录" hidden></ol>
+          </details>
         </aside>
       </div>
 
@@ -315,6 +309,6 @@
     </div>
   </template>
 
-  <script src="client.js?v=214"></script>
+  <script src="client.js?v=231"></script>
 </body>
 </html>

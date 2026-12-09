@@ -24,6 +24,7 @@ import { FAMILY_ICONS, TYPE_ICONS, BACK_EMBLEM, PRESAGES_TIMING_ICONS } from './
 import { Take6Game, bullsOf, findPlacement } from './take6.js';
 import { RANDOM_STARTER, SplendorGame } from './splendor.js';
 import { createSplendorRenderer } from './splendor-ui.js';
+import { createSplendorFlights } from './splendor-flights.js';
 
 const API_BASE = `${window.location.protocol}//${window.location.host}`;
 /** 会话存储键：保存当前房间与座位凭证，用于刷新后自动恢复。 */
@@ -45,7 +46,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '147';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '160';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -936,6 +937,7 @@ function resetGameUIState() {
   resetPresagesSelection();
   resetTake6UI();
   splendorRenderer.reset();
+  splendorFlights.reset();
   hideEndTurnHint();
   seenCardIds.clear();
   prevEnded = false;
@@ -3276,7 +3278,8 @@ function drawMagicalAthlete(state) {
   window.scrollTo(scrollPosition);
 }
 
-const splendorRenderer = createSplendorRenderer({ el, playerNameNode, backToLobbyButton });
+const splendorRenderer = createSplendorRenderer({ el, backToLobbyButton });
+const splendorFlights = createSplendorFlights();
 let splendorHintTurn = null;
 
 function canEndSplendorTurn(state) {
@@ -3284,7 +3287,10 @@ function canEndSplendorTurn(state) {
 }
 
 function renderSplendor(state) {
-  splendorRenderer.render(state, $('#splendor-root'), client.moves, nicknameMap());
+  const root = $('#splendor-root');
+  const animate = splendorFlights.capture(state, root);
+  splendorRenderer.render(state, root, client.moves, nicknameMap());
+  animate?.();
   if (!canEndSplendorTurn(state)) {
     hideEndTurnHint();
     splendorHintTurn = null;
@@ -4276,6 +4282,7 @@ function resetToLibrary(message) {
   resetRed7Selection();
   resetRegicideSelection();
   resetTake6UI();
+  splendorFlights.reset();
   hideEndTurnHint();
   seenCardIds.clear();
   prevEnded = false;
