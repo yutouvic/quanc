@@ -799,14 +799,21 @@ button.sp-deck:hover { filter: brightness(1.12); }
   font: 700 .9rem Georgia, serif;
 }
 .sp-standing-win .sp-standing-rank { background: var(--sp-teal); color: #ffe2a6; }
-.sp-standing-who { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
-.sp-standing-who strong {
+.sp-standing-who {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sp-standing-name-cell { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.sp-standing-name-cell strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: .95rem;
 }
-.sp-standing-who small {
+.sp-standing-name-cell small {
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
@@ -815,13 +822,17 @@ button.sp-deck:hover { filter: brightness(1.12); }
   font-size: .62rem;
   font-weight: 700;
 }
-.sp-standing-stats { display: flex; gap: 8px; font-size: .7rem; color: var(--sp-muted); }
+.sp-standing-stats { display: flex; gap: 8px; font-size: .62rem; color: var(--sp-muted); }
 .sp-standing-stat { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
-.sp-standing-stat b { font: 700 .92rem Georgia, serif; color: var(--sp-ink); }
+.sp-standing-stat b { font: 700 .78rem Georgia, serif; color: var(--sp-ink); }
+.sp-standing-stat.is-prestige {
+  font-size: .72rem;
+  justify-self: end;
+}
 .sp-standing-stat.is-prestige b { color: #8a4c1e; font-size: 1.08rem; }
 @media (max-width: 530px) {
   .sp-standing { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
-  .sp-standing-stats { grid-column: 1 / -1; padding-left: 36px; }
+  .sp-standing-stats { grid-column: 1 / -1; padding-left: 36px; justify-self: start; }
 }
 
 #lobby .sp-starter-field {

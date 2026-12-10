@@ -428,11 +428,13 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
           return el('li', { class: `sp-standing${won ? ' sp-standing-win' : ''}` }, [
             el('span', { class: 'sp-standing-rank', text: String(index + 1) }),
             el('span', { class: 'sp-standing-who' }, [
-              el('strong', { text: name(row.id) }),
-              ...(won ? [el('small', { text: '获胜' })] : []),
+              el('span', { class: 'sp-standing-name-cell' }, [
+                el('strong', { text: name(row.id) }),
+                ...(won ? [el('small', { text: '获胜' })] : []),
+              ]),
+              el('span', { class: 'sp-standing-stat is-prestige' }, [el('b', { text: String(row.points) }), '声望']),
             ]),
             el('span', { class: 'sp-standing-stats' }, [
-              el('span', { class: 'sp-standing-stat is-prestige' }, [el('b', { text: String(row.points) }), '声望']),
               el('span', { class: 'sp-standing-stat' }, [el('b', { text: String(row.developmentCount) }), '发展卡']),
               el('span', { class: 'sp-standing-stat' }, [el('b', { text: String(nobleCount) }), '贵族']),
             ]),

@@ -46,7 +46,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '166';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '169';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -2658,6 +2658,20 @@ function maRacerName(racerId) {
   return racer ? racer.nameCn : racerId;
 }
 
+function maRacerPortrait(id, lazy = false) {
+  const portrait = el('img', {
+    class: 'ma-racer-portrait',
+    src: `assets/magical-athlete/racers/${id}.png`,
+    alt: '',
+    width: 192,
+    height: 192,
+    loading: lazy ? 'lazy' : undefined,
+    draggable: 'false',
+  });
+  portrait.addEventListener('error', () => portrait.remove(), { once: true });
+  return portrait;
+}
+
 /** 房间内玩家昵称（来自 boardgame.io 推送的 matchData）。 */
 function maPlayerName(pid) {
   if (client && client.matchData) {
@@ -2835,22 +2849,23 @@ function renderMaTrack(G) {
     if (bend) cls.push('ma-cell-lane');
     const { row, col } = maTrackPosition(physical);
 
-    const tokens = (byPos.get(pos) || []).map((inst) => {
+    const tokens = (byPos.get(pos) ?? []).map((inst) => {
       const extra = [];
       if (race.gold === inst.instanceId) extra.push('ma-token-gold');
       if (race.silver === inst.instanceId) extra.push('ma-token-silver');
       if (!inst.alive && !inst.place) extra.push('ma-token-out');
-      if (inst.tripped) extra.push('ma-token-tripped');
+      if (inst.alive && inst.tripped) extra.push('ma-token-tripped');
+      const name = maRacerName(inst.racerId);
+      const status = !inst.alive && !inst.place ? '已淘汰' : inst.tripped ? '被绊倒' : '';
       return el('button', {
         type: 'button',
         class: ['ma-token', ...extra].join(' '),
         'data-racer-id': inst.instanceId,
-        'aria-label': `${!inst.alive && !inst.place ? '已淘汰，' : ''}查看${maRacerName(inst.racerId)}的技能`,
+        'aria-label': `${status ? `${status}，` : ''}查看${name}的技能`,
         onClick: () => showMaRacerSkill(inst),
         style: `--c:${maColor(inst.playerID)}`,
-        title: `${maPlayerName(inst.playerID)} · ${maRacerName(inst.racerId)}（第 ${inst.pos} 格）${!inst.alive && !inst.place ? ' · 已淘汰' : inst.tripped ? ' · 被绊倒' : ''}`,
-        text: maRacerName(inst.racerId).slice(0, 2),
-      });
+        title: `${maPlayerName(inst.playerID)} · ${name}（第 ${inst.pos} 格）${status ? ` · ${status}` : ''}`,
+      }, [el('span', { 'aria-hidden': 'true', text: name.slice(0, 2) }), maRacerPortrait(inst.racerId)]);
     });
 
     const terrain = [];
@@ -2892,6 +2907,7 @@ function maRacerCard(id, onClick, selected) {
     'aria-pressed': selected == null ? undefined : String(selected),
     onClick,
   }, [
+    el('span', { class: 'ma-racer-art' }, [maRacerPortrait(id, true)]),
     el('span', { class: 'ma-racer-name', text: card.nameCn }),
     el('span', { class: 'ma-racer-skill', text: card.skill }),
     el('span', { class: 'ma-racer-description', text: card.description }),
@@ -3168,17 +3184,19 @@ async function animateMaMove(move, epoch) {
   clone.classList.add('ma-animation', 'ma-moving-token');
   clone.removeAttribute('data-racer-id');
   clone.setAttribute('aria-hidden', 'true');
-  clone.style.cssText += `;left:${original.left}px;top:${original.top}px;width:${original.width}px;height:${original.height}px;font-size:${tokenStyle.fontSize};line-height:${tokenStyle.lineHeight};padding:${tokenStyle.padding}`;
+  clone.tabIndex = -1;
+  clone.style.cssText += `;left:${original.left}px;top:${original.top}px;width:${original.width}px;height:${original.height}px;font-size:${tokenStyle.fontSize}`;
   token.style.visibility = 'hidden';
   document.body.appendChild(clone);
   const direction = Math.sign(move.to - move.from);
   const positions = move.warp ? [move.to] : Array.from({ length: Math.abs(move.to - move.from) }, (_, index) => move.from + direction * (index + 1));
   const keyframes = [{ transform: 'translate(0,0)', opacity: 1 }];
   for (const pos of positions) {
-    const cell = document.querySelector(`#ma-track [data-space="${pos}"]`);
-    if (!cell) continue;
-    const rect = cell.getBoundingClientRect();
-    keyframes.push({ transform: `translate(${rect.left + (rect.width - original.width) / 2 - original.left}px,${rect.bottom - original.height - 4 - original.top}px)`, opacity: 1 });
+    const slot = document.querySelector(`#ma-track [data-space="${pos}"] .ma-cell-tokens`);
+    if (!slot) continue;
+    const rect = slot.getBoundingClientRect();
+    const x = rect.left + (rect.width - original.width) / 2 - original.left;
+    keyframes.push({ transform: `translate(${x}px,${rect.top - original.top}px)`, opacity: 1 });
   }
   if (move.warp) {
     keyframes[0].opacity = 0.2;
