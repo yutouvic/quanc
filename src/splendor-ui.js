@@ -14,6 +14,7 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
   let returned = {};
   let selectedCard = null;
   let turnKey = null;
+  let resultsScrolled = false; // 本局结算面板是否已自动滚动到位
 
   function reset() {
     selectedGems = [];
@@ -362,10 +363,12 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
         el('details', { class: 'sp-deeds', 'data-player': id, open: openDeeds.has(id) }, [
           el('summary', { class: 'sp-ledger-summary', 'data-focus': `ledger-${id}` }, [
             el('span', { class: 'sp-ledger-identity' }, [
-              el('strong', { class: 'sp-ledger-name', text: name(id), title: name(id) }),
-              el('span', { class: 'sp-ledger-badges' }, [
-                el('span', { class: 'sp-ledger-score', text: `${entry.prestige} 分`, title: '声望' }),
+              el('span', { class: 'sp-ledger-name-row' }, [
+                el('strong', { class: 'sp-ledger-name', text: name(id), title: name(id) }),
                 ...(isMe ? [el('span', { class: 'sp-ledger-me', text: '你' })] : []),
+              ]),
+              el('span', { class: 'sp-ledger-badges' }, [
+                el('span', { class: 'sp-ledger-score', text: `${entry.prestige} 声望`, title: '声望' }),
                 ...(id === G.startingPlayer ? [el('span', { class: 'sp-starter-tag', text: '先手' })] : []),
               ]),
             ]),
@@ -407,16 +410,41 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
     ])));
 
     if (selectedCard) renderDialog();
+    if (!G.results) resultsScrolled = false;
     if (G.results) {
-      get('results').hidden = false;
-      get('results').replaceChildren(
-        el('h2', { text: `${G.results.winners.map(name).join('、')}${G.results.winners.length > 1 ? '共享胜利' : '获胜'}` }),
-        el('ol', {}, G.results.standings.map(row => el('li', {}, [
-          el('strong', { text: name(row.id) }),
-          el('span', { text: `${row.points} 声望 · ${row.developmentCount} 张发展卡` }),
-        ]))),
+      const results = get('results');
+      results.hidden = false;
+      results.replaceChildren(
+        el('div', { class: 'sp-results-head' }, [
+          el('p', { class: 'sp-results-eyebrow', text: 'FINAL SCORE · 对局结算' }),
+          el('h2', {
+            class: 'sp-results-title',
+            text: `${G.results.winners.map(name).join('、')}${G.results.winners.length > 1 ? '共享胜利' : '获胜'}`,
+          }),
+        ]),
+        el('ol', { class: 'sp-standings' }, G.results.standings.map((row, index) => {
+          const won = G.results.winners.includes(row.id);
+          const nobleCount = G.players[row.id]?.nobles.length ?? 0;
+          return el('li', { class: `sp-standing${won ? ' sp-standing-win' : ''}` }, [
+            el('span', { class: 'sp-standing-rank', text: String(index + 1) }),
+            el('span', { class: 'sp-standing-who' }, [
+              el('strong', { text: name(row.id) }),
+              ...(won ? [el('small', { text: '获胜' })] : []),
+            ]),
+            el('span', { class: 'sp-standing-stats' }, [
+              el('span', { class: 'sp-standing-stat is-prestige' }, [el('b', { text: String(row.points) }), '声望']),
+              el('span', { class: 'sp-standing-stat' }, [el('b', { text: String(row.developmentCount) }), '发展卡']),
+              el('span', { class: 'sp-standing-stat' }, [el('b', { text: String(nobleCount) }), '贵族']),
+            ]),
+          ]);
+        })),
         backToLobbyButton(),
       );
+      if (!resultsScrolled) {
+        resultsScrolled = true;
+        // 等本帧 DOM 写入完成后再滚动，确保面板高度已确定
+        requestAnimationFrame(() => results.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
     }
 
     if (focusKey) {

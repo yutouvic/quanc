@@ -149,14 +149,14 @@ body:has(#splendor-root):not(.lobby-home):not(.library-home) {
 .sp-layout {
   display: grid;
   grid-template-columns: minmax(0, 2.15fr) minmax(285px, 1fr);
-  gap: 14px;
+  gap: 8px;
   align-items: start;
 }
 
 .sp-side {
   display: grid;
   min-width: 0;
-  gap: 14px;
+  gap: 8px;
 }
 
 .sp-panel {
@@ -168,15 +168,15 @@ body:has(#splendor-root):not(.lobby-home):not(.library-home) {
 }
 
 .sp-market-board > section + section {
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid #ddc29a;
 }
 
 .sp-panel h2 {
   font-size: 1.18rem;
   color: #603322;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .sp-section-head {
   display: flex;
@@ -462,7 +462,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
 }
 .sp-noble.sp-claim:hover { background: #caddb9; }
 .sp-claim-label { color: #24493d; font-weight: 700; }
-.sp-players { display: grid; gap: 12px; padding-top: 2px; }
+.sp-players { display: grid; gap: 6px; padding-top: 2px; }
 #splendor-root .sp-player.territory {
   min-width: 0;
   border: 1px solid #dec5a0;
@@ -475,21 +475,23 @@ button.sp-deck:hover { filter: brightness(1.12); }
   grid-template-columns: minmax(3rem, 1fr) minmax(0, 10.75rem) 2.32rem;
   align-items: center;
   gap: 5px;
-  min-height: 54px;
-  padding: 6px;
+  min-height: 42px;
+  padding: 3px 5px;
   cursor: pointer;
   list-style: none;
   border-radius: inherit;
 }
 .sp-ledger-summary::-webkit-details-marker { display: none; }
 .sp-ledger-summary:hover { background: #ecd5a74d; }
-.sp-ledger-identity { display: grid; gap: 3px; min-width: 0; }
+.sp-ledger-identity { display: grid; gap: 1px; min-width: 0; }
+.sp-ledger-name-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .sp-ledger-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: .79rem;
+  font-size: .76rem;
 }
+.sp-ledger-name-row .sp-ledger-name { min-width: 0; }
 .sp-ledger-badges { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
 .sp-ledger-badges > span {
   padding: 1px 4px;
@@ -510,7 +512,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 34px;
+  min-height: 30px;
   min-width: 0;
 }
 .sp-ledger-gem .sp-gem {
@@ -737,10 +739,90 @@ button.sp-deck:hover { filter: brightness(1.12); }
 .sp-cost-table .sp-amount .sp-gem { --sp-gem-size: 16px; }
 .sp-cost-note { margin-top: 5px; color: var(--sp-muted); font-size: .82rem; }
 .sp-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 12px; }
-.sp-results { margin-bottom: 14px; }
-.sp-results ol { margin: 0 0 10px 1.5rem; }
-.sp-results li { padding: 3px; }
-.sp-results li span { margin-left: 8px; color: var(--sp-muted); }
+.sp-results {
+  margin-bottom: 14px;
+  padding: clamp(14px, 2.4vw, 22px);
+  border-color: #b98f52;
+  background:
+    radial-gradient(circle at 50% 0%, #fff6df, transparent 72%),
+    var(--sp-paper);
+}
+.sp-results-head { margin-bottom: 12px; text-align: center; }
+.sp-results-eyebrow {
+  font-size: .66rem;
+  letter-spacing: .26em;
+  color: #97704a;
+}
+.sp-results-title {
+  margin-top: 4px;
+  font: 700 clamp(1.2rem, 4.2vw, 1.65rem) "Songti SC", STSong, Georgia, serif;
+  color: #6d3a1d;
+}
+.sp-results-title::after {
+  content: "";
+  display: block;
+  width: 4.5rem;
+  height: 2px;
+  margin: 8px auto 0;
+  background: linear-gradient(90deg, transparent, #b98f52, transparent);
+}
+.sp-standings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.sp-standing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #dcc39b;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+.sp-standing-win {
+  border-color: #a97b3b;
+  background: linear-gradient(120deg, #fdf1d3, #f7e3b5);
+  box-shadow: 0 3px 14px #8a5a1f26, inset 0 0 0 1px #fff8e7;
+}
+.sp-standing-rank {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #efe0c2;
+  color: #7b5a33;
+  font: 700 .9rem Georgia, serif;
+}
+.sp-standing-win .sp-standing-rank { background: var(--sp-teal); color: #ffe2a6; }
+.sp-standing-who { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.sp-standing-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .95rem;
+}
+.sp-standing-who small {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dce8d0;
+  color: var(--sp-teal);
+  font-size: .62rem;
+  font-weight: 700;
+}
+.sp-standing-stats { display: flex; gap: 8px; font-size: .7rem; color: var(--sp-muted); }
+.sp-standing-stat { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.sp-standing-stat b { font: 700 .92rem Georgia, serif; color: var(--sp-ink); }
+.sp-standing-stat.is-prestige b { color: #8a4c1e; font-size: 1.08rem; }
+@media (max-width: 530px) {
+  .sp-standing { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+  .sp-standing-stats { grid-column: 1 / -1; padding-left: 36px; }
+}
 
 #lobby .sp-starter-field {
   display: grid;
@@ -765,6 +847,12 @@ button.sp-deck:hover { filter: brightness(1.12); }
   .sp-layout { grid-template-columns: minmax(0, 1fr); }
   .sp-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
   .sp-side > .sp-report { grid-column: 1 / -1; }
+  .sp-banner-title { font-size: 1.3rem; }
+  .sp-panel h2 { font-size: .98rem; margin-bottom: 7px; }
+  .sp-report > summary { font-size: .98rem; }
+  .sp-report[open] > summary { margin-bottom: 7px; }
+  .sp-deed-group h3 { font-size: .76rem; }
+  .sp-dialog h2 { font-size: 1.05rem; margin-bottom: 8px; }
 }
 
 @media (max-width: 700px) {
