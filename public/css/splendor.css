@@ -854,7 +854,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
   color-scheme: dark;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .sp-layout { grid-template-columns: minmax(0, 1fr); }
   .sp-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
   .sp-side > .sp-report { grid-column: 1 / -1; }
@@ -887,7 +887,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
   background-image: url("../assets/splendor/gem-discounts.svg");
 }
 
-@media (min-width: 801px) {
+@media (min-width: 769px) {
   .sp-development {
     --sp-cost-row-height: 20px;
     height: 180px;

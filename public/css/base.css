@@ -315,6 +315,18 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
 .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .game-header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 
+/* 游戏标题：手机端过长时定宽左右滚动（is-overflow 由 JS 检测写入） */
+#game-title { min-width: 0; }
+#game-title .game-title-text { display: inline-block; min-width: 0; }
+@keyframes game-title-marquee {
+  0%, 25% { transform: translateX(0); }
+  75%, 100% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
+}
+
+/* 头部操作按钮：桌面端显示文字，手机端切换为图标 */
+.btn-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-icon-btn .gh-icon { display: none; width: 16px; height: 16px; flex: none; }
+
 /* 对局 ID 展示 */
 .match-info { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: 0.9; }
 .match-id {
@@ -500,9 +512,15 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
   .library-mark { width: 48px; height: 48px; font-size: 28px; border-radius: 13px; }
   .game-card { padding: 18px; gap: 14px; }
 
-  /* 头部纵向堆叠，避免对局信息挤压 */
-  .game-header { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .game-header-right { justify-content: flex-start; }
+  /* 头部单行布局：标题过长时定宽左右滚动，操作按钮以图标代替文字 */
+  .game-header { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .game-header-right { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  #game-title { flex: 1 1 auto; overflow: hidden; }
+  #game-title .game-title-text { max-width: 100%; white-space: nowrap; }
+  #game-title.is-overflow .game-title-text { animation: game-title-marquee 8s ease-in-out infinite alternate; }
+  .btn-icon-btn { padding: 7px 10px; min-width: 36px; }
+  .btn-icon-btn .gh-label { display: none; }
+  .btn-icon-btn .gh-icon { display: block; }
 
   /* 触控目标加大，消除双击缩放延迟 */
   .btn { min-height: 40px; touch-action: manipulation; }
@@ -561,6 +579,7 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
     opacity: 0.8;
   }
   .panel-forced::before { animation: none; opacity: 0.8; }
+  #game-title.is-overflow .game-title-text { animation: none; }
 }
 
 /* Library room actions. */

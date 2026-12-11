@@ -514,7 +514,7 @@ body.library-home #join-btn {
 body.library-home #join-dialog #join-status { color: #e0a090; }
 
 /* ---------- 平板 ---------- */
-@media (min-width: 701px) and (max-width: 1100px) {
+@media (min-width: 769px) and (max-width: 1100px) {
   .library-sidebar { width: 200px; padding: 28px 16px; }
   .library-workspace { margin-left: 200px; }
   .library-content { padding: 32px 26px 0; }
@@ -535,8 +535,8 @@ body.library-home #join-dialog #join-status { color: #e0a090; }
   #library .game-card .library-create-btn { letter-spacing: 0.18em; }
 }
 
-/* ---------- 手机 ---------- */
-@media (max-width: 700px) {
+/* ---------- 手机（统一断点：≤768px） ---------- */
+@media (max-width: 768px) {
   .library-sidebar, .library-breadcrumb { display: none; }
   .library-workspace { margin-left: 0; }
   .library-top-brand { display: block; }
@@ -551,6 +551,8 @@ body.library-home #join-dialog #join-status { color: #e0a090; }
     margin-bottom: 30px;
     padding: 10px 0 28px;
   }
+  /* 手机端首页隐藏标题区（eyebrow / 主标题 / 副标题），保留「加入房间」按钮 */
+  #library .library-heading { display: none; }
   #library .library-hero::before { right: -10px; width: 260px; height: 260px; opacity: 0.2; }
   #library .library-heading h1 { font-size: 27px; letter-spacing: 0.04em; }
   #library .library-heading .subtitle { font-size: 11px; letter-spacing: 0.12em; }
@@ -904,7 +906,7 @@ body.library-home #join-dialog #join-status { color: #e0a090; }
 }
 #lobby.lobby-deco .ma-edition-option input { accent-color: #d9b25c; }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   #lobby.lobby-deco { padding: 34px 16px 44px; }
   #lobby.lobby-deco h1 { font-size: 24px; letter-spacing: 0.2em; }
   #lobby.lobby-deco h1::before { margin-bottom: 12px; font-size: 8px; letter-spacing: 0.42em; }
