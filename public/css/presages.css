@@ -265,13 +265,14 @@
 .ps-player { display: flex; flex-direction: column; gap: 7px; }
 .ps-player .territory-head { margin-bottom: 0; }
 .ps-player-team {
+  margin-left: auto;
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; color: var(--tc); font-weight: 700; flex: 0 0 auto;
 }
 .ps-team-trophies { display: inline-flex; align-items: center; gap: 2px; }
 .ps-team-trophy { filter: grayscale(1); opacity: 0.4; line-height: 1; }
 .ps-team-trophy.is-won { filter: none; opacity: 1; }
-.ps-player-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; opacity: 0.82; }
+.ps-player-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; font-size: 11px; opacity: 0.82; }
 .ps-stat-done { color: #9ad6a8; opacity: 1; }
 /* 玩家框内已打出的牌：统一使用 mini 小卡样式 */
 .ps-played { display: flex; flex-wrap: wrap; gap: 8px; min-height: 30px; }
@@ -326,13 +327,6 @@
 .ps-detail-title { font-size: 14px; font-weight: 700; color: var(--c); filter: brightness(1.25); }
 .ps-detail-text { font-size: 12px; line-height: 1.6; opacity: 0.85; }
 .ps-detail-note { font-size: 11.5px; line-height: 1.6; opacity: 0.6; }
-
-/* ---------- 结算面板 ---------- */
-#gameover .ps-win-team { font-weight: 700; color: var(--tc); font-size: 15px; }
-#gameover .ps-go-label { opacity: 0.65; font-size: 12px; }
-#gameover .ps-go-team {
-  margin-right: 10px; font-size: 12px; font-weight: 600; color: var(--tc);
-}
 
 /* ---------- 响应式 ---------- */
 
@@ -838,15 +832,80 @@ body:has(.ps-player)::before {
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(243, 216, 148, 0.08);
 }
 
-#game:has(.ps-player) .gameover-box h2 {
-  font-family: var(--ps-serif);
+#game .ps-results {
+  container-type: inline-size;
+  font-size: 14px;
+  color: var(--ps-text);
+}
+.ps-results header { text-align: center; margin-bottom: 16px; }
+.ps-result-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--ps-muted);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+.ps-result-caption::before, .ps-result-caption::after {
+  content: "";
+  width: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ps-gold));
+}
+.ps-result-caption::after { transform: rotate(180deg); }
+#game #gameover .ps-results h2 {
+  margin: 5px 0 0;
+  font: 700 clamp(24px, 6cqi, 32px)/1.3 var(--ps-serif);
   letter-spacing: 3px;
   color: var(--ps-gold-bright);
+  text-shadow: 0 0 20px #d9b25c55;
 }
-
-#game:has(.ps-player) .ps-go-label {
+.ps-breakdown { display: grid; gap: 16px; }
+.ps-results h3 {
+  margin: 0 0 8px;
+  color: var(--ps-gold-bright);
+  font: 600 15px/1.4 var(--ps-serif);
+  letter-spacing: 2px;
+}
+.ps-score, .ps-round-result {
+  display: grid;
+  align-items: center;
+  gap: 6px 12px;
+  grid-template-columns: auto 1fr auto;
+}
+.ps-score {
+  padding: 10px;
+  border: 1px solid #ffffff14;
+  background: #ffffff08;
+  border-radius: 9px;
+}
+.ps-score + .ps-score { margin-top: 6px; }
+.ps-score.is-winner { background: #d9b25c18; border-color: #d9b25c77; }
+.is-winner .ps-wins { color: var(--ps-gold-bright); }
+.ps-result-team {
+  color: color-mix(in srgb, var(--tc) 58%, white);
+  white-space: nowrap;
+}
+.ps-members { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ps-results .player-tag { white-space: nowrap; gap: 4px; }
+.ps-round-result {
+  padding: 9px 0;
+  grid-template-columns: auto auto 1fr auto;
   color: var(--ps-muted);
-  opacity: 1;
+  font-size: 13px;
+}
+.ps-round-result + .ps-round-result { border-top: 1px solid var(--ps-line); }
+.ps-round-result .player-tag { color: var(--ps-text); }
+.ps-results .go-back-lobby { display: block; max-width: 380px; margin: 18px auto 0; }
+@container (min-width: 860px) {
+  .ps-breakdown:has(.ps-history) { grid-template-columns: 1.1fr 1fr; gap: 28px; }
+}
+@container (max-width: 434px) {
+  .ps-score { grid-template-columns: 1fr auto; padding: 8px 10px; }
+  .ps-members { grid-row: 2; grid-column: 1 / -1; font-size: 13px; }
+  .ps-round-result { grid-template-columns: auto auto 1fr; gap: 3px 10px; padding: 6px 0; }
+  .ps-reason { grid-column: 3; font-size: 12px; }
 }
 
 /* ---------- 结束回合浮层（挂在 body 上） ---------- */

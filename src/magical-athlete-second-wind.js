@@ -6,7 +6,7 @@ const DICE = [1, 2, 3, 4, 5, 6];
 
 // All effects resume through the core queue, including decisions made by opponents.
 export function createSecondWindEngine(api) {
-  const { task, travel, effect, enqueue, choice, option, racerOption, cardOption, name, racer, active,
+  const { task, travel, effect, changedEffect, enqueue, choice, option, racerOption, cardOption, name, racer, active,
     seatOrder, skill, rawSkill, abilities, log, addRacePoints, skipReactions } = api;
   const idOf = inst => inst.instanceId;
   const has = (G, inst, ability) => abilities(G.race, inst).includes(ability);
@@ -16,8 +16,8 @@ export function createSecondWindEngine(api) {
     return field.filter(inst => inst.pos === position);
   };
   const points = (G, inst) => (G.totalScores[inst.playerID] ?? 0) + (G.race.bonuses[inst.playerID] ?? 0);
-  const say = (G, inst, message) => {
-    log(G, `${name(inst.racerId)}${message}`, idOf(inst), null, 'skill');
+  const say = (G, inst, message, change = null, category = 'skill') => {
+    log(G, `${name(inst.racerId)}${message}`, idOf(inst), null, category, change);
     if (G.race.step === 'running' && inst.alive) enqueue(G.race, task('scooch', { source: idOf(inst) }));
   };
   const chooseTarget = (G, inst, title, targets, action, optional = true) => {
@@ -127,7 +127,7 @@ export function createSecondWindEngine(api) {
         if (opponents.length && opponents.every(other => other.pos - inst.pos >= 5)) {
           addRacePoints(G, inst, 3, '玩不起终止比赛');
           race.ended = true;
-          say(G, inst, '终止了比赛，已经冲线的奖牌保留。');
+          say(G, inst, '终止比赛并获得 3 分，已冲线的奖牌保留。');
         }
         break;
       }
@@ -203,18 +203,20 @@ export function createSecondWindEngine(api) {
 
   function baseDistance(G, inst, base) {
     const { race } = G;
-    if (race.turn.penguin) { base *= 2; say(G, inst, '绊倒期间将主动移动骰面翻倍。'); }
-    if (has(G, inst, 'magical_athlete') && race.turn.roll === 1) { base = 7; say(G, inst, '掷出 1，将主动移动改为 7 格。'); }
+    if (race.turn.penguin) { base *= 2; say(G, inst, '绊倒期间将主动移动骰面翻倍。', { value: base }); }
+    if (has(G, inst, 'magical_athlete') && race.turn.roll === 1) { base = 7; say(G, inst, '掷出 1，将主动移动改为 7 格。', { value: base }); }
     if (has(G, inst, 'blunderdog')) {
       const last = Math.min(...active(race).map(other => other.pos));
       base = inst.pos === last ? base * 3 : -base;
-      say(G, inst, inst.pos === last ? '处于末位，主动移动骰面翻三倍。' : '未处于末位，主动移动方向反转。');
+      say(G, inst, inst.pos === last ? '处于末位，主动移动骰面翻三倍。' : '未处于末位，主动移动方向反转。', { value: base });
     }
     const rolledThree = (race.turn.rolledFaces ?? [race.turn.roll]).includes(3);
     if (rolledThree) {
       const saboteurs = seatOrder(G).filter(other => other !== inst && has(G, other, 'le_saboteur'));
-      if (saboteurs.length % 2) base = -base;
-      for (const source of saboteurs) say(G, source, `使${name(inst.racerId)}的主动移动方向反转。`);
+      for (const source of saboteurs) {
+        base = -base;
+        say(G, source, `使${name(inst)}的主动移动方向反转。`, { value: base, target: inst.racerId });
+      }
     }
     return base;
   }
@@ -237,7 +239,7 @@ export function createSecondWindEngine(api) {
     const { race } = G;
     const effects = race.trackEffects ?? {};
     const pigBonus = (race.pigs ?? []).filter(pig => pig.holder === idOf(inst) && racer(race, pig.holder)?.alive).length * 2;
-    if (pigBonus) say(G, inst, `乘坐野猪，主动移动 +${pigBonus}。`);
+    if (pigBonus) say(G, inst, `乘坐野猪，主动移动 +${pigBonus}。`, { delta: pigBonus });
     return inst.fixedRoll ?? (distance + (effects.conveyor ? 3 : 0) + pigBonus);
   }
 
@@ -324,7 +326,10 @@ export function createSecondWindEngine(api) {
 
   function championBonus(G, winner) {
     for (const inst of seatOrder(G)) {
-      if (has(G, inst, 'stepdad') && leftNeighbor(G, inst) === winner) addRacePoints(G, inst, 3, '后爹支持的选手夺冠');
+      if (has(G, inst, 'stepdad') && leftNeighbor(G, inst) === winner) {
+        log(G, `${name(inst)}支持的${name(winner)}夺冠，获得 3 分。`, idOf(inst), null, 'skill');
+        addRacePoints(G, inst, 3, '后爹支持的选手夺冠');
+      }
     }
   }
 
@@ -337,7 +342,7 @@ export function createSecondWindEngine(api) {
     const inherited = inst.finishSkill ?? rawSkill(race, inst);
     inst.alive = false;
     race.firstEliminated ??= inst.playerID;
-    log(G, `${name(inst.racerId)}作为首个冲线者被黑帮替身淘汰，未获得奖牌。`, idOf(inst), null, 'skill');
+    log(G, `${name(inst.racerId)}作为首个冲线者被黑帮替身淘汰，未获得奖牌。`, idOf(substitute), null, 'skill');
     if (substitute !== inst) {
       borrowAbility(G, substitute, inherited);
       substitute.noPostRace = true;
@@ -351,7 +356,10 @@ export function createSecondWindEngine(api) {
     G.returningRacers ??= [];
     for (const inst of race.instances) {
       const ability = rawSkill(race, inst);
-      if ((ability === 'gloth' || inst.grafts?.includes('gloth')) && !inst.place && inst.pos <= TRACK_BY_ID[race.trackId].lane2) addRacePoints(G, inst, 3, '树懒赛后技能');
+      if ((ability === 'gloth' || inst.grafts?.includes('gloth')) && !inst.place && inst.pos <= TRACK_BY_ID[race.trackId].lane2) {
+        log(G, `${name(inst)}未超过第二弯道，获得 3 分。`, idOf(inst), null, 'skill');
+        addRacePoints(G, inst, 3, '树懒赛后技能');
+      }
       if (ability === 're_runner' && !inst.noPostRace && !G.returningRacers.some(entry => entry.racerId === inst.racerId)) {
         G.returningRacers.push({ racerId: inst.racerId, playerID: inst.playerID });
         say(G, inst, '解锁重播，作为额外选手参加剩余赛事。');
@@ -391,6 +399,7 @@ export function createSecondWindEngine(api) {
   function payHotel(G, inst, hotel) {
     if (!hotel?.alive || hotel.pos !== inst.pos || skill(G.race, hotel) !== 'hotel') return;
     if (points(G, inst) > 0) {
+      log(G, `${name(hotel)}向${name(inst)}收取 1 分。`, idOf(hotel), null, 'skill');
       addRacePoints(G, inst, -1, '旅馆收费');
       addRacePoints(G, hotel, 1, '旅馆收款');
     } else enqueue(G.race, effect(idOf(hotel), `${name(inst.racerId)}付不起旅馆费用，被绊倒。`, task('trip', { id: idOf(inst) })));
@@ -428,7 +437,7 @@ export function createSecondWindEngine(api) {
     delete inst.monster;
     delete inst.copyTarget;
     delete inst.grafts;
-    say(G, inst, `通过旧货集市替换了${name(old)}。`);
+    say(G, inst, `通过旧货集市替换了${name(old)}。`, null, 'terrain');
   }
 
   function mirror(G) {
@@ -503,7 +512,7 @@ export function createSecondWindEngine(api) {
           if (!leaders.includes(inst)) {
             race.firstEliminated ??= inst.playerID;
             inst.alive = false;
-            say(G, inst, '在季终决赛清场中退出比赛。');
+            log(G, `${name(inst)}在季终决赛清场中退出比赛。`, idOf(inst), null, 'terrain');
           } else {
             inst.pos = 15;
             inst.alive = true;
@@ -552,7 +561,7 @@ export function createSecondWindEngine(api) {
       case 'rollDie': {
         const stunner = seatOrder(G).find(other => other !== inst && has(G, other, 'stunner') && Math.abs(other.pos - inst.pos) <= 1);
         const value = stunner ? 1 : random.D6();
-        if (stunner) say(G, stunner, `令${name(inst.racerId)}的骰面固定为 1。`);
+        if (stunner) say(G, stunner, `令${name(inst.racerId)}的骰面固定为 1。`, { value: 1, target: inst.racerId, die: true });
         log(G, `${name(inst.racerId)}掷出 ${value}。`, id, { type: 'roll', id, value });
         const poopers = seatOrder(G).filter(other => has(G, other, 'party_pooper'));
         if (value === 6 && poopers.length) {
@@ -581,7 +590,7 @@ export function createSecondWindEngine(api) {
         if (job.value === job.target) {
           race.turn.nemesisMoves ??= [];
           race.turn.nemesisMoves.push({ id, value: job.value });
-          say(G, inst, '点数相同，将在当前选手移动结算后前进。');
+          say(G, inst, `跟掷点数相同，当前选手移动后前进 ${job.value} 格。`);
         }
         return true;
       case 'sixDice':
@@ -590,9 +599,9 @@ export function createSecondWindEngine(api) {
           const counts = DICE.map(value => ({ value, count: job.values.filter(die => die === value).length }));
           const max = Math.max(...counts.map(entry => entry.count));
           const options = counts.filter(entry => entry.count > 1).map(entry => option(entry.value, `${entry.value}（${entry.count} 次）`));
-          say(G, inst, `掷出六枚骰子 ${job.values.join('、')}。`);
+          say(G, inst, `掷出六枚骰子 ${job.values.join('、')}。`, options.length === 1 ? { value: options[0].value } : null);
           race.turn.rolledFaces = job.values;
-          if (max < 2) say(G, inst, '六枚骰子没有重复，本次不移动。');
+          if (max < 2) say(G, inst, '六枚骰子没有重复，本次不移动。', { value: 0 });
           else if (options.length === 1) enqueue(race, task('primary', { id, base: options[0].value }));
           else choice(race, id, '骰子先生 · 选择任意重复出现的骰面', options, task('sixResult', { id }), false);
         }
@@ -609,13 +618,14 @@ export function createSecondWindEngine(api) {
       }
       case 'showRolled': {
         if (job.value <= job.previous) {
-          say(G, inst, `掷出 ${job.value} 不大于上次 ${job.previous}，本次不移动。`);
+          say(G, inst, `掷出 ${job.value} 不大于上次 ${job.previous}，本次不移动。`, { value: 0 });
           race.turn.skip = true;
         } else {
           race.turn.roll = job.value;
           race.turn.rolledFaces ??= [];
           race.turn.rolledFaces.push(job.value);
           race.turn.showTotal += job.value;
+          log(G, `${name(inst)}追加 ${job.value} 点，累计 ${race.turn.showTotal} 格。`, id, null, 'skill', { delta: job.value });
           modifyDie(G, inst);
         }
         return true;
@@ -719,10 +729,10 @@ export function createSecondWindEngine(api) {
         return true;
       }
       case 'divaTarget':
-        enqueue(race, effect(id, '天后发动位置交换。', task('swap', { id, target: value })));
+        enqueue(race, effect(id, `天后与${label(G, value)}交换位置。`, task('swap', { id, target: value })));
         return true;
       case 'tripLeader':
-        if (value !== null) enqueue(race, effect(id, '绊王者绊倒领先者。', task('trip', { id: value })));
+        if (value !== null) enqueue(race, effect(id, `绊王者绊倒领先的${label(G, value)}。`, task('trip', { id: value })));
         return true;
       case 'soulmateWarp':
         if (value && racer(race, inst.soulmate)?.alive) enqueue(race, effect(id, '灵魂伴侣传送到目标位置。', travel(id, racer(race, inst.soulmate).pos, true)));
@@ -731,7 +741,7 @@ export function createSecondWindEngine(api) {
         if (value !== null) enqueue(race, effect(id, '小尾巴传送到前方最近选手身后。', travel(id, Math.max(0, racer(race, value).pos - 1), true)));
         return true;
       case 'moleMove':
-        enqueue(race, value ? effect(id, '鼹鼠直接移动 6 格。', task('primary', { id, base: 6 })) : task('roll', { id }));
+        enqueue(race, value ? changedEffect(id, { value: 6 }, '鼹鼠直接移动 6 格。', task('primary', { id, base: 6 })) : task('roll', { id }));
         return true;
       case 'cheatahNumber':
         race.turn.cheatah = value;
@@ -740,15 +750,16 @@ export function createSecondWindEngine(api) {
       case 'cheatahAnswer': {
         const secret = race.turn.cheatah;
         delete race.turn.cheatah;
-        say(G, inst, `选择 ${secret}，右手边玩家猜 ${value}，${secret === value ? '猜中，本次不移动' : '未猜中'}。`);
+        say(G, inst, `选择 ${secret}，右手边玩家猜 ${value}，${secret === value ? '猜中，本次不移动' : '未猜中'}。`, { value: secret === value ? 0 : secret });
         if (secret !== value) enqueue(race, task('primary', { id, base: secret }));
         return true;
       }
       case 'sixResult':
+        log(G, `${name(inst)}选择重复骰面 ${value} 作为移动值。`, id, null, 'skill', { value });
         enqueue(race, task('primary', { id, base: value }));
         return true;
       case 'criticDecision':
-        if (value) enqueue(race, effect(id, '评论家要求前方选手重掷。', task('roll', { id: action.target })));
+        if (value) enqueue(race, effect(id, `评论家要求${label(G, action.target)}重新掷骰。`, task('roll', { id: action.target })));
         else enqueue(race, task('rerollPrompt', { id: action.target }));
         return true;
       case 'nemesisDecision':

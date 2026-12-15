@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 /**
  * src/presages.js
  * Presages（奥秘小队）游戏逻辑。
@@ -170,6 +172,7 @@ function freshPresagesG(ctx, logLine) {
     playOrder: [],
     teams: [],             // 队伍 -> [玩家 id]
     teamOf: {},            // 玩家 id -> 队伍下标
+    roundHistory: [],
     teamWins: {},          // 队伍下标 -> 已赢轮数
     round: 0,
     turnNo: 0,
@@ -672,6 +675,7 @@ function awardRound(G, ctx, random, events, winnerId, reason) {
   const team = G.teamOf[winnerId];
   if (team == null) return;
   G.teamWins[team] = (G.teamWins[team] || 0) + 1;
+  (G.roundHistory ??= []).push({ round: G.round, team, winnerId, reason });
   G.resolveMeta = null;
   G.pending = null;
   G.reveals = [];
@@ -712,6 +716,7 @@ function backToLobbyMove({ G, ctx, playerID, events }) {
   const fresh = freshPresagesG(ctx, endedByHost
     ? '房主已结束本局，房间已重置，可开始新一局。'
     : '本局已结束，房间已重置，可开始新一局。');
+  readyBots(fresh.lobby, G.lobby.botIDs);
   for (const k of Object.keys(G)) delete G[k];
   Object.assign(G, fresh);
   G.hostID = hostID;
@@ -1215,7 +1220,7 @@ export const PresagesGame = {
             if (G.playOrder.every((id) => finalCompare.confirmed[id])) {
               const winnerId = finalCompare.winnerId;
               G.finalCompare = null;
-              awardRound(G, ctx, random, events, winnerId, '手牌仅剩 1 张');
+              awardRound(G, ctx, random, events, winnerId, '最终比牌胜出');
             }
             return undefined;
           },

@@ -1964,3 +1964,73 @@ body:has(.ma-layout) .ma-dice-name { color: var(--ink, #5a4635); }
   #game:has(.ma-layout) button.ma-chip-name,
   #game:has(.ma-layout) .btn { transition: none; }
 }
+
+/* 与骰子共用回放队列，浮层不改变赛道尺寸。 */
+.ma-trigger {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 14px;
+  width: min(354px, calc(100vw - 24px));
+  padding: 14px 16px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #c99846;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #fffdf7, #fff4d6);
+  color: #402e1d;
+  box-shadow: 0 4px 0 #deb978, 0 14px 34px #39250c40;
+  text-align: left;
+  line-height: 1.4;
+}
+.ma-trigger .ma-racer-portrait {
+  width: clamp(52px, 16vw, 76px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 3px 1px #65471826);
+}
+.ma-trigger-body { min-width: 0; flex: 1; }
+.ma-trigger-step {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  color: #895412;
+  font-variant-numeric: tabular-nums;
+}
+.ma-trigger-owner { display: block; font-size: 18px; }
+.ma-trigger-text { margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.ma-trigger-change {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ma-trigger-change strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.ma-trigger-change .is-gain { color: #137044; }
+.ma-trigger-change .is-loss { color: #b33728; }
+.ma-trigger-change .is-set { color: #285995; }
+#ma-track .ma-token.ma-trigger-source {
+  outline: 3px solid #ffc342;
+  outline-offset: 3px;
+  z-index: 6;
+}
+.ma-animation.ma-skip-playback {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 8px 15px;
+  border: 1px solid #c99846;
+  border-radius: 20px;
+  background: #fff8e7;
+  color: #584020;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 3px 12px #39250c30;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 1001;
+}
+.ma-skip-playback:hover { background: #ffe7ae; }

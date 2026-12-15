@@ -17,6 +17,7 @@ import {
   presagesResolutionPreview,
 } from './presages.js';
 import { GAMES, TAKE6_BULL_ICON, getGame } from './games.js';
+import { playbackSteps, skillValue } from './magical-athlete-playback.js';
 import { MagicalAthleteGame } from './magical-athlete.js';
 import { RACER_BY_ID, TRACK_BY_ID, TRACK_SEQUENCES, TWIST_CARDS } from './magical-athlete-data.js';
 import { FAMILIES, getFamily } from './courtisans-cards.js';
@@ -46,7 +47,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '179';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '186';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -201,12 +202,25 @@ async function kickMatch(matchID, playerID, credentials, targetPlayerID) {
   if (!res.ok) throw new Error(await readErrorMessage(res, '踢出房间失败'));
 }
 
+async function addBotMatch(matchID, playerID, credentials) {
+  const res = await fetch(`${API_BASE}/games/${gameName()}/${matchID}/addBot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ playerID: Number(playerID), credentials }),
+  });
+  if (!res.ok) throw new Error(await readErrorMessage(res, '添加机器人失败'));
+  return res.json();
+}
+
+/** 支持 AI 机器人的游戏名称 */
+const GAMES_WITH_BOTS = new Set(['courtisans', 'presages', 'magical_athlete', 'splendor']);
+
 // ---------- 家族 / 卡牌渲染 ----------
 
 function fateLabel(fate) {
-  if (fate === 'favored') return { text: '↑', label: '得宠', cls: 'fate-favored' };
-  if (fate === 'disfavored') return { text: '↓', label: '失宠', cls: 'fate-disfavored' };
-  return { text: '−', label: '中立', cls: 'fate-neutral' };
+  if (fate === 'favored') return { label: '得宠', cls: 'fate-favored' };
+  if (fate === 'disfavored') return { label: '失宠', cls: 'fate-disfavored' };
+  return { label: '中立', cls: 'fate-neutral' };
 }
 
 /** 手牌（较大）：家族 + 类型，间谍在自己手中可见 */
@@ -849,7 +863,7 @@ function renderGameover(G) {
       return el('div', { class: `go-fam-cell ${lbl.cls}` }, [
         el('span', { class: 'go-fam-icon', style: `--c:${f.color}` }, [svgNode(FAMILY_ICONS[f.id])]),
         el('span', { class: 'go-fam-label', text: f.name }),
-        el('span', { class: 'fate-badge', text: lbl.text, title: lbl.label, 'aria-label': lbl.label }),
+        el('span', { class: 'fate-badge', text: lbl.label, title: lbl.label, 'aria-label': lbl.label }),
       ]);
     }),
     el('div', { class: 'go-fam-total', text: '领地分' }),
@@ -926,10 +940,9 @@ function resetPresagesSelection() {
 
 /** 重置与单局渲染相关的临时状态（进入房间 / 返回房间大厅时调用）。 */
 function resetGameUIState() {
-  maAnimationEpoch++;
+  discardMaAnimations();
   maPreviousLogs = null;
   maLatestState = null;
-  document.querySelectorAll('.ma-animation').forEach(node => node.remove());
   maLineupIndex = null;
   maLineup = [];
   resetRed7Selection();
@@ -2187,21 +2200,23 @@ function renderPresagesPlayers(state) {
         ? [el('span', { class: 'empty-hint', text: '尚未出牌' })]
         : playedEntries.map((item) => presagesFieldNode(item.entry, item.index, playerID, G.pending, preview));
     }
-    const stats = [el('span', { class: 'ps-stat', text: `手牌剩余 ${psHandCount(G, id)}` })];
+    const stats = [
+      el('span', { class: 'ps-stat', text: `手牌剩余 ${psHandCount(G, id)}` }),
+      el('span', { class: 'ps-player-team', style: `--tc:${color}` }, [
+        el('span', { text: `小队${PRESAGES_TEAM_SYMBOLS[team] || ''}` }),
+        el('span', {
+          class: 'ps-team-trophies', role: 'img', 'aria-label': `小队已赢得 ${teamWinCount} 轮`,
+        }, Array.from({ length: 2 }, (_, index) => el('span', {
+          class: `ps-team-trophy${index < teamWinCount ? ' is-won' : ''}`,
+          text: '🏆',
+          'aria-hidden': 'true',
+        }))),
+      ]),
+    ];
     if (isFinalCandidate) stats.push(el('span', { class: 'ps-stat ps-stat-done', text: '最终比牌' }));
     const boxChildren = [
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
-        el('span', { class: 'ps-player-team', style: `--tc:${color}` }, [
-          el('span', { text: `小队${PRESAGES_TEAM_SYMBOLS[team] || ''}` }),
-          el('span', {
-            class: 'ps-team-trophies', role: 'img', 'aria-label': `小队已赢得 ${teamWinCount} 轮`,
-          }, Array.from({ length: 2 }, (_, index) => el('span', {
-            class: `ps-team-trophy${index < teamWinCount ? ' is-won' : ''}`,
-            text: '🏆',
-            'aria-hidden': 'true',
-          }))),
-        ]),
       ]),
       el('div', { class: 'ps-player-stats' }, stats),
       el('div', { class: 'ps-played' }, playedContent),
@@ -2592,7 +2607,7 @@ function psPendingLabel(type) {
 }
 
 /** Presages 结算面板。 */
-function renderPresagesGameover(G) {
+function renderPresagesGameover(G, playerID) {
   const box = $('#gameover');
   if (!G.results) {
     box.style.display = 'none';
@@ -2600,34 +2615,45 @@ function renderPresagesGameover(G) {
     gameoverScrolled = false;
     return;
   }
-  const { winners, team, reason, teamWins } = G.results;
+  const { team, teamWins } = G.results;
   const nicknames = nicknameMap();
-  const color = PRESAGES_TEAM_COLORS[team] || '#d4a017';
-  const symbol = PRESAGES_TEAM_SYMBOLS[team] || '?';
+  const history = G.roundHistory ?? [];
+  const teams = G.teams.map((_, t) => t).sort((a, b) => teamWins[b] - teamWins[a]);
+  const teamLabel = t => el('strong', {
+    class: 'ps-result-team',
+    style: `--tc:${PRESAGES_TEAM_COLORS[t]}`,
+    text: `小队 ${PRESAGES_TEAM_SYMBOLS[t]}`,
+  });
+  const scores = el('section', { class: 'ps-scores' }, [
+    el('h3', { text: '小队战绩' }),
+    ...teams.map(t => el('div', { class: t === team ? 'ps-score is-winner' : 'ps-score' }, [
+      teamLabel(t),
+      el('div', { class: 'ps-members' }, G.teams[t].map(id =>
+        playerNameNode(id, nicknames, { me: id === playerID }))),
+      el('strong', { class: 'ps-wins', text: `${teamWins[t]} 胜` }),
+    ])),
+  ]);
+  const sections = [scores];
+  if (history.length) {
+    sections.push(el('section', { class: 'ps-history' }, [
+      el('h3', { text: '每轮胜者' }),
+      ...history.map(r => el('div', { class: 'ps-round-result' }, [
+        el('span', { text: `第 ${r.round} 轮` }),
+        teamLabel(r.team),
+        playerNameNode(r.winnerId, nicknames),
+        el('span', { class: 'ps-reason', text: r.reason }),
+      ])),
+    ]));
+  }
   box.style.display = 'block';
-  box.innerHTML = '';
-  box.appendChild(el('h2', { text: '游戏结束' }));
-  box.appendChild(el('p', { class: 'go-summary', style: `--tc:${color}` }, [
-    el('span', { class: 'ps-win-team', text: `小队${symbol}获胜` }),
-    el('span', { text: ` · ${reason}` }),
-  ]));
-  box.appendChild(el('div', { class: 'go-scores' }, [
-    el('div', { class: 'go-row' }, [
-      el('span', { class: 'ps-go-label', text: '获胜成员：' }),
-      ...winners.flatMap((w, i) => (i === 0
-        ? [playerNameNode(w, nicknames)]
-        : [el('span', { text: '、' }), playerNameNode(w, nicknames)])),
+  box.replaceChildren(el('div', { class: 'ps-results' }, [
+    el('header', {}, [
+      el('div', { class: 'ps-result-caption', text: `游戏结束 · 共 ${G.round} 轮` }),
+      el('h2', { text: `小队 ${PRESAGES_TEAM_SYMBOLS[team]} 获胜` }),
     ]),
-    el('div', { class: 'go-row' }, [
-      el('span', { class: 'ps-go-label', text: '各队轮次：' }),
-      ...Object.keys(teamWins).map((t) => el('span', {
-        class: 'ps-go-team',
-        style: `--tc:${PRESAGES_TEAM_COLORS[t] || '#888'}`,
-        text: `小队${PRESAGES_TEAM_SYMBOLS[t] || '?'} ${teamWins[t]} 轮`,
-      })),
-    ]),
+    el('div', { class: 'ps-breakdown' }, sections),
+    backToLobbyButton(),
   ]));
-  box.appendChild(backToLobbyButton());
   scrollToGameover(box);
 }
 
@@ -2640,7 +2666,7 @@ function renderPresages(state) {
   renderPresagesHand(state);
   renderPresagesPanel(state);
   renderLog(G);
-  renderPresagesGameover(G);
+  renderPresagesGameover(G, state.playerID);
 }
 
 // ---------- Magical Athlete 渲染 ----------
@@ -3142,7 +3168,7 @@ function renderMaLog(G) {
   const groups = [];
   for (const entry of G.log || []) {
     // 兼容已有对局中以字符串保存的战报。
-    const category = { skill: '技能', terrain: '地形', score: '得分' }[entry.category];
+    const category = { skill: '技能', status: '状态', terrain: '地形', score: '得分' }[entry.category];
     const message = `${category ? `【${category}】` : ''}${typeof entry === 'string' ? entry : entry.message}`;
     const racerId = typeof entry === 'string'
       ? Object.values(RACER_BY_ID).find(card => message.startsWith(card.nameCn))?.id
@@ -3182,15 +3208,70 @@ document.addEventListener('visibilitychange', () => {
   drawMagicalAthlete(maLatestState);
 });
 
-async function animateMaRoll(event, reduceMotion = false) {
-  const board = $('#ma-track');
-  if (!board || !board.querySelector('.ma-track-grid')) return;
+function maOverlayPosition(width) {
+  const board = $('#ma-track .ma-track-grid') ?? $('#ma-panel');
   const rect = board.getBoundingClientRect();
-  const left = Math.max(90, Math.min(innerWidth - 90, rect.left + rect.width / 2));
-  const top = Math.max(90, Math.min(innerHeight - 90, rect.top + rect.height / 2));
+  const margin = Math.min(width / 2 + 12, innerWidth / 2);
+  const left = Math.max(margin, Math.min(innerWidth - margin, rect.left + rect.width / 2));
+  const top = Math.max(105, Math.min(innerHeight - 105, rect.top + rect.height / 2));
+  return `left:${left}px;top:${top}px`;
+}
+
+async function animateMaSkill(event, index, count, reduceMotion) {
+  const { source, change, message } = event;
+  const token = [...document.querySelectorAll('#ma-track .ma-token')].find(node => node.dataset.racerId === event.id);
+  const owner = maRacerName(source);
+  const title = change?.ability && change.ability !== source
+    ? `${owner} · ${maRacerName(change.ability)}的技能` : owner;
+  const content = [
+    el('span', { class: 'ma-trigger-step', text: count > 1 ? `技能触发  ${index} / ${count}` : '技能触发' }),
+    el('strong', { class: 'ma-trigger-owner', text: title }),
+  ];
+  if (change) {
+    const target = change.target && change.target !== source ? maRacerName(change.target) + '的' : '';
+    const label = target + (change.die ? '骰面' : '移动值');
+    content.push(el('div', { class: 'ma-trigger-change' }, [
+      el('span', { text: label }),
+      el('strong', {
+        class: change.delta < 0 ? 'is-loss' : change.delta > 0 ? 'is-gain' : 'is-set',
+        text: skillValue(change),
+      }),
+    ]));
+  }
+  // 数值以外的副作用（如翻倍后绊倒）也要保留。
+  if (!change?.ability || change.ability === 'null') {
+    content.push(el('div', { class: 'ma-trigger-text', text: message }));
+  }
+  const popup = el('div', {
+    class: 'ma-animation ma-trigger', style: maOverlayPosition(354),
+    role: 'status', 'aria-atomic': 'true',
+  }, [maRacerPortrait(source), el('div', { class: 'ma-trigger-body' }, content)]);
+  document.body.appendChild(popup);
+  token?.classList.add('ma-trigger-source');
+  try {
+    const frames = reduceMotion ? [{ opacity: 1 }, { opacity: 1 }] : [
+      { opacity: 0, translate: '0 7px' },
+      { opacity: 1, translate: '0 0', offset: .1 },
+      { opacity: 1, offset: .91 },
+      { opacity: 0 },
+    ];
+    const duration = change?.ability ? 1100 : Math.min(2400, 950 + message.length * 45);
+    await popup.animate(frames, { duration }).finished;
+  } finally {
+    token?.classList.remove('ma-trigger-source');
+    popup.remove();
+  }
+}
+
+function skipMaPlayback() {
+  discardMaAnimations();
+  if (maLatestState) drawMagicalAthlete(maLatestState);
+}
+
+async function animateMaRoll(event, reduceMotion = false) {
   const dice = el('div', {
     class: 'ma-animation ma-dice-overlay',
-    style: `left:${left}px;top:${top}px`,
+    style: maOverlayPosition(156),
     role: 'status',
     'aria-label': `${maRacerName(event.id)}掷出 ${event.value}`,
   }, [
@@ -3207,10 +3288,10 @@ async function animateMaRoll(event, reduceMotion = false) {
       { transform: 'rotate(-25deg) scale(.7)' },
       { transform: 'rotate(20deg) scale(1.12)', offset: .5 },
       { transform: 'rotate(0deg) scale(1)' },
-    ], { duration: 800, easing: 'ease-out' }).finished;
+    ], { duration: 480, easing: 'ease-out' }).finished;
     clearInterval(timer);
     face.textContent = faces[event.value - 1];
-    await dice.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1200 }).finished;
+    await dice.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 850 }).finished;
   } finally {
     clearInterval(timer);
     dice.remove();
@@ -3260,14 +3341,6 @@ async function animateMaMove(move, epoch) {
   }
 }
 
-function maRollFromLog(entry, raceIndex) {
-  const message = typeof entry === 'string' ? entry : entry.message;
-  const match = message?.match(/^(.+)掷出 ([1-6])。$/);
-  if (!match) return null;
-  const card = Object.values(RACER_BY_ID).find(card => card.nameCn === match[1]);
-  return card ? { type: 'roll', id: card.id, value: Number(match[2]), raceIndex } : null;
-}
-
 function renderMagicalAthlete(state) {
   maLatestState = state;
   const epoch = maAnimationEpoch;
@@ -3281,23 +3354,32 @@ function renderMagicalAthlete(state) {
   // 使用日志重叠部分定位新事件，兼容已有服务端尚未带动画序号的战报。
   let overlap = Math.min(maPreviousLogs.length, keys.length);
   while (overlap && !maPreviousLogs.slice(-overlap).every((key, index) => key === keys[index])) overlap--;
-  const events = logs.slice(overlap).map(entry => entry.animation ?? maRollFromLog(entry, maDisplayedRace)).filter(Boolean);
+  const events = playbackSteps(logs.slice(overlap), maDisplayedRace);
   maPreviousLogs = keys;
   maAnimationQueue = maAnimationQueue.catch(() => {}).then(async () => {
     if (epoch !== maAnimationEpoch) return;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const displayedRace = maDisplayedRace;
-    if (events.length) {
+    const steps = events.filter(event => event.raceIndex === maDisplayedRace);
+    if (steps.length) {
+      const count = steps.filter(event => event.type === 'skill').length;
+      let index = 0;
+      const skip = el('button', {
+        type: 'button', class: 'ma-animation ma-skip-playback', text: '跳过回放',
+        onClick: skipMaPlayback,
+      });
+      document.body.appendChild(skip);
       $('#ma-panel')?.querySelectorAll('button').forEach(button => { button.disabled = true; });
       try {
-        for (const event of events) {
+        for (const event of steps) {
           if (epoch !== maAnimationEpoch) return;
-          if (event.raceIndex !== displayedRace) continue;
+          if (event.type === 'skill') await animateMaSkill(event, ++index, count, reduceMotion);
           if (event.type === 'roll') await animateMaRoll(event, reduceMotion);
           if (event.type === 'move' && !reduceMotion) await Promise.all(event.moves.map(move => animateMaMove(move, epoch)));
         }
       } catch (error) {
-        console.warn('赛道动画播放中断', error);
+        if (epoch === maAnimationEpoch) console.warn('赛道动画播放中断', error);
+      } finally {
+        skip.remove();
       }
     }
     if (epoch === maAnimationEpoch) drawMagicalAthlete(state);
@@ -3316,7 +3398,7 @@ function drawMagicalAthlete(state) {
   if (layout) layout.dataset.phase = phase;
   const diceResult = $('#ma-dice-result');
   if (diceResult) {
-    const latestRoll = (G.log ?? []).map(entry => entry.animation ?? maRollFromLog(entry, G.race?.index))
+    const latestRoll = playbackSteps(G.log ?? [], G.race?.index)
       .filter(event => event?.type === 'roll' && event.raceIndex === G.race?.index).at(-1);
     diceResult.hidden = phase !== 'race' || G.race?.step === 'lineup' || !latestRoll;
     diceResult.textContent = latestRoll ? `${maRacerName(latestRoll.id)}掷出 ${['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][latestRoll.value - 1]} ${latestRoll.value}` : '';
@@ -3966,17 +4048,19 @@ function renderLobby(state) {
   const joined = filledSeats.length;
   // 不同游戏最少开局人数不同（如 Presages 需要 4 人）
   const minStart = Math.max(2, (currentGame && currentGame.game && currentGame.game.minPlayers) || 2);
-  const allOnline = filledSeats.every(s => s.isConnected === true);
+  // Bot 没有 socket 连接，始终视为在线；准备状态由服务端自动设置
+  const allOnline = filledSeats.every(s => s.isBot || s.isConnected === true);
   const allReady = filledSeats.every(s => readyMap[String(s.id)]);
   const canStart = joined >= minStart && allOnline && allReady;
   const hostID = String(state.G.hostID ?? '0');
   const isHost = roomInfo && String(roomInfo.playerID) === hostID;
+  const supportsBots = GAMES_WITH_BOTS.has(gameName());
 
   countEl.textContent = `玩家 ${joined}/${total} · ${canStart ? '全员就位，可以开局' : joined < minStart ? `至少 ${minStart} 人开局` : '等待就位'}`;
 
   seats.forEach(s => {
     const filled = Boolean(s.name);
-    const online = s.isConnected === true;
+    const online = s.isBot || s.isConnected === true;
     const ready = Boolean(readyMap[String(s.id)]);
     const isMe = roomInfo && String(s.id) === roomInfo.playerID;
     const cls = ['seat'];
@@ -3986,8 +4070,11 @@ function renderLobby(state) {
     if (ready) cls.push('ready');
 
     const badges = [];
-    if (String(s.id) === hostID) badges.push(el('span', { class: 'badge badge-host', text: '房主' }));
     if (isMe) badges.push(el('span', { class: 'badge badge-me', text: '你' }));
+    if (filled && String(s.id) === hostID) badges.push(el('span', { class: 'badge badge-host', text: '房主' }));
+    if (filled && s.isBot) badges.push(el('span', { class: 'badge badge-bot', text: 'AI', title: 'AI 机器人' }));
+    const seatName = el('div', { class: 'seat-name', text: filled ? s.name : '虚位以待' });
+    if (badges.length) seatName.appendChild(el('span', { class: 'seat-badges' }, badges));
 
     let stateText = '空位 · 等待加入';
     if (filled) stateText = ready ? (online ? '已就位' : '已准备 · 重连中…') : '准备中…';
@@ -3995,18 +4082,18 @@ function renderLobby(state) {
     const seatChildren = [
       el('div', { class: 'seat-head' }, [
         el('span', { class: 'seat-no player-tag' }, [el('span', { text: '座位' }), playerNoBadge(s.id)]),
-        ...badges,
       ]),
-      el('div', { class: 'seat-name', text: filled ? s.name : '虚位以待' }),
+      seatName,
       el('div', { class: `seat-state ${online ? 'is-online' : ''}` }, [
-        el('span', { class: `dot ${online ? 'dot-on' : filled ? 'dot-off' : 'dot-empty'}` }),
+        el('span', { class: `dot ${s.isBot ? 'dot-bot' : online ? 'dot-on' : filled ? 'dot-off' : 'dot-empty'}` }),
         el('span', { text: stateText }),
       ]),
     ];
     if (isHost && filled && !isMe) {
       seatChildren.push(el('button', {
         class: 'btn btn-sm btn-leave',
-        text: '踢出房间',
+        title: '踢出房间',
+        'aria-label': `将${s.name}踢出房间`,
         onClick: async (event) => {
           if (!window.confirm(`确定要将「${s.name}」踢出房间吗？`)) return;
           const button = event.currentTarget;
@@ -4037,25 +4124,26 @@ function renderLobby(state) {
     actionEl.appendChild(el('div', { class: 'room-hint', text: '玩家准备中…' }));
   } else if (isHost) {
     if (gameName() === MagicalAthleteGame.name) {
-      actionEl.appendChild(el('fieldset', { class: 'ma-edition-picker' }, [
-        el('legend', { text: '角色与赛道' }),
-        ...TRACK_SEQUENCES.map(preset => el('label', { class: 'ma-edition-option' }, [
-          el('input', {
-            type: 'radio', name: 'ma-edition', value: preset.id,
-            checked: (state.G.config?.edition ?? 'g1_only') === preset.id,
-            onChange: event => { if (event.target.checked) client.moves.setEdition(preset.id); },
-          }),
-          el('span', { text: preset.nameCn }),
-        ])),
-      ]));
-    }
-    if (gameName() === MagicalAthleteGame.name && joined === 3) {
-      const doubled = state.G.config?.doubleRacers ?? false;
-      actionEl.appendChild(el('button', {
-        class: 'btn',
-        text: doubled ? '三人变体：每人上场两名' : '标准三人局：每人上场一名',
-        onClick: () => client.moves.setConfig(!doubled),
-      }));
+      const config = state.G.config;
+      const choices = (title, name, options, selected, onSelect) =>
+        el('fieldset', { class: 'ma-edition-picker' }, [
+          el('legend', { text: title }),
+          ...options.map(([value, label]) => el('label', { class: 'ma-edition-option' }, [
+            el('input', {
+              type: 'radio', name, value: String(value), checked: selected === value,
+              onChange: event => { if (event.target.checked) onSelect(value); },
+            }),
+            el('span', { text: label }),
+          ])),
+        ]);
+      actionEl.appendChild(choices('角色与赛道', 'ma-edition',
+        TRACK_SEQUENCES.map(preset => [preset.id, preset.id === 'mixed' ? '两代混玩' : preset.nameCn]),
+        config?.edition ?? 'g1_only', value => client.moves.setEdition(value)));
+      if (joined === 3) {
+        actionEl.appendChild(choices('三人局 · 每人上场人数', 'ma-racers',
+          [[false, '单人上场'], [true, '双人上场']],
+          config?.doubleRacers ?? false, value => client.moves.setConfig(value)));
+      }
     }
     let startingPlayer;
     if (gameName() === SplendorGame.name) {
@@ -4084,6 +4172,31 @@ function renderLobby(state) {
     actionEl.appendChild(startButton);
   } else {
     actionEl.appendChild(el('div', { class: 'room-hint room-ready-hint', text: '全部玩家已就位，等待房主开始游戏…' }));
+  }
+
+  // 「添加 AI 机器人」对房主在任意大厅状态下可用（人未满 / 未就绪时正是需要它的时候）
+  if (isHost && supportsBots && joined < total) {
+    const botButton = el('button', {
+      class: 'btn btn-bot',
+      text: '添加 AI 机器人',
+      onClick: async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        statusEl.textContent = '';
+        try {
+          if (filledSeats.length >= total) {
+            statusEl.textContent = '房间已满，无法添加更多机器人';
+            button.disabled = false;
+            return;
+          }
+          await addBotMatch(currentMatchID, roomInfo.playerID, roomInfo.credentials);
+        } catch (e) {
+          statusEl.textContent = e.message;
+          button.disabled = false;
+        }
+      },
+    });
+    actionEl.appendChild(botButton);
   }
 }
 
@@ -4182,6 +4295,15 @@ function renderLibrary() {
     grid.appendChild(el('div', {
       class: 'game-card',
       style: `--c:${g.color}`,
+      role: 'button',
+      tabindex: '0',
+      'aria-label': `创建「${g.chineseTitle}」房间`,
+      onClick: () => createLibraryRoom(g),
+      onKeydown: (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        createLibraryRoom(g);
+      },
     }, [
       el('div', {
         class: 'library-cover',
@@ -4191,11 +4313,9 @@ function renderLibrary() {
       el('div', { class: 'game-card-body' }, [
         el('div', { class: 'library-title-row' }, [
           el('h3', { class: 'game-card-title', text: g.chineseTitle }),
-          el('span', { class: 'library-available', text: '可联机' }),
+          el('span', { class: 'game-card-tagline', text: g.tagline.split('·')[0].trim() }),
         ]),
-        el('div', { class: 'game-card-tagline', text: g.tagline }),
       ]),
-      el('button', { class: 'btn btn-primary library-create-btn', text: '创建房间', onClick: () => createLibraryRoom(g) }),
     ]));
   }
 }
@@ -4244,6 +4364,7 @@ function showLobbyScreen() {
   $('#join-dialog').close();
   $('#game').style.display = 'none';
   $('#lobby').style.display = 'block';
+  $('#lobby h1').textContent = currentGame?.chineseTitle || '游戏房间';
   const subtitle = $('#lobby-subtitle');
   if (subtitle) subtitle.textContent = `${playerRange()}就位后，由房主开始游戏`;
 }
@@ -4373,6 +4494,9 @@ function resetToLibrary(message) {
   }
   currentState = null;
   currentGame = null;
+  discardMaAnimations();
+  maLatestState = null;
+  maPreviousLogs = null;
   resetRed7Selection();
   resetRegicideSelection();
   resetTake6UI();
@@ -4410,7 +4534,8 @@ function resetToLibrary(message) {
 let libraryBusy = false;
 function setLibraryBusy(busy) {
   libraryBusy = busy;
-  for (const button of document.querySelectorAll('.library-create-btn, #open-join-btn, #join-btn, #close-join-btn')) button.disabled = busy;
+  for (const button of document.querySelectorAll('#open-join-btn, #join-btn, #close-join-btn')) button.disabled = busy;
+  for (const card of document.querySelectorAll('#library .game-card')) card.classList.toggle('is-busy', busy);
   $('#player-name').disabled = busy;
 }
 
@@ -4492,11 +4617,19 @@ function bindSetupEvents() {
       status.textContent = '';
       $('#join-match').value = matchID;
       enterRoom(matchID, playerID, credentials, playerName);
+      return;
     } catch (e) {
-      status.textContent = `加入失败：${e.message}`;
+      if (!e.message.startsWith('昵称已被')) {
+        status.textContent = `加入失败：${e.message}`;
+        return;
+      }
+      $('#join-dialog').close();
+      $('#library-status').textContent = e.message;
     } finally {
       setLibraryBusy(false);
     }
+    nameInput.focus();
+    nameInput.select();
   });
 }
 

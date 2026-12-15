@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 const INVALID_MOVE = 'INVALID_MOVE';
 
 export const GEMS = ['white', 'blue', 'green', 'red', 'black'];
@@ -421,7 +423,9 @@ export const SplendorGame = {
             const hostID = G.hostID ?? '0';
             if (!G.results && playerID !== hostID) return INVALID_MOVE;
             events.setPhase('lobby');
-            return { ...freshState(), hostID };
+            const fresh = freshState();
+            readyBots(fresh.lobby, G.lobby.botIDs);
+            return { ...fresh, hostID };
           },
         },
       },

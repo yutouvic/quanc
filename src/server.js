@@ -16,8 +16,10 @@ import crypto from 'node:crypto';
 import serve from 'koa-static';
 import { Server } from 'boardgame.io/dist/cjs/server.js';
 import { GAMES } from './games.js';
-import { isValidPlayerName, PLAYER_NAME_ERROR } from './player-name.js';
+import { isValidPlayerName, nicknameConflict, PLAYER_NAME_ERROR } from './player-name.js';
 import { RoomLifecycle } from './room-lifecycle.js';
+import { attachAI, hasBot, randomBotName } from './bots.js';
+import { BotRunner } from './server-bots.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -36,8 +38,11 @@ function generateMatchID() {
   return id;
 }
 
+// 给每个游戏附加 ai.enumerate（BotRunner 和 boardgame.io LocalMaster 约定读取）
+const wrappedGames = GAMES.map((g) => ({ ...g, game: attachAI(g.game) }));
+
 const server = Server({
-  games: GAMES.map((g) => g.game),
+  games: wrappedGames.map((g) => g.game),
   uuid: generateMatchID,
   // 玩家凭证仍使用高强度随机串，不随对局 ID 简化
   generateCredentials: () => crypto.randomUUID(),
@@ -47,16 +52,20 @@ const server = Server({
 });
 
 const rooms = new RoomLifecycle(server, usedMatchIDs);
+const bots = new BotRunner(server, wrappedGames);
 const addClient = server.transport.addClient.bind(server.transport);
 server.transport.addClient = (client, game) => {
   addClient(client, game);
+  bots.connect(client.matchID, game.name);
   rooms.cancel(client.matchID, client.playerID);
 };
 const removeClient = server.transport.removeClient.bind(server.transport);
 server.transport.removeClient = socketID => {
   const client = server.transport.clientInfo.get(socketID);
   removeClient(socketID);
-  if (client) rooms.watch(client.matchID, client.playerID, client.credentials);
+  if (!client) return;
+  bots.disconnect(client.matchID);
+  if (client.playerID != null) rooms.watch(client.matchID, client.playerID, client.credentials);
 };
 
 // 命名空间事件校验：boardgame.io 的对局数据库按 matchID 全局共享，重启后
@@ -145,16 +154,11 @@ server.app.middleware.unshift(async (ctx, next) => {
         ctx.body = PLAYER_NAME_ERROR;
         return;
       }
-      if (playerName) {
-        // metadata.players 为 { 座位号: { name, ... } } 的映射（也可能是数组），统一按值遍历
-        const duplicated = Object.values(metadata?.players || {}).some(
-          (p) => p && p.name && p.name === playerName,
-        );
-        if (duplicated) {
-          ctx.status = 403;
-          ctx.body = '昵称已被房间内玩家使用，请更换昵称';
-          return;
-        }
+      const conflict = nicknameConflict(playerName, metadata?.players ?? {});
+      if (conflict) {
+        ctx.status = 403;
+        ctx.body = conflict;
+        return;
       }
       // 校验通过：把已消费的请求体重放为新的流，供下游 koa-body 正常解析
       // （koa-body 从 ctx.req 读流并依赖 headers 判断类型，需一并保留）
@@ -232,6 +236,7 @@ async function handleKick(ctx, gameName, matchID, metadata) {
 
   delete target.name;
   delete target.credentials;
+  delete target.isBot;
   await server.db.setMetadata(matchID, metadata);
   server.app._io.of(gameName).to(matchID).emit('playerKicked', matchID, {
     playerID: targetID,
@@ -241,9 +246,91 @@ async function handleKick(ctx, gameName, matchID, metadata) {
   ctx.body = {};
 }
 
+/** 房主添加 AI 机器人。机器人占据一个空座位，自动准备，游戏中由 BotRunner 代为行动。 */
+async function handleAddBot(ctx, gameName, matchID, metadata) {
+  if (!metadata || metadata.gameName !== gameName) {
+    ctx.status = 404;
+    ctx.body = '房间不存在';
+    return;
+  }
+  if (!hasBot(gameName)) {
+    ctx.status = 400;
+    ctx.body = '此游戏暂不支持 AI 机器人';
+    return;
+  }
+  const { state } = await server.db.fetch(matchID, { state: true });
+  if (!state) {
+    ctx.status = 404;
+    ctx.body = '房间不存在';
+    return;
+  }
+  if (state.G?.lobby?.started || state.ctx.phase !== 'lobby') {
+    ctx.status = 403;
+    ctx.body = '游戏已开始，无法添加机器人';
+    return;
+  }
+
+  // 校验请求：房主身份
+  let body;
+  try {
+    const raw = await readRawBody(ctx.req);
+    body = JSON.parse(raw.toString('utf8') || '{}');
+  } catch {
+    body = {};
+  }
+  const requesterID = String(body.playerID ?? '');
+  const hostID = String(state.G?.hostID ?? '0');
+  if (requesterID !== hostID) {
+    ctx.status = 403;
+    ctx.body = '仅房主可以添加机器人';
+    return;
+  }
+  const host = metadata.players?.[requesterID];
+  if (!host || !host.name || host.credentials !== body.credentials) {
+    ctx.status = 403;
+    ctx.body = '房主身份验证失败';
+    return;
+  }
+
+  // 找一个空座位（metadata.players 数组中没有 name 的项）
+  const gameConf = wrappedGames.find((g) => g.game.name === gameName);
+  const maxPlayers = gameConf?.game?.maxPlayers ?? 5;
+  let nextSeat = -1;
+  for (let i = 0; i < maxPlayers; i++) {
+    const seat = metadata.players?.[String(i)];
+    if (!seat || !seat.name) { nextSeat = i; break; }
+  }
+  if (nextSeat < 0) {
+    ctx.status = 403;
+    ctx.body = '房间已满，无法添加更多机器人';
+    return;
+  }
+
+  const botName = randomBotName(metadata.players);
+  if (!botName) {
+    ctx.status = 409;
+    ctx.body = '房间内已无可用的机器人昵称';
+    return;
+  }
+  const botCredentials = crypto.randomUUID();
+  const botID = String(nextSeat);
+
+  metadata.players[botID] = {
+    id: nextSeat,
+    name: botName,
+    credentials: botCredentials,
+    isBot: true,
+  };
+  await server.db.setMetadata(matchID, metadata);
+
+  // 成员变更后的 rooms.refresh 统一同步机器人座位和准备状态。
+  ctx.status = 200;
+  ctx.body = { playerID: botID, name: botName, isBot: true };
+}
+
 // 成员变更与游戏 move 共用房间队列，成功后统一更新房主、准备状态和连接。
 server.app.middleware.unshift(async (ctx, next) => {
-  const match = /^\/games\/([^/]+)\/([^/]+)\/(join|leave|kick)$/.exec(ctx.path);
+  const match = /^\/games\/([^/]+)\/([^/]+)\/(join|leave|kick|addBot)$/.exec(ctx.path);
   if (ctx.method !== 'POST' || !match) return next();
   const gameName = decodeURIComponent(match[1]);
   const matchID = decodeURIComponent(match[2]);
@@ -256,6 +343,7 @@ server.app.middleware.unshift(async (ctx, next) => {
       return;
     }
     if (action === 'kick') await handleKick(ctx, gameName, matchID, metadata);
+    else if (action === 'addBot') await handleAddBot(ctx, gameName, matchID, metadata);
     else await next();
     if (ctx.status === 200) await rooms.refresh(matchID, gameName);
   });

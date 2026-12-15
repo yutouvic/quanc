@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 /**
  * src/courtisans.js
  * 游戏核心逻辑定义（boardgame.io Game 对象）。
@@ -32,12 +34,11 @@ const REMOVE_BY_PLAYERS = { 2: 30, 3: 18, 4: 6, 5: 0 };
 /**
  * 正式游戏回合顺序：房间固定创建 5 个座位，但开局时只有实际加入的玩家参与。
  * playOrder 在 startGame 时写入 G.playOrder（座位号升序），未加入的空座位不参与轮转。
- * first 固定为 0：lobby 阶段会占用第 1 回合，默认顺序会把正式游戏先手推到座位 1，
- * 这里显式从座位 0（房主）开始。
+ * 每局随机指定先手，座位顺序和任务中的下家关系保持不变。
  */
 const PARTICIPANT_TURN_ORDER = {
   playOrder: ({ G }) => G.playOrder,
-  first: () => 0,
+  first: ({ G }) => G.playOrder.indexOf(G.startingPlayer),
   next: ({ ctx }) => (ctx.playOrderPos + 1) % ctx.playOrder.length,
 };
 
@@ -303,6 +304,7 @@ function freshCourtisansG(ctx, random, logLine) {
     table: { favored: [], disfavored: [] },
     players: initPlayers(ctx.numPlayers),
     playOrder: [],
+    startingPlayer: null,
     playerCount: 0,
     discard: [],
     pendingAssassin: null,
@@ -393,6 +395,7 @@ export const CourtisansGame = {
               if (!G.lobby.ready[id]) delete G.players[id];
             }
             G.playOrder = participants;
+            G.startingPlayer = participants[random.Die(count) - 1];
             G.playerCount = count;
             // 初始化各玩家撤回次数
             participants.forEach(id => { G.undoCount[id] = 0; });
@@ -411,7 +414,7 @@ export const CourtisansGame = {
             });
 
             G.lobby.started = true;
-            G.log.push(`已有 ${count} 名玩家就位，游戏开始。`);
+            G.log.push(`已有 ${count} 名玩家就位，随机选中玩家 ${pLabel(G.startingPlayer)} 先手。`);
             events.endPhase();
             return undefined;
           },
@@ -430,8 +433,6 @@ export const CourtisansGame = {
       },
 
       turn: {
-        // lobby 阶段已占用第 1 回合；这里显式从座位 0 开始，并把回合顺序限定为
-        // 实际参与玩家（房间固定 5 个座位，可能只有 2-4 人开局）。
         order: PARTICIPANT_TURN_ORDER,
 
         // 所有玩家均处于 active：出牌/结算类 move 内部自行校验 currentPlayer，
@@ -695,6 +696,7 @@ export const CourtisansGame = {
       const fresh = freshCourtisansG(ctx, random, endedByHost
         ? '房主已结束本局，房间已重置，可开始新一局。'
         : '本局已结束，房间已重置，可开始新一局。');
+      readyBots(fresh.lobby, G.lobby.botIDs);
       for (const k of Object.keys(G)) delete G[k];
       Object.assign(G, fresh);
       G.hostID = hostID;

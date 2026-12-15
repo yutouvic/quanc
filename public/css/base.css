@@ -590,7 +590,6 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
 .game-card { cursor: default; border-radius: 8px; }
 .game-card:hover { transform: none; }
 .game-card::after { content: none; }
-.library-create-btn { margin-top: auto; width: 100%; min-height: 44px; }
 #library-status { overflow-wrap: anywhere; }
 #join-dialog {
   margin: auto; width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px);

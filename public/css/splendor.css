@@ -484,7 +484,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
 .sp-ledger-summary::-webkit-details-marker { display: none; }
 .sp-ledger-summary:hover { background: #ecd5a74d; }
 .sp-ledger-identity { display: grid; gap: 1px; min-width: 0; }
-.sp-ledger-name-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.sp-ledger-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 3px; min-width: 0; }
 .sp-ledger-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -501,7 +501,19 @@ button.sp-deck:hover { filter: brightness(1.12); }
   white-space: nowrap;
 }
 .sp-ledger-score { color: #fff7e7; background: var(--sp-teal); }
-.sp-ledger-me { color: var(--sp-teal); background: #dce8d0; }
+.sp-ledger-me {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.25rem;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: linear-gradient(#32675b, var(--sp-teal));
+  color: #fff1c5;
+  font-size: .6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
 .sp-starter-tag { color: #633920; background: #f5e0b5; }
 .sp-ledger-gems {
   display: grid;

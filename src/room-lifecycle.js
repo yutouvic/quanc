@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 export const DISCONNECT_TIMEOUT_MS = 10 * 60 * 1000;
 
 export class RoomLifecycle {
@@ -55,16 +57,24 @@ export class RoomLifecycle {
   async refresh(matchID, gameName) {
     const { state, metadata } = await this.server.db.fetch(matchID, { state: true, metadata: true });
     const members = Object.values(metadata?.players || {}).filter(player => player.name);
-    if (!members.length) return this.destroy(matchID, gameName, '房间已关闭。');
-    if (metadata.gameName !== gameName || !state) return;
+    if (metadata && metadata.gameName !== gameName) return;
+    const ids = members.map(player => String(player.id)).sort((a, b) => Number(a) - Number(b));
+    const humans = ids.filter(id => !metadata.players[id].isBot);
+    // 以仍占座的真人为准，临时断线保留座位。销毁房间时一并清除机器人。
+    if (!humans.length) return this.destroy(matchID, gameName, '房间已关闭。');
+    if (!state) return;
     const next = structuredClone(state);
     const previousHost = String(next.G.hostID ?? '0');
-    const ids = members.map(player => String(player.id)).sort((a, b) => Number(a) - Number(b));
-    next.G.hostID = ids.includes(previousHost) ? previousHost
-      : ids.find(id => Number(id) > Number(previousHost)) || ids[0];
+    next.G.hostID = humans.includes(previousHost) ? previousHost
+      : humans.find(id => Number(id) > Number(previousHost)) || humans[0];
     // Clear vacant readiness so departed players cannot be dealt into a new game.
     for (const id of Object.keys(next.G.lobby?.ready || {})) {
       if (!ids.includes(id)) delete next.G.lobby.ready[id];
+    }
+    // 成员变动时以房间座位为准，避免被移除的机器人在下一局重新出现。
+    const botIDs = ids.filter(id => metadata.players[id].isBot);
+    if (next.G.lobby && (botIDs.length || next.G.lobby.botIDs)) {
+      readyBots(next.G.lobby, botIDs);
     }
     next._undo = [];
     next._redo = [];
@@ -80,6 +90,8 @@ export class RoomLifecycle {
       if (!ids.includes(id)) this.cancel(matchID, id);
     }
     for (const player of members) {
+      // Bot 玩家没有 socket，视为始终"在线"，跳过断线 watch
+      if (player.isBot) continue;
       if (this.isConnected(matchID, player.id, player.credentials)) this.cancel(matchID, player.id);
       else this.watch(matchID, player.id, player.credentials);
     }
