@@ -262,23 +262,56 @@
 .ps-reserve { font-size: 11px; opacity: 0.45; text-align: right; }
 
 /* ---------- 玩家区域（复用 base.css 的 .territory / .active / data-turn-text） ---------- */
-.ps-player { display: flex; flex-direction: column; gap: 7px; }
-.ps-player .territory-head { margin-bottom: 0; }
+/* 保持座次顺序，给行动角标预留行间距。 */
+.ps-players.players { gap: 16px 8px; padding-top: 11px; }
+.ps-players .ps-player.territory {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 6px;
+  padding: 12px 10px 9px;
+  container-type: inline-size;
+}
+@media (max-width: 1130px) {
+  .ps-players:has(> :nth-child(6)) > .ps-player { flex-basis: 30%; }
+}
+@media (max-width: 950px) {
+  .ps-players:has(> :nth-child(5)) > .ps-player { flex-basis: 30%; }
+}
+@media (max-width: 760px) {
+  .ps-players:has(> :nth-child(4)) > .ps-player { flex-basis: 45%; }
+}
+.ps-player .territory-head { margin: 0; align-items: center; }
+.ps-player .player-tag { display: flex; gap: 5px; }
+.ps-player .player-name { white-space: nowrap; }
 .ps-player-team {
   margin-left: auto;
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; color: var(--tc); font-weight: 700; flex: 0 0 auto;
+  font-size: 11px; font-weight: 700; flex: 0 0 auto;
+  color: color-mix(in srgb, var(--tc) 60%, white);
 }
 .ps-team-trophies { display: inline-flex; align-items: center; gap: 2px; }
 .ps-team-trophy { filter: grayscale(1); opacity: 0.4; line-height: 1; }
 .ps-team-trophy.is-won { filter: none; opacity: 1; }
-.ps-player-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; font-size: 11px; opacity: 0.82; }
-.ps-stat-done { color: #9ad6a8; opacity: 1; }
-/* 玩家框内已打出的牌：统一使用 mini 小卡样式 */
-.ps-played { display: flex; flex-wrap: wrap; gap: 8px; min-height: 30px; }
-.ps-played .empty-hint { align-self: center; padding: 6px 0; }
-
-/* 卡牌旁的结算预览：赢/可鸽可弃 chip（纵向排列于大卡右侧，仅标注正状态） */
+.ps-player-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #c4cae1;
+}
+.ps-played {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  border-top: 1px solid #ffffff1a;
+  padding-top: 8px;
+}
+.ps-played .empty-hint { text-align: center; font-size: 12px; padding: 3px 0; }
+.ps-played:has(.empty-hint) { flex: 1; align-content: center; }
 .ps-played-item { display: flex; align-items: center; gap: 6px; }
 .ps-preview { display: flex; flex-direction: column; gap: 4px; }
 .ps-preview-chip {
@@ -295,17 +328,38 @@
   color: #9ad6a8; border-color: rgba(122,214,151,0.55); background: rgba(122,214,151,0.14);
 }
 
-/* 玩家区域底部：已打出牌的效果与细则（样式同 .ps-detail） */
-.ps-played-details { display: flex; flex-direction: column; gap: 5px; }
-.ps-played-detail {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 5px 9px; border-radius: 7px;
-  background: rgba(0,0,0,0.22);
-  border-left: 3px solid var(--c);
+.ps-field-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 8px;
+  align-items: start;
+  font-size: 12px;
+  line-height: 1.5;
 }
-.ps-played-detail-title { font-size: 11px; font-weight: 700; color: var(--c); filter: brightness(1.3); }
-.ps-played-detail-text { font-size: 10.5px; line-height: 1.5; opacity: 0.85; }
-.ps-played-detail-note { font-size: 10px; line-height: 1.5; opacity: 0.6; }
+.ps-field-card + .ps-field-card { padding-top: 8px; border-top: 1px solid #ffffff1a; }
+.ps-card-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  color: color-mix(in srgb, var(--c) 55%, white);
+}
+.ps-card-rule { margin-top: 3px; color: #d0d5eb; }
+.ps-rule-note { grid-column: 1 / -1; color: #b9c0dc; }
+.ps-rule-note summary { color: var(--ps-violet-bright); padding: 3px 0; cursor: pointer; }
+.ps-rule-note[open] { padding: 0 6px 6px; border-radius: 6px; background: #05061980; }
+@container (max-width: 180px) {
+  .ps-card-info { display: contents; }
+  .ps-card-heading { align-self: center; }
+  .ps-card-rule { grid-column: 1 / -1; }
+  .ps-player-stats { font-size: 11px; }
+}
+@container (max-width: 145px) {
+  .ps-player-team, .ps-player .player-tag { gap: 2px; }
+  .ps-team-trophies { gap: 0; }
+  .ps-player .territory-name { font-size: 12px; }
+  .ps-player .player-me { padding-inline: 4px; }
+}
 
 /* ---------- 手牌区：单行展示，超出后横向滚动 ---------- */
 #hand.ps-hand { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
@@ -659,39 +713,6 @@ body:has(.ps-player)::before {
   background: linear-gradient(135deg, #f3d894, #c79a45);
   color: #1b1206;
   box-shadow: 0 0 10px rgba(217, 178, 92, 0.5);
-}
-
-#game:has(.ps-player) .ps-player-stats {
-  color: #b9c0dc;
-  opacity: 1;
-}
-
-#game:has(.ps-player) .ps-stat-done {
-  color: #9ad6a8;
-}
-
-#game:has(.ps-player) .ps-player-team {
-  filter: brightness(1.2);
-}
-
-#game:has(.ps-player) .ps-played-detail {
-  background: rgba(6, 8, 24, 0.62);
-  border-left: 3px solid var(--c);
-  color: #cfd3e8;
-}
-
-#game:has(.ps-player) .ps-played-detail-text {
-  color: #b9c0dc;
-  opacity: 1;
-}
-
-#game:has(.ps-player) .ps-played-detail-note {
-  color: var(--ps-faint);
-  opacity: 1;
-}
-
-#game:has(.ps-player) .ps-played-detail-title {
-  filter: brightness(1.35);
 }
 
 /* ---------- 卡牌（插画与身份色保留，加金线 + 紫光） ---------- */

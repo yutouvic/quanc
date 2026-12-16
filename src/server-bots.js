@@ -5,7 +5,7 @@
  * 工作方式：
  * - server.js 启动时创建 BotRunner(server, games) 实例
  * - 首个客户端连接时订阅房间更新，重连时主动检查是否有待执行的机器人动作
- * - 每次状态更新（pubSub MATCH-{matchID} 的 update 消息）→ 延迟 50ms → 检查是否有 bot 应行动
+ * - 每次状态更新（pubSub MATCH-{matchID} 的 update 消息）→ 短暂延迟 → 检查是否有 bot 应行动
  * - 有：bot.play(完整state, playerID) 得到 action → reducer 应用 → 写 db → publish 广播
  *   （publish 会再次触发本流程，bot 之间自然串行推进）
  *
@@ -19,6 +19,7 @@ import { CreateGameReducer, ProcessGameConfig } from 'boardgame.io/dist/esm/inte
 import { hasBot, createBot, getBotActor } from './bots.js';
 
 const channelId = (matchID) => `MATCH-${matchID}`;
+const BOT_ACTION_DELAY_MS = 1000;
 
 export class BotRunner {
   constructor(server, games) {
@@ -40,7 +41,7 @@ export class BotRunner {
         if (payload?.type === 'update') this.scheduleBotTurn(matchID);
       });
     }
-    this.scheduleBotTurn(matchID);
+    if (!this.timers.has(matchID)) this.scheduleBotTurn(matchID);
   }
 
   disconnect(matchID) {
@@ -52,19 +53,21 @@ export class BotRunner {
   }
 
   scheduleBotTurn(matchID) {
-    if (!this.subscribed.has(matchID) || this.timers.has(matchID)) return;
+    if (!this.subscribed.has(matchID)) return;
+    // 每次状态变化都留出完整的观察时间，包括同一机器人连续行动。
+    clearTimeout(this.timers.get(matchID));
     const timer = setTimeout(() => {
-      this._triggerBotTurn(matchID).catch(error => console.error('[BotRunner] bot turn error:', error));
-    }, 50);
+      this._triggerBotTurn(matchID, timer).catch(error => console.error('[BotRunner] bot turn error:', error));
+    }, BOT_ACTION_DELAY_MS);
     this.timers.set(matchID, timer);
   }
 
-  async _triggerBotTurn(matchID) {
-    this.timers.delete(matchID);
-
+  async _triggerBotTurn(matchID, timer) {
     // 在同一个队列中读取最新座位和状态，避免错用断线前的机器人名单。
     await this.server.transport.getMatchQueue(matchID).add(async () => {
-      if (!this.subscribed.has(matchID)) return;
+      // 排队期间若有新操作或房间已断开，旧任务失效。
+      if (this.timers.get(matchID) !== timer) return;
+      this.timers.delete(matchID);
       const { metadata, state: curState } = await this.server.db.fetch(matchID, {
         metadata: true, state: true,
       });

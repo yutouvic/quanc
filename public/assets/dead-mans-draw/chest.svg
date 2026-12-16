@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>宝箱</title>
+  <defs>
+    <radialGradient id="sea"><stop stop-color="#214559"/><stop offset="1" stop-color="#0a1d2b"/></radialGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4c8"/><stop offset="1" stop-color="#deb064"/></linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="url(#sea)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="64" cy="64" r="60" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="56" stroke-dasharray="1 5" opacity=".65" stroke-width="2"/>
+    <path d="M21 56Q21 30 43 30H85Q107 30 107 56V96H21Z M21 57H107 M38 31V96 M90 31V96 M54 53H74V74H54Z M64 61V67 M21 86H107 M41 41H87" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

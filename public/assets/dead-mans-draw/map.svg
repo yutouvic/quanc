@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>地图</title>
+  <defs>
+    <radialGradient id="sea"><stop stop-color="#214559"/><stop offset="1" stop-color="#0a1d2b"/></radialGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4c8"/><stop offset="1" stop-color="#deb064"/></linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="url(#sea)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="64" cy="64" r="60" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="56" stroke-dasharray="1 5" opacity=".65" stroke-width="2"/>
+    <path d="M21 36 50 24 78 36 107 24V91L78 103 50 91 21 103Z M50 27V43 M50 77V90 M78 39V55 M78 86V100 M34 76 39 69 M47 60 54 57 M61 63 66 68 M75 73 81 71 M88 66 93 62 M87 43 100 56 M100 43 87 56" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

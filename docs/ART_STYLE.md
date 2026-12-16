@@ -2,8 +2,8 @@
 
 记录「一起玩 PLAYBOX」各页面与各游戏当前生效的视觉风格、设计令牌、素材位置与维护约定。
 
-> 最后更新：2026-12-08
-> 适用范围：`public/index.html` 单页应用 + 7 款 boardgame.io 游戏
+> 最后更新：2026-12-16
+> 适用范围：`public/index.html` 单页应用 + 8 款 boardgame.io 游戏
 
 ---
 
@@ -193,7 +193,7 @@
 - 牌桌/手牌容器、玩家领地、任务面板均为浅色纸面。
 - 主按钮墨绿填充，次按钮浅绿，危险按钮浅红；结算面板为米黄纸底。
 - 这套框架负责"容器"，具体卡牌、棋盘仍由各游戏 CSS 决定。
-- 例外：红7与胡闹运动会会在该框架上覆盖为温暖纸艺·手账风（奶油纸、马卡龙色、虚线圆角、手绘涂鸦），见 4.2 与 4.5；谁是牛头王覆盖为水彩绘本冒险（米色纸纹、水彩晕染、手绘牛头卡），见 2.5 与 4.6；弑君者覆盖为暗夜东方（同宫廷权谋），见 2.3 与 4.3；奥秘小队覆盖为星界塔罗（星空、紫雾、金色星座），见 2.6 与 4.4。
+- 例外：红7与胡闹运动会会在该框架上覆盖为温暖纸艺·手账风（奶油纸、马卡龙色、虚线圆角、手绘涂鸦），见 4.2 与 4.5；谁是牛头王覆盖为水彩绘本冒险（米色纸纹、水彩晕染、手绘牛头卡），见 2.5 与 4.6；弑君者覆盖为暗夜东方（同宫廷权谋），见 2.3 与 4.3；奥秘小队覆盖为星界塔罗（星空、紫雾、金色星座），见 2.6 与 4.4；亡命神抽覆盖为深海青金（深青蓝面板、金色标题、花色图标），见 4.8。
 
 ### 3.5 结算/游戏结束面板
 
@@ -312,6 +312,19 @@
 - 主面板从上到下依次为贵族来访、发展卡市场和筹码库存，区域之间使用细分隔线。桌面右侧放预留与玩家账册。账册每位玩家占一横行，左侧放昵称与声望，中间六列的宝石图标左上标筹码、右下标折扣，黄金只标筹码。右侧显示筹码总数与预留数量，点整行展开明细。窄屏保留主面板的区域顺序及各等级的四个公开市场位。
 - 作用域通过 `#splendor-root` 限定在本游戏，房间仅增加起始玩家选择。
 
+### 4.8 亡命神抽 Dead Man’s Draw（`public/css/dead-mans-draw.css`）
+
+**亡命神抽 · 深海青金**
+
+- 整页：深海蓝绿底 `#061721` + 上方青色雾光 `#174050`；顶栏为米金文字。
+- 面板：深青蓝渐变 `#123341 → #0b202e`，细青金描边、14px 圆角；牌桌与宝库面板为更深的 `#0a1f2d`，卡牌与图标带内层细框。
+- 标题：宋体 + 暖金 `#f4d195`；页眉右侧放航船剪影 `assets/dead-mans-draw/longship.svg`。
+- 卡牌：10 种花色统一使用 256×256 深海底色圆形图标（金色线描），卡面以花色色相混入深蓝；点数暖金，名称用花色亮色。
+- 花色色：船锚 `#a9c2ff`、钩索 `#c3b2ff`、火炮 `#ffb08d`、钥匙 `#ffd98a`、宝箱 `#e9b877`、地图 `#8fd9a6`、先知 `#d8b8ff`、长剑 `#cfdcee`、海怪 `#8edaff`、美人鱼 `#ffb0d6`。
+- 操作：抽牌为青绿渐变按钮，收网为暖金渐变按钮；待结算技能面板用金色描边突出。
+- 图标源：`public/assets/dead-mans-draw/{anchor,hook,cannon,key,chest,map,oracle,sword,kraken,mermaid}.svg`；页眉与大厅封面复用 `longship.svg`。
+- 作用域：`body:has(#dead-mans-draw)` / `#game:has(#dead-mans-draw)`，不影响其他游戏。
+
 ---
 
 ## 5. 素材目录
@@ -327,6 +340,7 @@
 | `public/assets/presages/1–30.webp` | 奥秘小队插画 | Presages 卡面 |
 | `public/assets/magical-athlete/*.webp` | 两条赛道场景 | 胡闹运动会 |
 | `public/assets/take6/bull-head.svg` | 牛头图标 | Take 6! |
+| `public/assets/dead-mans-draw/*.svg` | 长舟剪影与 10 种花色图标 | 亡命神抽 |
 | `public/assets/splendor/caravan.webp` | 沙漠骆驼商队 | 璀璨宝石牌桌横幅 |
 | `public/assets/library/splendor.webp` | 璀璨宝石原版盒绘 | 璀璨宝石首页封面 |
 | `public/assets/splendor/cards/*.webp` | 五种宝石主题插图 | 璀璨宝石发展卡，按永久折扣选图 |
@@ -357,6 +371,7 @@ base.css → [游戏 CSS，首次进入游戏时动态注入] → card-designs.c
 - 红7用 `body:has(.r7-card)` / `#game:has(.r7-card)` 作用域，仅在牌面存在时覆盖为手账风。
 - 胡闹运动会用 `body:has(.ma-layout)` / `#game:has(.ma-layout)` 作用域，仅在 `.ma-layout` 存在时覆盖为手账风。
 - 谁是牛头王用 `body:has(.t6-layout)` / `#game:has(.t6-layout)` 作用域，仅在 `.t6-layout` 存在时覆盖为水彩绘本风。
+- 亡命神抽用 `body:has(#dead-mans-draw)` / `#game:has(#dead-mans-draw)` 作用域，仅在亡命神抽界面存在时覆盖为深海青金。
 - 新增页面样式时，先确认作用域，避免写成全局 `body` / `.btn` / `.card` 规则。
 
 ### 6.2 相关文件
@@ -375,6 +390,7 @@ base.css → [游戏 CSS，首次进入游戏时动态注入] → card-designs.c
 | `public/css/magical-athlete.css` | 赛道、选手池、玩家区 |
 | `public/css/take6.css` | 水彩绘本卡牌与四列牌阵 |
 | `public/css/splendor.css` | 沙漠商路主题、宝石市场与玩家账册 |
+| `public/css/dead-mans-draw.css` | 亡命神抽深海青金、抽牌与宝库版面 |
 | `src/courtisans-icons.js` | 六族徽章内联 SVG（锁定） |
 | `src/courtisans-cards.js` | 六族 ID / 颜色映射（锁定） |
 

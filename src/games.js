@@ -17,6 +17,7 @@ import { RegicideGame } from './regicide.js';
 import { PresagesGame } from './presages.js';
 import { MagicalAthleteGame } from './magical-athlete.js';
 import { Take6Game } from './take6.js';
+import { DeadMansDrawGame } from './dead-mans-draw.js';
 import { SplendorGame } from './splendor.js';
 
 export const TAKE6_BULL_ICON = 'assets/take6/bull-head.svg';
@@ -107,6 +108,19 @@ export const GAMES = [
     game: SplendorGame,
     css: 'css/splendor.css',
     template: 'template-splendor',
+  },
+  {
+    title: 'Dead Man’s Draw',
+    chineseTitle: '亡命神抽',
+    cover: 'assets/dead-mans-draw/longship.svg',
+    coverSize: 'cover',
+    tagline: '2-4 人 · 抽牌爆牌 · 宝物入库',
+    description: '雾海寻宝，逐张翻牌：花色重复便爆牌，收进宝库的每种花色只算最大点数。十种花色各怀奇技，贪多还是收手？',
+    icon: '⚓',
+    color: '#54caba',
+    game: DeadMansDrawGame,
+    css: 'css/dead-mans-draw.css',
+    template: 'template-dead-mans-draw',
   },
 ];
 

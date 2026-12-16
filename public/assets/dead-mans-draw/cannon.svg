@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>火炮</title>
+  <defs>
+    <radialGradient id="sea"><stop stop-color="#214559"/><stop offset="1" stop-color="#0a1d2b"/></radialGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4c8"/><stop offset="1" stop-color="#deb064"/></linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="url(#sea)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="64" cy="64" r="60" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="56" stroke-dasharray="1 5" opacity=".65" stroke-width="2"/>
+    <path d="M32 60 89 23 101 43 46 76M84 26 79 20 93 14 111 43 99 49 96 42 M45 79H96L102 90H75 M30 90H19L28 76 M56 60a23 23 0 1 1-1 0Z M56 67V99 M40 83H72 M45 72 67 94 M45 94 67 72 M54 105H103" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

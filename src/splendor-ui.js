@@ -15,12 +15,32 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
   let selectedCard = null;
   let turnKey = null;
   let resultsScrolled = false; // 本局结算面板是否已自动滚动到位
+  let observedMarket = null;
+  let marketResizeObserver = null;
 
-  function reset() {
+  function resetTurn() {
     selectedGems = [];
     returned = Object.fromEntries(TOKENS.map(color => [color, 0]));
     selectedCard = null;
     turnKey = null;
+  }
+
+  function reset() {
+    resetTurn();
+    marketResizeObserver?.disconnect();
+    observedMarket = null;
+  }
+
+  function observeMarketCardWidth(root, market) {
+    if (market === observedMarket) return;
+    marketResizeObserver?.disconnect();
+    observedMarket = market;
+    marketResizeObserver = new ResizeObserver(() => {
+      // 空位与发展卡使用同一列宽，市场耗尽后也可继续作为尺寸基准。
+      const width = market.firstElementChild?.lastElementChild?.getBoundingClientRect().width;
+      if (width) root.style.setProperty('--sp-market-card-width', `${width}px`);
+    });
+    marketResizeObserver.observe(market);
   }
 
   function gem(color, label = LABELS[color], backing = 'token') {
@@ -108,10 +128,10 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
     ]);
   }
 
-  function deedGroup(title, cards) {
+  function deedGroup(title, cards, gridClass = 'sp-mini-grid') {
     return el('section', { class: 'sp-deed-group' }, [
       el('h3', { text: title }),
-      el('div', { class: 'sp-mini-grid' }, cards),
+      el('div', { class: gridClass }, cards),
     ]);
   }
 
@@ -182,7 +202,7 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
     const actionPrompt = get('action-prompt');
     if ((!canAct || stepChanged) && actionPrompt.open) actionPrompt.close();
     if (stepChanged || !active) {
-      reset();
+      resetTurn();
       turnKey = id;
       if (dialog.open) dialog.close();
     }
@@ -314,7 +334,8 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
       if (!dialog.open) dialog.showModal();
     }
 
-    get('market').replaceChildren(...[2, 1, 0].map(tier => {
+    const market = get('market');
+    market.replaceChildren(...[2, 1, 0].map(tier => {
       const count = G.deckCounts[tier];
       const deck = el(canReserve && count ? 'button' : 'div', {
         class: 'sp-deck',
@@ -338,6 +359,7 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
           : el('div', { class: 'sp-empty-card', text: '空位' })),
       ]);
     }));
+    observeMarketCardWidth(root, market);
 
     get('reserve-count').textContent = `${player.reserved.length} / ${RESERVE_LIMIT}`;
     get('reserve').replaceChildren(...(player.reserved.length
@@ -383,12 +405,14 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
             ]),
           ]),
           el('p', { class: 'sp-deed-counts', text: `发展卡 ${entry.purchased.length} · 贵族 ${entry.nobles.length} · 预留 ${reserved}` }),
-          ...(entry.purchased.length ? [deedGroup('已购发展卡', entry.purchased.map(card => development(card)))] : []),
+          ...(entry.purchased.length
+            ? [deedGroup('已购发展卡', entry.purchased.map(card => development(card)), 'sp-compact-cards')]
+            : []),
           ...(entry.nobles.length ? [deedGroup('来访贵族', entry.nobles.map(noble => nobleTile(noble)))] : []),
           ...(entry.reserved.length
             ? [deedGroup('预留发展卡', entry.reserved.map(({ card, blind, tier }) => blind
               ? blindCard(card?.tier ?? tier)
-              : development(card)))]
+              : development(card)), 'sp-compact-cards')]
             : []),
         ]),
       ]);

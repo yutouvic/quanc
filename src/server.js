@@ -79,8 +79,8 @@ for (const { game } of GAMES) {
       const [event, action] = packet;
       const updating = event === 'update';
       if (event !== 'sync' && !updating) return next();
-      // 璀璨宝石的回合、阶段和结算只能由服务端 move 推进。
-      if (updating && game.name === 'splendor' &&
+      // 璀璨宝石、亡命神抽的回合、阶段和结算只能由服务端 move 推进。
+      if (updating && ['splendor', 'dead_mans_draw'].includes(game.name) &&
           (action?.type !== 'MAKE_MOVE' || action.payload?.playerID !== packet[4])) return;
       const matchID = updating ? packet[3] : packet[1];
       try {

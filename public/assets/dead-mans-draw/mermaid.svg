@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>美人鱼</title>
+  <defs>
+    <radialGradient id="sea"><stop stop-color="#214559"/><stop offset="1" stop-color="#0a1d2b"/></radialGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4c8"/><stop offset="1" stop-color="#deb064"/></linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="url(#sea)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="64" cy="64" r="60" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="56" stroke-dasharray="1 5" opacity=".65" stroke-width="2"/>
+    <path d="M43 22Q72 10 74 36L69 45 62 47 65 54Q92 68 79 82Q70 93 45 88L39 96 48 109 27 102 21 84 38 84 Q68 81 55 69L48 59 M54 31Q58 53 28 60Q41 45 39 33L43 22 M68 56 88 58 101 47 M81 33 91 22 103 32 92 44Z M59 91 76 102 107 92" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

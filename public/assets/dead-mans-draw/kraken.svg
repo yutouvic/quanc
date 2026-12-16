@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>海怪</title>
+  <defs>
+    <radialGradient id="sea"><stop stop-color="#214559"/><stop offset="1" stop-color="#0a1d2b"/></radialGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4c8"/><stop offset="1" stop-color="#deb064"/></linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="url(#sea)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="64" cy="64" r="60" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="56" stroke-dasharray="1 5" opacity=".65" stroke-width="2"/>
+    <path d="M43 63Q29 23 64 18Q99 23 85 63L75 75H53Z M51 53 58 57 M77 53 70 57 M45 68Q32 49 21 66Q15 84 30 76 M83 68Q96 49 107 66Q113 84 98 76 M52 76Q52 101 32 94L23 87 M76 76Q76 101 96 94L105 87 M60 78Q58 109 43 107 M68 78Q70 109 85 107" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

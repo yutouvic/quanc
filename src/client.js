@@ -3,6 +3,8 @@
  * 前端客户端（原生 JS，经 esbuild 打包后供浏览器使用）。
  */
 
+import { DeadMansDrawGame } from './dead-mans-draw.js';
+import { renderDeadMansDraw } from './dead-mans-draw-ui.js';
 import { Client } from 'boardgame.io/client';
 import { isValidPlayerName, randomPlayerName, PLAYER_NAME_ERROR } from './player-name.js';
 import { SocketIO } from 'boardgame.io/multiplayer';
@@ -47,7 +49,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '186';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '192';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -213,7 +215,7 @@ async function addBotMatch(matchID, playerID, credentials) {
 }
 
 /** 支持 AI 机器人的游戏名称 */
-const GAMES_WITH_BOTS = new Set(['courtisans', 'presages', 'magical_athlete', 'splendor']);
+const GAMES_WITH_BOTS = new Set(['courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
 
 // ---------- 家族 / 卡牌渲染 ----------
 
@@ -2032,7 +2034,7 @@ function presagesCardNode(card, {
 }
 
 /** Presages 玩家框内已打出的一张牌：小卡 + 结算预览（会赢/会被弃），待结算时承担嫉妒/背叛/愤怒的点选。 */
-function presagesFieldNode(entry, index, playerID, pending, preview) {
+function presagesFieldNode(entry, index, playerID, pending, preview, noteOpen) {
   let onClick;
   if (pending && pending.playerID === playerID) {
     if (pending.type === 'envy' && entry.card.id !== pending.envyCardId) {
@@ -2054,18 +2056,31 @@ function presagesFieldNode(entry, index, playerID, pending, preview) {
     winning: isWinner,
     onClick,
   });
-  if (!preview) return card;
   // 结算预览：仅标注会赢/会被效果弃掉的牌（后续出牌会改变结果）
   const chips = [];
   if (isWinner) chips.push(el('span', { class: 'ps-preview-chip ps-preview-win', text: '赢' }));
   if (willDiscard && discardSources.length > 0) {
     chips.push(el('span', { class: 'ps-preview-chip ps-preview-discard', text: '可鸽可弃' }));
   }
-  if (chips.length === 0) return card;
-  return el('div', { class: 'ps-played-item' }, [
+  const { id, name, color, effect, note } = entry.card;
+  const meta = PRESAGES_COLOR_META[color] || PRESAGES_COLOR_META.green;
+  const content = [
     card,
-    el('div', { class: 'ps-preview' }, chips),
-  ]);
+    el('div', { class: 'ps-card-info' }, [
+      el('div', { class: 'ps-card-heading' }, [
+        el('strong', { text: `${name} · ${meta.name}` }),
+        ...chips,
+      ]),
+      el('div', { class: 'ps-card-rule', text: effect }),
+    ]),
+  ];
+  if (note) {
+    content.push(el('details', { class: 'ps-rule-note', 'data-card': id, open: noteOpen }, [
+      el('summary', { text: '规则细则' }),
+      el('div', { text: note }),
+    ]));
+  }
+  return el('div', { class: 'ps-field-card', style: `--c:${meta.color}` }, content);
 }
 
 /** Presages 顶部：轮次、律法与上一回合结算（队伍信息在各玩家框内，打出的牌显示在各自玩家框内）。 */
@@ -2152,6 +2167,7 @@ function renderPresagesPlayers(state) {
   const G = state.G;
   const playerID = state.playerID;
   const container = $('#players');
+  const openNotes = new Set([...container.querySelectorAll('.ps-rule-note[open]')].map(node => node.dataset.card));
   container.innerHTML = '';
   const nicknames = nicknameMap();
   const preview = presagesResolutionPreview(G.field);
@@ -2198,7 +2214,9 @@ function renderPresagesPlayers(state) {
     } else {
       playedContent = playedEntries.length === 0
         ? [el('span', { class: 'empty-hint', text: '尚未出牌' })]
-        : playedEntries.map((item) => presagesFieldNode(item.entry, item.index, playerID, G.pending, preview));
+        : playedEntries.map((item) => presagesFieldNode(
+          item.entry, item.index, playerID, G.pending, preview, openNotes.has(item.entry.card.id),
+        ));
     }
     const stats = [
       el('span', { class: 'ps-stat', text: `手牌剩余 ${psHandCount(G, id)}` }),
@@ -2213,7 +2231,6 @@ function renderPresagesPlayers(state) {
         }))),
       ]),
     ];
-    if (isFinalCandidate) stats.push(el('span', { class: 'ps-stat ps-stat-done', text: '最终比牌' }));
     const boxChildren = [
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
@@ -2221,23 +2238,7 @@ function renderPresagesPlayers(state) {
       el('div', { class: 'ps-player-stats' }, stats),
       el('div', { class: 'ps-played' }, playedContent),
     ];
-    // 区域内有已打出的牌时，在底部显示每张牌的效果描述与细则（样式同 ps-detail）
-    if (playedEntries.length > 0) {
-      boxChildren.push(el('div', { class: 'ps-played-details' },
-        playedEntries.map(({ entry }) => {
-          const meta = PRESAGES_COLOR_META[entry.card.color] || PRESAGES_COLOR_META.green;
-          const rows = [
-            el('div', { class: 'ps-played-detail-title', text: `${entry.card.number}《${entry.card.name}》 · ${meta.name}` }),
-            el('div', { class: 'ps-played-detail-text', text: entry.card.effect }),
-          ];
-          if (entry.card.note) {
-            rows.push(el('div', { class: 'ps-played-detail-note', text: `注：${entry.card.note}` }));
-          }
-          return el('div', { class: 'ps-played-detail', style: `--c:${meta.color}` }, rows);
-        }),
-      ));
-    }
-    container.appendChild(el('div', { class: cls.join(' '), 'data-turn-text': turnText }, boxChildren));
+    container.appendChild(el('div', { class: cls.join(' '), 'data-turn-text': isFinalCandidate ? '最终比牌' : turnText }, boxChildren));
   }
 }
 
@@ -3472,6 +3473,7 @@ const GAME_RENDERERS = {
   [MagicalAthleteGame.name]: renderMagicalAthlete,
   [Take6Game.name]: renderTake6,
   [SplendorGame.name]: renderSplendor,
+  [DeadMansDrawGame.name]: state => renderDeadMansDraw(state, client, nicknameMap(), el, backToLobbyButton),
 };
 
 // ---------- 卡牌飞行动画（FLIP：First / Last / Invert / Play） ----------
@@ -3902,7 +3904,7 @@ function renderGame(state) {
   if (!state) return;
   const fn = currentGame && GAME_RENDERERS[currentGame.game.name];
   if (!fn) return;
-  if (currentGame.game.name === Take6Game.name || currentGame.game.name === SplendorGame.name) {
+  if ([Take6Game, SplendorGame, DeadMansDrawGame].some(game => currentGame.game.name === game.name)) {
     fn(state);
     return;
   }

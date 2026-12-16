@@ -47,6 +47,7 @@ body:has(#splendor-root):not(.lobby-home):not(.library-home) {
   outline-offset: 2px;
 }
 
+#splendor-root { --sp-development-height: 116px; }
 #splendor-root [hidden] { display: none; }
 
 .sp-flight {
@@ -270,7 +271,7 @@ button.sp-bank-token:is(:hover, .sp-picked) {
   grid-template:
     "points bonus" 1fr
     "cost tier" calc(5 * var(--sp-cost-row-height)) / minmax(0, 1fr) auto;
-  height: 116px;
+  height: var(--sp-development-height);
   padding: clamp(3px, .8vw, 9px);
   gap: 2px;
   background:
@@ -434,13 +435,13 @@ button.sp-deck:hover { filter: brightness(1.12); }
   text-align: center;
 }
 
-.sp-nobles, .sp-reserve, .sp-mini-grid {
+.sp-nobles, .sp-mini-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .sp-nobles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-:is(.sp-nobles, .sp-reserve) > .sp-muted { grid-column: 1 / -1; }
+.sp-nobles > .sp-muted { grid-column: 1 / -1; }
 .sp-noble {
   display: grid;
   align-content: center;
@@ -596,8 +597,14 @@ button.sp-deck:hover { filter: brightness(1.12); }
 .sp-deeds { font-size: .76rem; }
 .sp-deed-group { margin-top: 8px; }
 .sp-deed-group h3 { margin-bottom: 4px; font-size: .82rem; }
-.sp-mini-grid .sp-empty-card { min-height: 76px; }
-.sp-mini-grid .sp-card-bonus .sp-gem { --sp-gem-size: 24px; }
+.sp-compact-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-compact-cards > :is(.sp-development, .sp-empty-card) {
+  flex: none;
+  width: var(--sp-market-card-width, 90px);
+  height: var(--sp-development-height);
+  zoom: .85;
+}
+.sp-compact-cards > .sp-empty-card { overflow-wrap: anywhere; }
 
 .sp-report > summary {
   cursor: pointer;
@@ -879,10 +886,8 @@ button.sp-deck:hover { filter: brightness(1.12); }
 }
 
 @media (max-width: 700px) {
-  .sp-development {
-    height: 96px;
-    padding-block: 4px;
-  }
+  #splendor-root { --sp-development-height: 96px; }
+  .sp-development { padding-block: 4px; }
 }
 
 @media (max-width: 530px) {
@@ -900,15 +905,14 @@ button.sp-deck:hover { filter: brightness(1.12); }
 }
 
 @media (min-width: 769px) {
+  #splendor-root { --sp-development-height: 180px; }
   .sp-development {
     --sp-cost-row-height: 20px;
-    height: 180px;
     padding: 9px;
     gap: 4px;
   }
   .sp-card-points { font-size: 1.65rem; padding: 2px 6px; }
-  .sp-card-bonus .sp-gem,
-  .sp-mini-grid .sp-card-bonus .sp-gem { --sp-gem-size: 40px; }
+  .sp-card-bonus .sp-gem { --sp-gem-size: 40px; }
   .sp-card-cost .sp-amount { font-size: 1rem; column-gap: 4px; }
   .sp-card-cost .sp-amounts { padding: 3px 4px; }
   .sp-card-tier { font-size: .9rem; padding: 2px 4px; }

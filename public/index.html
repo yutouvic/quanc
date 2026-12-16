@@ -178,7 +178,7 @@
       </main>
 
       <!-- 下方：各玩家区域 -->
-      <aside id="players" class="players"></aside>
+      <aside id="players" class="players ps-players" aria-label="玩家面板"></aside>
 
       <!-- 日志区域（已通过 CSS 隐藏，保留节点） -->
       <aside id="log" class="log"></aside>
@@ -244,6 +244,8 @@
 
   </template>
 
+  <template id="template-dead-mans-draw"><main id="dead-mans-draw"></main></template>
+
   <template id="template-splendor">
     <div id="splendor-root">
       <div class="sp-banner">
@@ -290,7 +292,7 @@
               <h2 id="sp-reserve-title">我的预留</h2>
               <span id="sp-reserve-count"></span>
             </div>
-            <div id="sp-reserve" class="sp-reserve"></div>
+            <div id="sp-reserve" class="sp-compact-cards"></div>
           </section>
 
           <details class="sp-panel sp-report" open>
@@ -314,6 +316,6 @@
     </div>
   </template>
 
-  <script src="client.js?v=260"></script>
+  <script src="client.js?v=267"></script>
 </body>
 </html>

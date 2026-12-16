@@ -1,0 +1,192 @@
+body:has(#dead-mans-draw):not(.library-home, .lobby-home) {
+  background: radial-gradient(ellipse at 60% 0, #174050, transparent 70%), #061721;
+}
+#game:has(#dead-mans-draw) .game-header {
+  color: #f1d7a6;
+  border-color: #9bbfb23d;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+#game:has(#dead-mans-draw) :is(#game-title, .match-info) { color: #f5deb3; }
+#dead-mans-draw {
+  --gold: #f4d195;
+  --mist: #abc8cc;
+  --edge: 1px solid #8fbab943;
+  color: #f2f1e7;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 16px;
+  max-width: 1050px;
+  margin: auto;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#dead-mans-draw :is(.dmd-board, .dmd-scores, details) {
+  background: linear-gradient(125deg, #123341, #0b202e 80%);
+  border: var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 8px 22px #03101c42;
+  padding: 16px;
+}
+#dead-mans-draw aside { display: grid; gap: 12px; }
+#dead-mans-draw .dmd-hero {
+  margin: -16px -16px 12px;
+  padding: 22px 16px;
+  background: linear-gradient(90deg, #0c2331 calc(100% - 185px), transparent calc(100% - 76px)),
+    url('../assets/dead-mans-draw/longship.svg') right center / auto 100% no-repeat;
+  border-radius: 14px 14px 0 0;
+  border-bottom: var(--edge);
+}
+#dead-mans-draw h2, #dead-mans-draw h3, #dead-mans-draw h4 {
+  font-family: "Songti SC", STSong, serif;
+  color: var(--gold);
+  letter-spacing: .06em;
+}
+#dead-mans-draw h2 { font-size: clamp(22px, 3vw, 30px); margin: 4px 0; text-shadow: 0 2px 5px #051824; }
+#dead-mans-draw h3 { font-size: 17px; margin: 0; }
+#dead-mans-draw h4 { font-size: 14px; margin: 0; }
+#dead-mans-draw small, #dead-mans-draw .dmd-hero span { font-size: 12px; color: var(--mist); }
+#dead-mans-draw .dmd-hero span { color: #e1efec; text-shadow: 0 1px 4px #021b26; }
+#dead-mans-draw .dmd-piles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#dead-mans-draw .dmd-pile-count {
+  display: flex; align-items: baseline; gap: 6px; padding: 10px 12px;
+  border: var(--edge); border-radius: 10px; background: #0a1f2d;
+}
+#dead-mans-draw .dmd-pile-count span { color: var(--mist); font-size: 12px; }
+#dead-mans-draw .dmd-pile-count strong { margin-left: auto; color: var(--gold); font-size: 24px; line-height: 1; }
+#dead-mans-draw .dmd-table { margin-top: 12px; padding: 12px; border: var(--edge); border-radius: 10px; background: #0a1f2d; }
+#dead-mans-draw .dmd-table-head { display: flex; align-items: center; gap: 10px; }
+#dead-mans-draw .dmd-table-head small { margin-left: auto; }
+#dead-mans-draw .dmd-play { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#dead-mans-draw .dmd-card {
+  width: 76px; padding: 7px 4px 5px; text-align: center;
+  display: grid; gap: 1px; justify-items: center;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--tone) 22%, transparent), transparent 65%), #091c2b;
+  box-shadow: inset 0 0 0 3px #0a2130, inset 0 0 0 4px #ffffff12;
+}
+#dead-mans-draw .dmd-card img { width: 40px; height: 40px; }
+#dead-mans-draw .dmd-card b { color: var(--gold); font-size: 18px; line-height: 1.1; }
+#dead-mans-draw .dmd-card span { color: color-mix(in srgb, var(--tone) 80%, #ffffff); font-size: 11px; }
+#dead-mans-draw .dmd-hint { color: var(--mist); font-size: 13px; margin: 10px 0 0; }
+#dead-mans-draw .dmd-pending {
+  margin-top: 12px; padding: 12px; border-radius: 10px;
+  border: 1px solid #d9b25c80; background: linear-gradient(135deg, #17303d, #0d2433 80%);
+  box-shadow: inset 0 0 0 3px #0a2130;
+}
+#dead-mans-draw .dmd-pending h3 { font-size: 15px; }
+#dead-mans-draw .dmd-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: stretch; }
+#dead-mans-draw .dmd-option {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--tone, #8fbab9) 55%, transparent);
+  border-radius: 9px; background: #0b2130; color: #eaf3f3; font-size: 13px;
+}
+#dead-mans-draw .dmd-option span { display: grid; text-align: left; }
+#dead-mans-draw .dmd-option b { font-size: 13px; font-weight: 600; }
+#dead-mans-draw .dmd-option small { font-size: 11px; }
+#dead-mans-draw .dmd-option img { width: 30px; height: 30px; }
+#dead-mans-draw .dmd-option:is(:hover, :focus-visible):enabled { border-color: var(--tone, #d9b25c); background: #12303f; }
+#dead-mans-draw .dmd-option:disabled { opacity: .55; }
+#dead-mans-draw .dmd-reveal { display: flex; align-items: center; }
+#dead-mans-draw .dmd-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+#dead-mans-draw .dmd-actions .dmd-hint { grid-column: 1 / -1; margin: 0; }
+#dead-mans-draw .dmd-draw, #dead-mans-draw .dmd-collect {
+  display: grid; gap: 2px; padding: 11px 12px; border: none; border-radius: 9px;
+  font-family: inherit; text-align: left; color: #231b12;
+}
+#dead-mans-draw .dmd-draw { background: linear-gradient(120deg, #9ff0e2, #55c8b8); }
+#dead-mans-draw .dmd-collect { background: linear-gradient(120deg, #ffe3ac, #dfa65a); }
+#dead-mans-draw .dmd-draw strong, #dead-mans-draw .dmd-collect strong { font-size: 16px; font-weight: 700; }
+#dead-mans-draw .dmd-draw small, #dead-mans-draw .dmd-collect small { font-size: 11px; color: #244746; }
+#dead-mans-draw .dmd-draw:disabled, #dead-mans-draw .dmd-collect:disabled {
+  background: #234653; color: #c4dcdb; cursor: default;
+}
+#dead-mans-draw .dmd-draw:disabled small, #dead-mans-draw .dmd-collect:disabled small { color: #9dbdbd; }
+#dead-mans-draw button[data-kraken-lock]:disabled {
+  opacity: 1; cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, #271e28 0 7px, #36262e 7px 14px);
+  box-shadow: inset 0 0 0 1px #c67d70;
+  color: #ffdbce;
+}
+#dead-mans-draw button[data-kraken-lock]:disabled small { color: #ffb29b; }
+#dead-mans-draw button[data-kraken-lock]:disabled :is(strong, b) {
+  position: relative; padding-left: 20px; color: inherit;
+}
+#dead-mans-draw button[data-kraken-lock]:disabled :is(strong, b)::before,
+#dead-mans-draw button[data-kraken-lock]:disabled :is(strong, b)::after {
+  content: ''; position: absolute; left: 0; top: 50%;
+  width: 13px; height: 9px; border-radius: 2px; background: #ffaf93;
+}
+#dead-mans-draw button[data-kraken-lock]:disabled :is(strong, b)::after {
+  box-sizing: border-box; left: 2px; margin-top: -7px; width: 9px;
+  border: 2px solid #ffaf93; border-radius: 6px 6px 0 0; background: transparent;
+}
+#dead-mans-draw .dmd-status { margin-top: 10px; color: var(--mist); font-size: 13px; }
+#dead-mans-draw .dmd-my-vault { margin-top: 12px; }
+#dead-mans-draw .dmd-vault { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+#dead-mans-draw .dmd-slot {
+  display: grid; justify-items: center; gap: 1px; padding: 6px 2px 5px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 8px; background: #0b2130; text-align: center;
+}
+#dead-mans-draw .dmd-slot img { width: 28px; height: 28px; }
+#dead-mans-draw .dmd-slot b { color: var(--gold); font-size: 15px; line-height: 1.1; min-height: 17px; }
+#dead-mans-draw .dmd-slot span { color: color-mix(in srgb, var(--tone) 75%, #ffffff); font-size: 10px; }
+#dead-mans-draw .dmd-slot-empty { opacity: .38; }
+#dead-mans-draw .dmd-vault-block + .dmd-vault-block { margin-top: 12px; padding-top: 12px; border-top: var(--edge); }
+#dead-mans-draw .dmd-scores > div { display: flex; align-items: center; gap: 7px; padding: 9px 6px; border-top: var(--edge); }
+#dead-mans-draw .dmd-scores small { margin-left: auto; }
+#dead-mans-draw .dmd-scores strong:last-child { color: var(--gold); min-width: 4em; text-align: right; }
+#dead-mans-draw .dmd-scores b { background: var(--gold); color: #132835; font-size: 11px; padding: 0 5px; border-radius: 4px; }
+#dead-mans-draw .dmd-active { background: #68c8bc20; box-shadow: inset 3px 0 #77e0d0; }
+#dead-mans-draw aside details { padding: 0 14px; }
+#dead-mans-draw summary { cursor: pointer; color: var(--gold); padding: 14px 0; font-weight: 600; }
+#dead-mans-draw p { color: #bbd4db; margin: 0 0 12px; font-size: 13px; }
+#dead-mans-draw .dmd-legend {
+  display: grid; grid-template-columns: 30px 4.4em 1fr; gap: 7px; align-items: center;
+  border-top: var(--edge); padding: 7px 0; font-size: 13px;
+}
+#dead-mans-draw .dmd-legend img { width: 30px; }
+#dead-mans-draw .dmd-legend b { color: var(--gold); font-weight: 600; }
+#dead-mans-draw .dmd-history article { border-top: var(--edge); padding: 8px 0; }
+#dead-mans-draw .dmd-history article strong { color: #e8f1ef; font-size: 13px; }
+#dead-mans-draw .dmd-history article p { margin: 3px 0 0; }
+#dead-mans-draw[data-finished] { grid-template-columns: minmax(0, 1fr); max-width: 660px; }
+@media (max-width: 768px) {
+  #dead-mans-draw { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #dead-mans-draw .dmd-board { padding: 10px; }
+  #dead-mans-draw .dmd-hero { margin: -10px -10px 10px; padding: 12px; background-size: auto, 190px auto; }
+  #dead-mans-draw .dmd-card { width: 64px; }
+  #dead-mans-draw .dmd-card img { width: 34px; height: 34px; }
+  #dead-mans-draw .dmd-slot img { width: 24px; height: 24px; }
+  #dead-mans-draw .dmd-slot span { font-size: 9px; }
+  #dead-mans-draw .dmd-vault { gap: 4px; }
+  #dead-mans-draw .dmd-hero span { font-size: 11px; }
+  #dead-mans-draw .dmd-actions { gap: 8px; }
+  #dead-mans-draw .dmd-draw strong, #dead-mans-draw .dmd-collect strong { font-size: 15px; }
+  #dead-mans-draw[data-finished] .dmd-hero { padding-right: 90px; }
+}
+
+#dead-mans-draw .dmd-play .dmd-card { position: relative; z-index: 1; }
+#dead-mans-draw .dmd-back, #dead-mans-draw .dmd-cross {
+  position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+}
+#dead-mans-draw .dmd-back {
+  background: url('../assets/dead-mans-draw/anchor.svg') center / 55% auto no-repeat,
+    repeating-linear-gradient(45deg, #17394b 0 4px, #113043 4px 8px);
+  border: 1px solid var(--gold);
+  box-shadow: inset 0 0 0 4px #092130, inset 0 0 0 5px #f4d19599;
+}
+#dead-mans-draw .dmd-cross {
+  background: #49050966;
+  box-shadow: inset 0 0 0 2px #ff5549;
+}
+#dead-mans-draw .dmd-cross::before, #dead-mans-draw .dmd-cross::after {
+  content: ''; position: absolute; left: 7%; width: 86%; top: calc(50% - 3px);
+  height: 6px; border-radius: 4px; background: #ff5146; transform: rotate(48deg);
+  box-shadow: 0 0 7px #710000;
+}
+#dead-mans-draw .dmd-cross::after { transform: rotate(-48deg); }
+#dead-mans-draw .dmd-outcome { align-self: center; text-align: center; color: var(--gold); }
