@@ -3,6 +3,8 @@
  * 前端客户端（原生 JS，经 esbuild 打包后供浏览器使用）。
  */
 
+import { renderBloodBound } from './blood-bound-ui.js';
+import { BloodBoundGame } from './blood-bound.js';
 import { DeadMansDrawGame } from './dead-mans-draw.js';
 import { renderDeadMansDraw } from './dead-mans-draw-ui.js';
 import { Client } from 'boardgame.io/client';
@@ -49,7 +51,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '192';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '198';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -215,7 +217,7 @@ async function addBotMatch(matchID, playerID, credentials) {
 }
 
 /** 支持 AI 机器人的游戏名称 */
-const GAMES_WITH_BOTS = new Set(['courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
+const GAMES_WITH_BOTS = new Set([BloodBoundGame.name, 'courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
 
 // ---------- 家族 / 卡牌渲染 ----------
 
@@ -3466,6 +3468,7 @@ function renderSplendor(state) {
 }
 
 const GAME_RENDERERS = {
+  [BloodBoundGame.name]: state => renderBloodBound(state, client, nicknameMap(), el, backToLobbyButton),
   [CourtisansGame.name]: renderCourtisans,
   [Red7Game.name]: renderRed7,
   [RegicideGame.name]: renderRegicide,
@@ -3904,7 +3907,7 @@ function renderGame(state) {
   if (!state) return;
   const fn = currentGame && GAME_RENDERERS[currentGame.game.name];
   if (!fn) return;
-  if ([Take6Game, SplendorGame, DeadMansDrawGame].some(game => currentGame.game.name === game.name)) {
+  if ([Take6Game, SplendorGame, DeadMansDrawGame, BloodBoundGame].some(game => currentGame.game.name === game.name)) {
     fn(state);
     return;
   }

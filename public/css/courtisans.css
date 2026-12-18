@@ -1260,6 +1260,25 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
     font-size: 10px;
   }
 
+  /* 玩家领地：手机端每行固定 4 张牌，卡牌按列宽自适应撑满整行，消除右侧空隙 */
+  #game:has(#courtisans-root) .territory-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  #game:has(#courtisans-root) .territory-cards .card-mini {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--mini-w) / var(--mini-h);
+  }
+
+  /* 空领地提示占满整行，避免被 4 等分网格压缩换行 */
+  #game:has(#courtisans-root) .territory-cards .empty-hint {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
   #game:has(#courtisans-root) .task-item {
     padding: 7px 9px 8px 11px;
   }

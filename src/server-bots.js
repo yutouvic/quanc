@@ -16,6 +16,7 @@
  */
 
 import { CreateGameReducer, ProcessGameConfig } from 'boardgame.io/dist/esm/internal.js';
+import { BloodBoundClock } from './server-blood-bound.js';
 import { hasBot, createBot, getBotActor } from './bots.js';
 
 const channelId = (matchID) => `MATCH-${matchID}`;
@@ -26,6 +27,7 @@ export class BotRunner {
     this.server = server;
     // games: GAMES 条目数组（{ game, ... }），game 已由 attachAI() 处理
     this.games = new Map(games.map((g) => [g.game.name, g.game]));
+    if (this.games.has('blood_bound')) this.bloodClock = new BloodBoundClock(server, this.games.get('blood_bound'));
     this.bots = new Map();       // matchID → Map(playerID → Bot 实例)
     this.timers = new Map();     // matchID → 待触发的 setTimeout id
     this.subscribed = new Set(); // 已订阅 pubSub 的 matchID
@@ -38,7 +40,13 @@ export class BotRunner {
     if (!this.subscribed.has(matchID)) {
       this.subscribed.add(matchID);
       this.server.transport.pubSub.subscribe(channelId(matchID), payload => {
-        if (payload?.type === 'update') this.scheduleBotTurn(matchID);
+        if (payload?.type !== 'update') return;
+        if (gameName === 'blood_bound') {
+          const { G } = payload.args[1];
+          this.bloodClock.sync(matchID, G);
+          if (G.step === 'respond') return;
+        }
+        this.scheduleBotTurn(matchID);
       });
     }
     if (!this.timers.has(matchID)) this.scheduleBotTurn(matchID);
@@ -75,6 +83,10 @@ export class BotRunner {
         || curState.G?.ended || curState.ctx.gameover !== undefined) return;
       const game = this.games.get(metadata.gameName);
       if (!game) return;
+      if (metadata.gameName === 'blood_bound' && curState.G.step === 'respond') {
+        this.bloodClock.sync(matchID, curState.G);
+        return;
+      }
       const botPlayerIDs = Object.entries(metadata.players || {})
         .filter(([, p]) => p?.name && p.isBot)
         .map(([id]) => id);

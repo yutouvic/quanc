@@ -11,6 +11,7 @@
  * - 统一挑选策略评分最高的合法动作，同分时使用 Bot 的随机种子
  */
 
+import { bloodBot } from './bots/blood-bound.js';
 import { actions as deadMansDrawActions } from './dead-mans-draw.js';
 import { deadMansDrawStrategy } from './bots/dead-mans-draw.js';
 import { randomInt } from 'node:crypto';
@@ -337,6 +338,7 @@ function enumerateSplendor(G, ctx, playerID) {
 }
 
 const BOTS = {
+  blood_bound: bloodBot,
   courtisans: {
     enumerate: enumerateCourtisans,
     strategy: courtisansStrategy,

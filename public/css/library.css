@@ -508,36 +508,64 @@ body.library-home #join-dialog #join-status { color: #e0a090; }
   #library .library-nickname input { width: 92px; }
   .library-content { padding: 26px 18px 0; }
   #library .library-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    margin-bottom: 30px;
-    padding: 10px 0 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 20px;
+    padding: 8px 0 20px;
   }
-  /* 手机端首页隐藏标题区（eyebrow / 主标题 / 副标题），保留「加入房间」按钮 */
-  #library .library-heading { display: none; }
-  #library .library-hero::before { right: -10px; width: 260px; height: 260px; opacity: 0.2; }
-  #library .library-heading h1 { font-size: 27px; letter-spacing: 0.04em; }
-  #library .library-heading .subtitle { font-size: 11px; letter-spacing: 0.12em; }
-  .library-eyebrow { font-size: 8px; letter-spacing: 0.28em; margin-bottom: 10px; }
-  .library-eyebrow::before, .library-eyebrow::after { width: 20px; }
-  #library #open-join-btn { padding: 13px 24px; font-size: 11px; }
+  /* 手机端：heading 子元素直接参与 hero 网格，使按钮与标题同行 */
+  #library .library-heading { display: contents; }
+  #library .library-hero::before { right: -10px; width: 220px; height: 220px; opacity: 0.18; }
+  .library-eyebrow {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    font-size: 8px;
+    letter-spacing: 0.24em;
+    margin-bottom: 0;
+  }
+  .library-eyebrow::before, .library-eyebrow::after { width: 14px; }
+  #library .library-heading h1 {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  #library .library-heading .subtitle {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 2px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+  }
+  #library #open-join-btn {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 10px 16px;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    white-space: nowrap;
+  }
   #library .game-grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: clamp(240px, 80%, 340px);
-    gap: 14px;
-    padding: 8px 2px 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 12px;
+    padding: 8px 0 12px;
+    overflow: visible;
   }
-  #library .game-grid > * { scroll-snap-align: start; }
-  #library .game-grid::-webkit-scrollbar { display: none; }
   #library .game-card { max-width: none; }
+  /* 紧凑化：封面改为正方形、收窄边距与字号 */
+  .library-cover {
+    aspect-ratio: 1 / 1;
+    margin: 8px 8px 0;
+  }
+  #library .game-card-body { padding: 10px 10px 12px; }
+  .library-title-row { flex-wrap: wrap; gap: 4px 6px; }
+  #library .game-card-title { font-size: 14px; letter-spacing: 0.04em; }
+  #library .game-card-tagline { font-size: 9px; padding: 2px 6px; }
   .library-footer { font-size: 8px; letter-spacing: 0.18em; }
 }
 @media (max-width: 360px) {

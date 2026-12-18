@@ -99,6 +99,22 @@
     <div id="game-body"></div>
   </section>
 
+  <template id="template-blood-bound">
+    <main id="bb">
+      <section class="bb-hall">
+        <div id="bb-table"></div>
+        <aside>
+          <div id="bb-secret"></div>
+          <div id="bb-actions" aria-live="polite"></div>
+          <details><summary>规则与角色技能</summary><div id="bb-rules"></div></details>
+          <h3>议会记录</h3>
+          <div id="bb-log" role="log"></div>
+          <form id="bb-chat"><input maxlength="100" aria-label="公开发言" placeholder="向所有人发言…" required><button>发送</button></form>
+        </aside>
+      </section>
+    </main>
+  </template>
+
   <!-- Courtisans 游戏界面模板 -->
   <template id="template-courtisans">
     <div id="courtisans-root" class="game-layout">
@@ -316,6 +332,6 @@
     </div>
   </template>
 
-  <script src="client.js?v=267"></script>
+  <script src="client.js?v=274"></script>
 </body>
 </html>

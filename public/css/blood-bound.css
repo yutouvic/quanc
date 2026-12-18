@@ -1,0 +1,150 @@
+body:has(#bb):not(.library-home,.lobby-home) {
+  background: linear-gradient(#0c0915aa,#0c0811e8), url(../assets/blood-bound/night.svg) center / cover fixed #100c17;
+}
+#game:has(#bb) {
+  color: #f3e2c7;
+  padding-top: 14px;
+  max-width: 1440px;
+  font-family: Georgia,"Songti SC","STSong",serif;
+  --brass: #ab7c53;
+  --gold: #f3ce90;
+}
+#game:has(#bb) .game-header { margin: 0 0 16px; padding-bottom: 10px; border-color: #97694077 }
+#game:has(#bb) #game-title { color: var(--gold); letter-spacing: .16em }
+#game:has(#bb) :is(.btn,.match-id), #bb button:not(.bb-seat) {
+  color: var(--gold); background: #261824; border: 1px solid #855f49; border-radius: 4px;
+  min-height: 34px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer;
+}
+#bb button.attack,#bb button.strike { background: #67152a; border-color:#bd5b5a; color:#ffebd5 }
+#game:has(#bb) button:not(.bb-seat):hover:not(:disabled) { background: #91334a; color: white; border-color: var(--gold) }
+#bb { font-size: 14px; line-height: 1.55 }
+.bb-hall { display:grid; grid-template-columns:minmax(0,1fr) clamp(310px,27vw,385px); gap: 24px; align-items:start }
+#bb-table {
+  --w: 124px;
+  position:relative; isolation:isolate;
+  width:min(calc(100% - var(--w) - 8px),clamp(500px,100svh - 195px,780px));
+  aspect-ratio:1;
+  margin:42px auto 64px;
+  container-type:inline-size;
+}
+.bb-orbit { position:absolute; inset:0 }
+.bb-flight,.bb-impact { position:absolute; pointer-events:none; z-index:5; width:0; height:0 }
+.bb-flight img { position:absolute; width:clamp(58px,17cqw,108px); max-width:none; transform:translate(-50%,-50%); filter:drop-shadow(0 0 6px #ff5436) }
+.bb-flight::before {
+  content:""; position:absolute; right:0; top:-4px; width:25cqw; height:8px;
+  background:linear-gradient(90deg,transparent,#ea123d 70%,#fff4bd); filter:blur(2px);
+}
+.bb-impact { opacity:0 }
+.bb-impact::after {
+  content:""; position:absolute; width:clamp(54px,18cqw,110px); aspect-ratio:1;
+  transform:translate(-50%,-50%); border:2px solid #ffa372; border-radius:50%;
+  background:radial-gradient(circle,#fff5b1,#ff3444aa 23%,transparent 65%);
+  box-shadow:0 0 25px #ff213e,inset 0 0 18px #ff5929;
+}
+#bb-table::before, #bb-table::after {
+  content: ""; position:absolute; inset:0; z-index:-1; border-radius:50%;
+}
+#bb-table::before {
+  background: radial-gradient(ellipse,#180c17 8%,#370f20eb 48%,#5b202cde 72%,#180d16 85%), url(../assets/blood-bound/night.svg) center/cover;
+  border: 5px double var(--brass);
+  box-shadow: 0 0 0 9px #21111a,0 0 0 10px #774531,0 18px 42px #07050ae0,inset 0 0 50px #090610;
+}
+#bb-table::after { inset: 8%; border: 1px dashed #d49b6066; outline:1px solid #c2905d44; outline-offset:6px }
+.bb-heart,.bb-seat { position:absolute; transform:translate(-50%,-50%); text-align:center }
+.bb-heart { left:50%; top:50%; width:56%; display:grid; justify-items:center; color:#dcc0ab }
+#bb small { font: 12px/1.5 Georgia,serif; letter-spacing:.12em; color:var(--gold) }
+.bb-heart img { width:min(33cqw,205px); margin:6px 0; filter: drop-shadow(0 5px 8px #10080c) }
+.bb-heart strong { font-size:22px; letter-spacing:.08em; color:var(--gold) }
+.bb-seat {
+  width:var(--w); left:var(--x); top:var(--y); border:1px solid #976649;
+  padding:8px 3px; border-radius: 15px 4px; line-height:1.35;
+  background:linear-gradient(135deg,#36212b,#16101d 68%); box-shadow: inset 0 0 0 3px #1a1019,inset 0 0 0 4px #a16d463d,0 5px 14px #09060b99;
+}
+.bb-seat { color:inherit; font-family:inherit; font-size:inherit }
+.bb-seat b { display:flex; gap:5px; justify-content:center; align-items:baseline; color:#f3e2c7; white-space:nowrap }
+.bb-seat b span:first-child { font-size:.9em; color:var(--gold) }
+.bb-seat.bb-hint::before {
+  content:""; position:absolute; top:0; left:50%; width:9px; height:9px;
+  transform:translate(-50%,-50%) rotate(45deg); background:currentColor; box-shadow:0 0 9px currentColor;
+}
+.bb-tags { position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:2px; width:110% }
+.bb-tags span { font:12px/1.35 sans-serif; padding:1px 5px; background:#37202a; border:1px solid #b88254; border-radius:4px; color:#ffe0a7 }
+#bb .bb-timer { font-size:clamp(22px,9cqw,48px); font-variant-numeric:tabular-nums; letter-spacing:0; line-height:1.2 }
+.bb-heart .bb-options button { min-width:52px }
+#bb button:disabled { opacity:.55; cursor:default }
+button.bb-seat { cursor:pointer; border-color:#c59767 }
+button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; outline:2px solid #f6bd8a; outline-offset:2px }
+.bb-heart .bb-options { justify-content:center }
+.bb-seat.current { border-color:#ffdd93; box-shadow:0 0 22px #e18c4a77,inset 0 0 18px #a3573677 }
+.bb-seat.target { background:linear-gradient(145deg,#731731,#220e1c) }
+.bb-wounds { display:flex; gap:6px; margin:3px 0; justify-content:center }
+.bb-wounds i { width:22px; height:22px; border:1px solid #855562; background:#100a15; border-radius:50%; font: bold 13px/20px sans-serif }
+.bb-wounds .lit { color:#ffe6bd; background:#503520; border-color:#d5ae70 }
+#bb .bb-rose { color:#ff8993 }
+#bb .bb-beast { color:#84c6ff }
+#bb .bb-order { color:#d7b2ff }
+#bb .bb-wounds .rose, #game #bb button.rose { color:#fff1ee; background:#9b1833; border-color:#ff8090 }
+#bb .bb-wounds .beast, #game #bb button.beast { color:#edf7ff; background:#1754a2; border-color:#78bbff }
+.bb-counts { display:flex; justify-content:center; flex-wrap:wrap; gap:2px 12px; margin-top:5px; font-size:13px }
+
+#bb-secret:has(h2.bb-beast) { background-image:linear-gradient(110deg,#0c2b57ef,#10192cbf),url(../assets/blood-bound/night.svg); border-color:#416897 }
+.bb-intel { display:flex; align-items:center; gap:8px }
+.bb-intel span { background:#130e1cba; padding:1px 7px; border:1px solid currentColor; border-radius:4px }
+.bb-wounds .unknown { background:#493c54; border-color:#afa3ac }
+#bb aside { background:#120e19ed; border: 1px solid #885e45; padding:16px; box-shadow: inset 0 0 0 4px #1e131b,0 10px 25px #08050c66 }
+#bb-secret { background:linear-gradient(110deg,#541629bb,#24112099),url(../assets/blood-bound/night.svg) right center/cover; padding:14px; text-shadow: 0 1px 3px #070611; border:1px solid #935042 }
+#bb h2,#bb h3 { color:var(--gold); margin: 5px 0; font-weight:600 }
+#bb h3 { font-size:16px; margin-top:14px }
+#bb p { margin:6px 0 }
+.bb-intel { color:#ffe6bd; border-top:1px solid #eab57555; margin-top:7px; padding-top:6px }
+.bb-options { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin:9px 0 }
+.bb-options b { flex-basis:100%; color:#dbb59b }
+#bb .bb-options button { padding:5px 8px }
+#bb details { border-block:1px solid #624034; margin-top:14px; padding:9px 0 }
+#bb summary { cursor:pointer; color:var(--gold) }
+#bb-rules,#bb-log { max-height:190px; overflow:auto; scrollbar-color:#955467 #201420 }
+#bb-log { color:#cbb7ad; overflow-wrap:anywhere; font:13px/1.7 sans-serif }
+#bb-log div:first-child { color:#ffd5b1 }
+#bb-chat:not([hidden]) { display:flex; margin-top:12px; gap:6px }
+#bb-chat input { width:0; min-width:0; flex:1; color:#ffe5c3; background:#211622; padding:7px; border:1px solid #684433; border-radius:3px }
+@media (max-width:1180px) {
+  #bb-table { --w:106px }
+  .bb-hall { gap:12px }
+}
+@media (max-width:920px) {
+  .bb-hall { display:block }
+}
+@media (max-width:700px) {
+  #game:has(#bb) { padding-inline:10px }
+  #bb-table { --w:clamp(78px,20vw,105px); margin:36px auto 47px }
+  #bb-table[data-dense=true] { --w:clamp(62px,17.6vw,100px) }
+  #bb aside { padding:12px }
+}
+@container (max-width:500px) {
+  .bb-seat { font-size:clamp(10px,3.4cqw,13px); padding:6px 1px; border-radius:9px 3px }
+  .bb-seat b { gap:2px }
+  .bb-wounds { gap:3px; margin:3px 0 1px }
+  .bb-wounds i { width:clamp(15px,5cqw,19px); height:clamp(15px,5cqw,19px); font-size:11px; display:grid; place-content:center }
+  .bb-tags span { font-size:10px; padding:0 2px }
+  .bb-heart { font-size:12px; width:60% }
+  .bb-heart img { width:23cqw }
+  .bb-counts { font-size:11px; gap:0 5px }
+  .bb-heart strong { font-size:15px }
+  #bb .bb-heart small { font-size:10px; letter-spacing:0 }
+  .bb-heart .bb-options { margin:4px 0 }
+}
+@container (max-width:340px) {
+  .bb-heart img { width:18cqw; margin:1px }
+  .bb-heart:has(button) img,.bb-heart:has(button) .bb-counts { display:none }
+  #bb .bb-heart button { min-width:42px; padding:4px 6px; font-size:12px }
+  .bb-tags { top:100% }
+  .bb-tags span { font-size:9px }
+}
+@container (max-width:270px) {
+  .bb-seat b { font-size:9px }
+  .bb-seat { padding:4px 0 }
+  .bb-wounds { margin:2px 0 }
+  .bb-wounds i { width:13px; height:13px; font-size:10px }
+  .bb-heart { font-size:11px }
+  .bb-heart img { display:none }
+}

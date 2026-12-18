@@ -11,6 +11,7 @@
  * 因此这里统一以 game.name 作为游戏库的查找键，避免重复维护一套 id。
  */
 
+import { BloodBoundGame } from './blood-bound.js';
 import { CourtisansGame } from './courtisans.js';
 import { Red7Game } from './red7.js';
 import { RegicideGame } from './regicide.js';
@@ -121,6 +122,14 @@ export const GAMES = [
     game: DeadMansDrawGame,
     css: 'css/dead-mans-draw.css',
     template: 'template-dead-mans-draw',
+  },
+  {
+    title: 'Blood Bound', chineseTitle: '血契猎杀',
+    cover: 'assets/blood-bound/night.svg', coverSize: 'cover',
+    tagline: '6-12 人 · 隐藏身份 · 阵营推理',
+    description: '血月升起，玫瑰与野兽围坐古堡。每一刀都揭开一条线索，找出敌方族长，提防审判者的诅咒。',
+    icon: '🗡', color: '#ac3045', game: BloodBoundGame,
+    css: 'css/blood-bound.css', template: 'template-blood-bound',
   },
 ];
 
