@@ -1270,7 +1270,10 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
   #game:has(#courtisans-root) .territory-cards .card-mini {
     width: 100%;
     height: auto;
-    aspect-ratio: var(--mini-w) / var(--mini-h);
+    align-self: start;
+    /* 必须用无单位比例：var(--mini-w) / var(--mini-h) 带单位会被判定为非法值，
+       导致 height:auto 时卡片高度退化，间谍牌背因内容少会塌成一条矮条 */
+    aspect-ratio: 46 / 62;
   }
 
   /* 空领地提示占满整行，避免被 4 等分网格压缩换行 */

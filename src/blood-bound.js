@@ -10,6 +10,12 @@ const log = (G, line) => {
   G.log.unshift(line);
   if (G.log.length > 100) G.log.pop();
 };
+// 最近动作标记：座位头像上实时显示（attack/attacked/pass/block/offer/request）
+const mark = (G, id, action) => {
+  (G.marks ??= {})[id] = action;
+};
+// 伤害结算、短匕易主后清空全部状态，避免上一回合的标记残留
+const clearMarks = G => { G.marks = {}; };
 export const level = p => p.tokens.find(t => typeof t === 'number');
 const guarded = (G, id) => G.ids.some(i => G.players[i].shield === id);
 
@@ -51,12 +57,16 @@ function start({ G, playerID, ctx, random, events }) {
   }
   if (ids.length % 2) cards.push({ clan: 'order', rank: 0, hint: random.Die(2) === 1 ? 'rose' : 'beast' });
   const deck = random.Shuffle(cards);
-  G.ids = ids;
-  G.players = Object.fromEntries(ids.map((id, i) => [id, {
-    card: deck[i], tokens: [], seen: [], left: ids[(i + 1) % ids.length],
+  // 随机座位：洗牌后重新排列玩家顺序，起始持匕者同样随机
+  const seats = random.Shuffle(ids);
+  G.ids = seats;
+  G.players = Object.fromEntries(seats.map((id, i) => [id, {
+    card: deck[i], tokens: [], seen: [], left: seats[(i + 1) % seats.length],
   }]));
-  G.dagger = ids[random.Die(ids.length) - 1];
+  G.dagger = seats[random.Die(seats.length) - 1];
+  G.marksHolder = G.dagger;
   G.step = 'act';
+  G.startedAt = Date.now();
   G.lobby.started = true;
   log(G, seat(G.dagger) + '取得首把短匕');
   events.endPhase();
@@ -107,6 +117,9 @@ function capture(G, victim, source) {
 }
 
 function finish(G) {
+  // 短匕易主即代表本回合结束：清空所有人的状态标记
+  if (G.marksHolder !== G.dagger) clearMarks(G);
+  G.marksHolder = G.dagger;
   G.turn++;
   G.step = 'act';
   G.attack = null;
@@ -217,6 +230,8 @@ function useSkill(G, id, action, target) {
     case 'quill': p.quill = true; break;
     case 'strike':
     case 'force':
+      mark(G, id, 'attack');
+      mark(G, target, 'attacked');
       G.dagger = target;
       return wound(G, target, id, action === 'strike' ? 2 : 1, action === 'force');
     case 'revenge':
@@ -249,8 +264,8 @@ function respond({ G, playerID }, choice, deadline) {
   if (Date.now() >= deadline) return closeResponses(G);
   if (!choices(G, playerID).includes(choice)) return 'INVALID_MOVE';
   a.waiting = a.waiting.filter(i => i !== playerID);
-  if (choice === 'ask') a.requested = true;
-  if (choice === 'offer') a.offers.push(playerID);
+  if (choice === 'ask') { a.requested = true; mark(G, a.target, 'request'); }
+  if (choice === 'offer') { a.offers.push(playerID); mark(G, playerID, 'offer'); }
   if (!a.waiting.length) closeResponses(G);
 }
 
@@ -262,10 +277,15 @@ function play({ G, playerID: id }, choice) {
       G.passes = (G.passes || 0) + 1;
       G.dagger = target;
       log(G, seat(id) + '传匕给' + seat(target));
-      return finish(G);
+      finish(G);
+      // 清空上一回合状态后，仅保留本次传刀标记
+      mark(G, id, 'pass');
+      return;
     case 'attack': {
       G.passes = 0;
       log(G, seat(id) + '攻击' + seat(target));
+      mark(G, id, 'attack');
+      mark(G, target, 'attacked');
       const waiting = G.ids.filter(i => i !== target && i !== id && level(G.players[i]) === undefined);
       G.attack = { from:id, target, waiting:[], offers:[], requested:false };
       if (G.players[target].fan || !waiting.length) return take(G, target);
@@ -275,7 +295,10 @@ function play({ G, playerID: id }, choice) {
       return;
     }
     case 'take': return take(G, id);
-    case 'accept': log(G, seat(target) + '为' + seat(id) + '挡刀'); return take(G, target);
+    case 'accept':
+      log(G, seat(target) + '为' + seat(id) + '挡刀');
+      mark(G, target, 'block');
+      return take(G, target);
     case 'rank': return reveal(G, id, G.players[id].card.rank);
     case 'unknown':
     case 'rose':

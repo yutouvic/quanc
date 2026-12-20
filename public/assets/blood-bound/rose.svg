@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>玫瑰</title>
+  <defs><mask id="emblem" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+  <g fill="#fff">
+    <path d="M32 3 42 9 43 16 53 17 59 29 53 40 43 44 32 51 21 44 11 40 5 29 11 17 21 16 22 9Z"/>
+    <path d="M30 48h4v13h-4zM28 57C17 59 12 53 11 47c9-1 15 2 17 10ZM36 55c11 1 16-5 17-11-9 0-15 3-17 11Z"/>
+  </g>
+  <g fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m22 16 10-5 10 6 3 12-11 9-12-6-2-10 10-5 8 6-3 7-7-1-1-5"/>
+    <path d="m11 25 10 7 2 11m30-18-8 4-3 14M24 38l8 7 9-7"/>
+  </g>
+  </mask></defs>
+  <path fill="#fff" mask="url(#emblem)" d="M0 0h64v64H0z"/>
+</svg>

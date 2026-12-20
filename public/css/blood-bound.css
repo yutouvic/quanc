@@ -69,6 +69,33 @@ body:has(#bb):not(.library-home,.lobby-home) {
 }
 .bb-tags { position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:2px; width:110% }
 .bb-tags span { font:12px/1.35 sans-serif; padding:1px 5px; background:#37202a; border:1px solid #b88254; border-radius:4px; color:#ffe0a7 }
+/* 阵营标记（本地记录，仅自己可见）：下拉选择 */
+.bb-note {
+  position:absolute; top:-9px; left:-7px; z-index:3;
+  font:10px/1.5 sans-serif; padding:1px 10px 1px 5px; border-radius:4px;
+  border:1px solid #7d6f8c; background-color:#241b2e; color:#d8cfe4;
+  cursor:pointer; -webkit-appearance:none; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23cbb9a8'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 3px center; background-size:5px;
+  box-shadow:0 2px 6px #07050aa8;
+}
+.bb-note option { background:#1b1220; color:#f3e2c7 }
+.bb-note.rose { background-color:#4d1220; border-color:#c4515f; color:#ffd9dd }
+.bb-note.beast { background-color:#102f52; border-color:#5b93cf; color:#d9ecff }
+.bb-note:hover { border-color:var(--gold) }
+/* 最近动作状态（来自对局状态，实时更新） */
+.bb-status {
+  position:absolute; top:-8px; right:-7px; z-index:2;
+  font:10px/1.5 sans-serif; font-style:normal; padding:0 4px; border-radius:4px; white-space:nowrap;
+  border:1px solid #a87552; background:#2a1520; color:#ffd9b0;
+  box-shadow:0 2px 6px #07050aa8; pointer-events:none;
+}
+.bb-status.attack { background:#5e1526; border-color:#d0616a; color:#ffc3bf }
+.bb-status.attacked { background:#3f0f1b; border-color:#c04f63; color:#ff9fae }
+.bb-status.pass { background:#4a3415; border-color:#b18a4a; color:#ffe1a0 }
+.bb-status.request { background:#2c2450; border-color:#8574c9; color:#cbb8ff }
+.bb-status.offer { background:#1c3350; border-color:#5b93cf; color:#a9d0ff }
+.bb-status.block { background:#14422c; border-color:#5aa878; color:#9fe6b8 }
 #bb .bb-timer { font-size:clamp(22px,9cqw,48px); font-variant-numeric:tabular-nums; letter-spacing:0; line-height:1.2 }
 .bb-heart .bb-options button { min-width:52px }
 #bb button:disabled { opacity:.55; cursor:default }
@@ -76,6 +103,24 @@ button.bb-seat { cursor:pointer; border-color:#c59767 }
 button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; outline:2px solid #f6bd8a; outline-offset:2px }
 .bb-heart .bb-options { justify-content:center }
 .bb-seat.current { border-color:#ffdd93; box-shadow:0 0 22px #e18c4a77,inset 0 0 18px #a3573677 }
+/* 持刀者：金色呼吸光环（仅动画透明度，避免逐帧重绘开销） */
+.bb-seat.current::after {
+  content:""; position:absolute; inset:-5px; border-radius:inherit; pointer-events:none;
+  border:2px solid #ffd88a; box-shadow:0 0 16px #ffab4e,inset 0 0 10px #ffb45a88;
+  animation:bb-hold-pulse 1.8s ease-in-out infinite;
+}
+@keyframes bb-hold-pulse { 0%,100% { opacity:.3 } 50% { opacity:.95 } }
+/* 持刀者徽章：座位内金色胶囊，肉眼可辨 */
+.bb-hold {
+  display:inline-flex; align-items:center; gap:4px; margin-top:2px;
+  font:10px/1.4 sans-serif; font-weight:700; padding:1px 7px; border-radius:999px;
+  background:linear-gradient(150deg,#f6d58a,#c98f3e); color:#2a1607;
+  border:1px solid #ffe6ad; box-shadow:0 1px 6px #000a,0 0 10px #ffb45a88;
+}
+.bb-hold img { width:24px; height:auto; display:block; filter:drop-shadow(0 0 2px #4a2a0a) }
+@media (prefers-reduced-motion: reduce) {
+  .bb-seat.current::after { animation:none; opacity:.85 }
+}
 .bb-seat.target { background:linear-gradient(145deg,#731731,#220e1c) }
 .bb-wounds { display:flex; gap:6px; margin:3px 0; justify-content:center }
 .bb-wounds i { width:22px; height:22px; border:1px solid #855562; background:#100a15; border-radius:50%; font: bold 13px/20px sans-serif }
@@ -83,11 +128,46 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 #bb .bb-rose { color:#ff8993 }
 #bb .bb-beast { color:#84c6ff }
 #bb .bb-order { color:#d7b2ff }
-#bb .bb-wounds .rose, #game #bb button.rose { color:#fff1ee; background:#9b1833; border-color:#ff8090 }
-#bb .bb-wounds .beast, #game #bb button.beast { color:#edf7ff; background:#1754a2; border-color:#78bbff }
+#bb .bb-wounds > i.rose, #game #bb button.rose { color:#fff1ee; background:#9b1833; border-color:#ff8090 }
+#bb .bb-wounds > i.beast, #game #bb button.beast { color:#edf7ff; background:#1754a2; border-color:#78bbff }
 .bb-counts { display:flex; justify-content:center; flex-wrap:wrap; gap:2px 12px; margin-top:5px; font-size:13px }
 
 #bb-secret:has(h2.bb-beast) { background-image:linear-gradient(110deg,#0c2b57ef,#10192cbf),url(../assets/blood-bound/night.svg); border-color:#416897 }
+/* 结算面板：玩家 / 阵营 / 角色 三列固定对齐，标记单独一行靠右 */
+.bb-result-row {
+  display:grid; align-items:center; gap:4px 8px;
+  grid-template-columns:84px minmax(0,1fr);
+  margin:6px 0; padding:6px 9px; border-radius:7px;
+  background:#150f1c99; border:1px solid #6f4a3c66;
+}
+.bb-result-player { grid-column:1; display:flex; align-items:baseline; gap:6px; min-width:0 }
+.bb-result-seat { flex:0 0 28px; font:11px/1.4 sans-serif; font-style:normal; color:var(--gold) }
+.bb-result-name { font-weight:600; color:#f3e2c7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+/* 阵营 + 角色编号/名称合并为一个胶囊 */
+.bb-result-identity {
+  grid-column:2; justify-self:start; display:flex; align-items:stretch;
+  max-width:100%; overflow:hidden; border-radius:999px;
+  border:1px solid #8a6b52; background:#241a2d;
+}
+.bb-result-clan,.bb-result-role { font:11px/1.4 sans-serif; white-space:nowrap }
+.bb-result-clan { display:flex; align-items:center; padding:1px 8px; background:#0d0912; border-right:1px solid #8a6b52; color:#e7cfa8 }
+.bb-result-row.bb-rose .bb-result-clan { color:#ff9aa6 }
+.bb-result-row.bb-beast .bb-result-clan { color:#9ccdff }
+.bb-result-row.bb-order .bb-result-clan { color:#d7b2ff }
+.bb-result-role { display:flex; align-items:baseline; gap:4px; padding:1px 8px; color:#e7cfa8 }
+.bb-result-rank { flex:0 0 13px; font:11px/1.4 sans-serif; font-style:normal; text-align:center; color:var(--gold) }
+.bb-result-marks {
+  grid-column:1 / -1; justify-self:end;
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:4px;
+}
+.bb-result-marks:empty { display:none }
+.bb-result-chief,.bb-result-victim,.bb-result-killer,.bb-result-curse {
+  font:11px/1.4 sans-serif; padding:1px 6px; border-radius:999px; white-space:nowrap;
+}
+.bb-result-chief { background:linear-gradient(150deg,#f6d58a,#c98f3e); color:#2a1607; font-weight:700 }
+.bb-result-victim,.bb-result-killer { background:#6d1626; color:#ffd9d4; border:1px solid #b8545f }
+.bb-result-curse.true { background:#5d1020; color:#ffd2d2; border:1px solid #b8545f }
+.bb-result-curse.false { background:#2a2530; color:#cfc6da; border:1px solid #7c6f8c }
 .bb-intel { display:flex; align-items:center; gap:8px }
 .bb-intel span { background:#130e1cba; padding:1px 7px; border:1px solid currentColor; border-radius:4px }
 .bb-wounds .unknown { background:#493c54; border-color:#afa3ac }
@@ -126,6 +206,11 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   .bb-wounds { gap:3px; margin:3px 0 1px }
   .bb-wounds i { width:clamp(15px,5cqw,19px); height:clamp(15px,5cqw,19px); font-size:11px; display:grid; place-content:center }
   .bb-tags span { font-size:10px; padding:0 2px }
+  .bb-hold { font-size:9px; padding:0 5px }
+  .bb-hold img { width:20px }
+  .bb-note,.bb-status { font-size:9px; padding:0 3px }
+  .bb-note { padding:0 8px 0 3px; top:-7px; left:-5px }
+  .bb-status { top:-7px; right:-5px }
   .bb-heart { font-size:12px; width:60% }
   .bb-heart img { width:23cqw }
   .bb-counts { font-size:11px; gap:0 5px }
@@ -148,3 +233,52 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   .bb-heart { font-size:11px }
   .bb-heart img { display:none }
 }
+
+/* 同一套矢量徽记用于伤痕、私密标记、情报与结算。 */
+#bb .bb-clan-icon {
+  display:inline-block; flex:0 0 auto; width:1.35em; height:1.35em;
+  background:currentColor; vertical-align:middle;
+  mask:var(--bb-clan-art) center / contain no-repeat;
+  -webkit-mask:var(--bb-clan-art) center / contain no-repeat;
+}
+#bb .bb-clan-icon.rose { --bb-clan-art:url(../assets/blood-bound/rose.svg); color:#ffb0bc }
+#bb .bb-clan-icon.beast { --bb-clan-art:url(../assets/blood-bound/beast.svg); color:#b1dcff }
+#bb .bb-clan-label { display:inline-flex; align-items:center; gap:5px }
+#bb .bb-wounds i { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0 }
+#bb .bb-wounds .bb-clan-icon { width:88%; height:88% }
+#bb .bb-note { display:flex; align-items:center; gap:2px; padding:1px 9px 1px 3px }
+#bb .bb-note-select {
+  width:100%; min-width:0; border:0; padding:0; background:transparent;
+  appearance:none; -webkit-appearance:none; color:inherit; font:inherit; cursor:pointer;
+}
+#bb .bb-note-select option { background:#1b1220; color:#f3e2c7 }
+#bb .bb-note .bb-clan-icon { width:15px; height:15px }
+#bb .bb-intel .bb-clan-icon { padding:0; border:0; border-radius:0; background:currentColor }
+#bb .bb-result-clan { gap:4px }
+#bb .bb-result-clan .bb-clan-icon { width:19px; height:19px }
+
+/* 技能目标与受伤线索操作就近放在座位内，随座位高度扩展。 */
+#bb .bb-seat-acting { z-index:4; border-color:var(--gold) }
+#bb .bb-seat-actions { justify-content:center; gap:3px; margin:6px 0 0; padding-top:5px; border-top:1px solid #ab7c5366 }
+#bb .bb-seat-actions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  max-width:100%; min-height:28px; padding:3px 5px; font-size:11px; line-height:1.3;
+}
+@container (max-width:500px) {
+  #bb .bb-seat-actions { gap:2px; margin-top:3px; padding-top:3px }
+  #bb .bb-seat-actions button { padding:3px 2px; font-size:10px }
+}
+
+.bb-tags [role=button] { cursor:pointer; touch-action:manipulation }
+.bb-tags [role=button]:hover,.bb-tags [role=button]:focus-visible { background:#68402e; outline:2px solid #f3ce90; outline-offset:2px }
+.bb-buff-dialog {
+  box-sizing:border-box; width:min(360px,calc(100vw - 32px)); padding:22px;
+  border:1px solid #ab7c53; border-radius:12px; background:#211320; color:#f3e2c7;
+  box-shadow:0 16px 60px #0009; font:15px/1.7 Georgia,"Songti SC",serif;
+}
+.bb-buff-dialog::backdrop { background:#090610b3 }
+.bb-buff-dialog small { color:#c5a68e }
+.bb-buff-dialog h2 { margin:5px 0 12px; color:#f3ce90; font-size:21px }
+.bb-buff-dialog p { margin:0 0 18px }
+.bb-buff-dialog button { padding:6px 18px; border:1px solid #ab7c53; border-radius:5px; background:#402332; color:#f3ce90; font:inherit; cursor:pointer }
+.bb-buff-dialog button:focus-visible { outline:2px solid #f3ce90; outline-offset:3px }

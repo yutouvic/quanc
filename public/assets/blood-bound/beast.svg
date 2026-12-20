@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>野兽</title>
+  <defs><mask id="emblem" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+  <path fill="#fff" d="m8 3 17 12 7-4 7 4L56 3l-2 24 6 13-10-3 3 11-12 4-9 10-9-10-12-4 3-11-10 3 6-13Z"/>
+  <g fill="#000">
+    <path d="m13 12 10 8-9 4Zm38 0-10 8 9 4ZM16 29l12 4-3 6-7-4Zm32 0-12 4 3 6 7-4ZM25 44l7-4 7 4-7 8Z"/>
+  </g>
+  <path d="m22 45 2 7 8 5 8-5 2-7M32 50v6" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  </mask></defs>
+  <path fill="#fff" mask="url(#emblem)" d="M0 0h64v64H0z"/>
+</svg>
