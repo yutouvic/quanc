@@ -105,18 +105,41 @@
       <aside>
         <section id="br-private"></section>
         <section id="br-action" aria-live="polite"></section>
-        <details><summary>水晶技能</summary><div id="br-rules"></div></details>
-        <section class="br-stats" aria-label="回合统计" tabindex="0">
-          <table>
-            <thead><tr><th>轮次</th><th>硬币传递</th><th>水晶</th><th>已出牌玩家</th><th>出牌列表</th></tr></thead>
-            <tbody id="br-rounds"></tbody>
-          </table>
-        </section>
+        <nav class="br-tools" aria-label="游戏资料">
+          <button type="button" data-br-dialog="br-rules-dialog" aria-haspopup="dialog" aria-controls="br-rules-dialog">水晶技能</button>
+          <button type="button" data-br-dialog="br-stats-dialog" aria-haspopup="dialog" aria-controls="br-stats-dialog">回合统计</button>
+          <button type="button" data-br-dialog="br-roles-dialog" aria-haspopup="dialog" aria-controls="br-roles-dialog">角色配置</button>
+        </nav>
         <div id="br-messages" aria-live="polite"></div>
         <form id="br-chat"><input maxlength="100" aria-label="公开发言" placeholder="公开发言…" required><button>发送</button></form>
       </aside>
+      <dialog id="br-rules-dialog" class="br-info-dialog" aria-labelledby="br-rules-title">
+        <header class="br-dialog-header"><h3 id="br-rules-title">水晶技能</h3><form method="dialog"><button aria-label="关闭水晶技能">关闭</button></form></header>
+        <div id="br-rules"></div>
+      </dialog>
+      <dialog id="br-stats-dialog" class="br-info-dialog" aria-labelledby="br-stats-title">
+        <header class="br-dialog-header"><h3 id="br-stats-title">回合统计</h3><form method="dialog"><button aria-label="关闭回合统计">关闭</button></form></header>
+        <p>按实际行动顺序排列：绿色为出牌，红色为不出牌；重选另列一次行动。</p>
+        <section class="br-stats" aria-label="回合统计" tabindex="0">
+          <table>
+            <thead><tr><th>轮次</th><th>队长</th><th>水晶</th><th>玩家行动</th><th>出牌列表</th></tr></thead>
+            <tbody id="br-rounds"></tbody>
+          </table>
+        </section>
+      </dialog>
+      <dialog id="br-roles-dialog" class="br-info-dialog" aria-labelledby="br-roles-title">
+        <header class="br-dialog-header"><h3 id="br-roles-title">角色配置</h3><form method="dialog"><button aria-label="关闭角色配置">关闭</button></form></header>
+        <p>本场角色数量</p>
+        <div id="br-roles"></div>
+      </dialog>
       <dialog id="br-reveal" aria-labelledby="br-reveal-title"></dialog>
       <dialog id="br-tags"></dialog>
+      <dialog id="br-recognition" class="br-info-dialog" aria-labelledby="br-recognition-title">
+        <header class="br-dialog-header"><h3 id="br-recognition-title">夜里互认玩家名单</h3><form method="dialog"><button aria-label="关闭夜里互认玩家名单">关闭</button></form></header>
+        <p class="br-recognition-caption">夜幕中一同睁眼的玩家 <span class="br-recognition-count"></span></p>
+        <p class="br-recognition-hint"></p>
+        <ul class="br-recognition-list"></ul>
+      </dialog>
       <dialog id="br-effect" aria-labelledby="br-effect-title" aria-describedby="br-effect-text">
         <h3 id="br-effect-title"></h3>
         <p id="br-effect-text"></p>

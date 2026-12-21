@@ -21,7 +21,6 @@ function start({ G, playerID, ctx, random, events }) {
   const deck = random.Shuffle(roles);
   const crystals = random.Shuffle(Array.from({length:12}, (_,i) => i+1));
   G.ids = ids;
-  const coin = ids[random.Die(n)-1];
   for (const [i,id] of ids.entries()) {
     const role = deck[i];
     G.players[id] = { role, crystal:crystals[i], used:false, clues:[],
@@ -29,7 +28,7 @@ function start({ G, playerID, ctx, random, events }) {
   }
   G.startedAt = Date.now();
   G.lobby.started = true;
-  Object.assign(G, { actor:coin, coin, step:'coin', goals:targets[n],
+  Object.assign(G, { actor:null, coin:null, step:'claim', coinClaims:{}, goals:targets[n],
     round:1, saved:0, killed:0, alive:false, plays:{}, history:[], crystals:[] });
   events.endPhase();
 }
@@ -54,7 +53,12 @@ export function roseView({ G, playerID }) {
     if (own) pub.clues = p.clues;
     if (id in G.plays) plays[id] = own ? G.plays[id] : Boolean(G.plays[id]);
   }
-  return { ...G, players, plays };
+  const roleCounts = {};
+  for (const id of G.ids) {
+    const role = G.players[id].role;
+    roleCounts[role] = (roleCounts[role] ?? 0) + 1;
+  }
+  return { ...G, players, plays, roleCounts };
 }
 
 const available = G => G.ids.filter(id => G.players[id].hand?.length ?? G.players[id].count);
@@ -65,7 +69,9 @@ function follow(G, id) {
 }
 
 export function choices(G, id) {
-  if (id !== G.actor || G.ended || !G.players[id]) return [];
+  if (G.ended || !G.players[id]) return [];
+  if (G.step === 'claim') return id in G.coinClaims ? [] : ['claim','decline'];
+  if (id !== G.actor) return [];
   switch (G.step) {
     case 'coin': return G.ids.filter(i => !G.players[i].used);
     case 'spell':
@@ -84,6 +90,18 @@ export function choices(G, id) {
   }
 }
 
+// Public action records contain participation and effects, never private cards.
+function recordAction(G, id, played, extra = []) {
+  const tags = [...extra];
+  if (!extra.includes('重选')) {
+    if (G.randomSeat === id) tags.push('随机');
+    if (G.forced.includes(id)) tags.push('必出');
+    if (follow(G,id) !== undefined) tags.push('跟随' + seat(G.pair.find(i => i !== id)));
+    if (G.spell === 6 && G.order.at(-1) === id && id === G.owner) tags.push('末位');
+  }
+  (G.actions ??= []).push({id, played, tags});
+}
+
 function settle(G, random) {
   const entries = G.order.filter(i => G.plays[i]).map(i => ({ id:i, card:G.plays[i] }));
   const revealed = G.spell === 2 ? entries : random.Shuffle(entries.map(({card}) => ({card})));
@@ -93,7 +111,7 @@ function settle(G, random) {
   const count = cards.filter(bud).length;
   // Keep public participation separate from shuffled cards for later deduction.
   const participants = entries.map(entry => entry.id);
-  G.history.unshift({ round:G.round, spell:G.spell, from:G.from, owner:G.owner, usage:G.usage, participants, revealed });
+  G.history.unshift({ round:G.round, spell:G.spell, from:G.from, owner:G.owner, usage:G.usage, participants, actions:G.actions ?? [], revealed });
   G.plays = {};
   const win = (winner, reason) => {
     G.results = { winner, reason };
@@ -116,7 +134,7 @@ function settle(G, random) {
   }
   G.round++;
   G.step = 'coin';
-  G.actor = G.coin = G.order.at(-1);
+  G.actor = G.coin;
   G.spell = null;
   G.forced = [];
   G.pair = [];
@@ -132,6 +150,7 @@ function advance(G, random) {
       G.actor = i;
       return;
     }
+    recordAction(G,i,false,G.players[i].hand.length ? [] : ['无牌']);
     G.plays[i] = null;
   }
   if (G.spell === 10 && replaceable(G).length) {
@@ -150,6 +169,7 @@ function activate(G, id, random) {
   G.spell = p.crystal;
   G.crystals.push(G.spell);
   G.usage = '';
+  G.actions = [];
   const idx = G.ids.indexOf(id);
   G.order = [...G.ids.slice(idx), ...G.ids.slice(0,idx)];
   G.pair = [];
@@ -171,6 +191,14 @@ function activate(G, id, random) {
 function choose({ G, playerID:id, random }, value) {
   if (!choices(G,id).includes(value)) return 'INVALID_MOVE';
   const p = G.players[id];
+  if (G.step === 'claim') {
+    G.coinClaims[id] = value === 'claim';
+    if (!G.ids.every(i => i in G.coinClaims)) return;
+    const applicants = G.ids.filter(i => G.coinClaims[i]);
+    const candidates = applicants.length ? applicants : G.ids;
+    const first = candidates.length === 1 ? candidates[0] : candidates[random.Die(candidates.length)-1];
+    return activate(G,first,random);
+  }
   if (G.step === 'coin') return activate(G,value,random);
   if (G.step === 'spell') {
     const target = G.players[value];
@@ -207,8 +235,10 @@ function choose({ G, playerID:id, random }, value) {
   if (G.step === 'replace') {
     p.hand.push(G.plays[id]);
     G.plays[id] = card;
+    recordAction(G,id,true,['重选']);
     return settle(G,random);
   }
+  recordAction(G,id,Boolean(card));
   G.plays[id] = card;
   advance(G,random);
 }

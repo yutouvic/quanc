@@ -1,7 +1,8 @@
 import { blade, choices, seat, spells } from './blades-rose.js';
 
-const labels = { first:'首先行动', last:'最后行动', random:'随机出牌', skip:'放弃换牌', pass:'跳过' };
+const labels = { claim:'申请拿取硬币', decline:'不申请', first:'首先行动', last:'最后行动', random:'随机出牌', skip:'放弃换牌', pass:'跳过' };
 const emblems = { 白蔷薇:'rose', 司教:'bishop', 信者:'bud', 巨刃:'great', 双刃:'double', 暗刃:'dark', 幽魂:'ghost' };
+const revealOrder = ['白蔷薇','司教','信者','暗刃','双刃','巨刃','幽魂'];
 const defaults = ['白蔷薇','司教','信者','巨刃','双刃','暗刃','好人','坏人'];
 const renameLegacy = tag => tag === '可信' ? '好人' : tag === '存疑' ? '坏人' : tag;
 const forcePlay = '指定一名有手牌的玩家。该玩家本轮必须出牌，不能跳过。';
@@ -130,6 +131,9 @@ export function renderRose(state, client, names, el, back) {
   const {G, playerID:me, isConnected} = state;
   const table = document.querySelector('#br-table');
   if (!table || !G.lobby.started) return;
+  for (const button of document.querySelectorAll('[data-br-dialog]')) {
+    button.onclick = () => document.getElementById(button.dataset.brDialog).showModal();
+  }
   const self = G.players[me];
   const name = i => seat(i) + ' ' + (names.get(i) || '');
   const text = (tag, value, cls) => el(tag,{text:value,class:cls});
@@ -144,7 +148,7 @@ export function renderRose(state, client, names, el, back) {
     table.notes = { key, game:G.startedAt, tags:[...new Set([...defaults,...custom])], marks };
   }
   const notes = table.notes;
-  const steps = {coin:'传递奉献硬币', spell:G.spell === 6 ? '选择行动顺序' :
+  const steps = {claim:'申请奉献硬币', coin:'传递奉献硬币', spell:G.spell === 6 ? '选择行动顺序' :
     G.spell === 5 ? '选择同伴 ' + (G.pair.length+1) + '/2' : '指定目标',
     play:'选择出牌', swap:'指定换牌者', replace:'换出另一张牌', end:'仪式结束'};
   // Keep the pre-settlement board until the last card flips, even as bots keep playing.
@@ -184,12 +188,27 @@ export function renderRose(state, client, names, el, back) {
   ]);
   const center = el('div',{class:'br-altar'},[
     text('small','第 ' + G.round + ' / ' + G.ids.length + ' 轮'),
-    text('strong',G.results ? G.results.winner + '胜利' : G.alive ? '白蔷薇存活' : '白蔷薇待现'),
-    text('div','献祭 ' + G.saved + '/' + G.goals[0] + '　击杀 ' + G.killed + '/' + G.goals[1]),
-    el('div',{class:'br-gems','aria-label':'水晶使用顺序'},G.ids.map((_,i) => crystal(G.crystals[i]))),
+    text('div','白蔷薇 ' + (G.alive ? 1 : 0) + '/1　献祭 ' + G.saved + '/' + G.goals[0] + '　击杀 ' + G.killed + '/' + G.goals[1]),
+    ...(G.spell ? [spellLine(G.spell,'本轮 · ')] : []),
   ]);
   const offset = Math.max(0,G.ids.indexOf(me));
   const seesCircle = G.ids.some(id => G.players[id].recognized);
+  function showRecognition() {
+    const dialog = document.querySelector('#br-recognition');
+    const members = G.ids.filter(id => id === me || G.players[id].recognized);
+    const roles = ['白蔷薇','司教','双刃','巨刃'].filter(role => (G.roleCounts?.[role] ?? 0) > 0);
+    dialog.querySelector('.br-recognition-hint').textContent = '互认角色为：' + roles.join('、') + '。';
+    dialog.querySelector('.br-recognition-count').textContent = members.length + ' 位玩家';
+    dialog.querySelector('ul').replaceChildren(...members.map(id =>
+      el('li',{class:'br-recognition-member' + (id === me ? ' is-self' : '')},[
+        text('span',String(Number(id)+1),'br-recognition-seat'),
+        el('div',{class:'br-recognition-person'},[
+          text('b',names.get(id) || '玩家'),text('small',seat(id) + '座位'),
+        ]),
+        ...(id === me ? [text('span','你','br-recognition-self')] : []),
+      ])));
+    dialog.showModal();
+  }
   function drawSeats() {
     const seats = G.ids.map((id,index) => {
       const p = G.players[id];
@@ -211,7 +230,9 @@ export function renderRose(state, client, names, el, back) {
           ...(status ? [text('small',status,'br-status')] : []),
         ]),
         ...(G.results ? [text('span',p.role,blade(p.role)?'br-red':'')] : []),
-        ...(awake ? [el('i',{class:'br-eye',role:'img','aria-label':'睁眼玩家'})] : []),
+        ...(awake ? [el('button',{type:'button',class:'br-eye',
+          title:'查看夜里互认玩家名单','aria-label':'查看夜里互认玩家名单',
+          'aria-haspopup':'dialog','aria-controls':'br-recognition',onClick:showRecognition})] : []),
         ...(p.investigated ? [text('small','调查','br-investigated')] : []),
         ...(acted ? [el('img',{
           class:'br-action-icon',
@@ -243,10 +264,10 @@ export function renderRose(state, client, names, el, back) {
   }
   privateBox.replaceChildren(...(self ? [
     text('h3',(blade(self.role)?'血刃':'白蔷薇')+'阵营 · '+ self.role,blade(self.role)?'br-red':''),
+    spellLine(self.crystal, self.used ? '已用 · ' : '私密 · '),
+    ...(G.plays[me] ? [text('div','本轮已出 · '+G.plays[me])] : []),
     ...(G.results ? [] : [self.hand.length ? el('div',{class:'br-hand',role:'group','aria-label':'我的手牌'},self.hand.map(handCard))
       : text('p','手牌已用完')]),
-    ...(G.plays[me] ? [text('div','本轮已出 · '+G.plays[me])] : []),
-    spellLine(self.crystal, self.used ? '已用 · ' : '私密 · '),
     ...self.clues.map(line => text('div','私密 · '+line)),
   ] : [text('h3','旁观仪式')]));
   const actions = document.querySelector('#br-action');
@@ -261,8 +282,13 @@ export function renderRose(state, client, names, el, back) {
     })));
     if (self) actions.append(back());
   } else {
-    if (G.spell) actions.append(spellLine(G.spell,'本轮 · '));
-    actions.append(text('h3',(me === G.actor ? '轮到你' : name(G.actor)) + ' · '+steps[G.step]));
+    actions.append(text('h3',G.step === 'claim' ? '第 1 轮 · 申请奉献硬币' :
+      (me === G.actor ? '轮到你' : name(G.actor)) + ' · '+steps[G.step]));
+    if (G.step === 'claim') {
+      actions.append(text('p','每人选择是否申请；仅一人申请时由其开始，多人申请时从申请者中随机选择，无人申请时从全体玩家中随机选择。'));
+      actions.append(text('p','已选择 ' + Object.keys(G.coinClaims).length + '/' + G.ids.length +
+        (me in G.coinClaims ? ' · 你已选择' + (G.coinClaims[me] ? '申请，等待其他玩家' : '不申请，等待其他玩家') : '')));
+    }
     if (self?.hand.some(playable)) actions.append(text('div','点击上方手牌' + (G.step === 'replace' ? '换牌' : '出牌')));
     for (const value of options) {
       if (playing && self.hand.includes(value)) continue;
@@ -273,26 +299,49 @@ export function renderRose(state, client, names, el, back) {
   }
   const rows = [...G.history];
   if (!G.results) {
-    const waiting = G.step === 'coin';
+    const waiting = G.step === 'coin' || G.step === 'claim';
     rows.unshift({round:G.round,from:waiting ? G.coin : G.from,owner:waiting ? null : G.owner,
-      spell:G.spell,participants:(G.order || []).filter(id => G.plays[id])});
+      spell:G.spell,actions:waiting ? [] : G.actions ?? []});
   }
+  const maxActions = Math.max(G.ids.length,...rows.map(h => h.actions?.length ?? 0));
+  const actionsPerRow = G.ids.length <= 5 ? maxActions : Math.ceil(maxActions / 2);
+  document.querySelector('#br-stats-dialog').style.setProperty('--br-actions-width',
+    (actionsPerRow * 46 + 8) + 'px');
   const label = id => el('span',{class:'br-seat-ref',text:seat(id),title:name(id)});
   document.querySelector('#br-rounds').replaceChildren(...rows.map(h => {
-    const transfer = h.from != null && h.owner != null && h.from !== h.owner
-      ? [label(h.from),'→',label(h.owner)] : [label(h.owner ?? h.from)];
-    const cards = h.revealed?.map(({card,id}) =>
-      text('span',(id != null ? seat(id)+' ' : '')+card,blade(card)?'br-red':''));
+    const actionItems = (h.actions ?? []).map(action => {
+      const description = name(action.id) + ' · ' + (action.played ? '出牌' : '不出牌') +
+        (action.tags.length ? ' · ' + action.tags.join('、') : '');
+      return el('span',{class:'br-round-action',title:description},[
+        el('span',{class:'br-action-seat ' + (action.played ? 'played' : 'passed'),
+          text:String(Number(action.id)+1),'aria-label':description}),
+        ...action.tags.map(tag => text('small',tag,'br-action-tag')),
+      ]);
+    });
+    const orderedCards = h.revealed && (h.spell === 2 ? h.revealed :
+      [...h.revealed].sort((a,b) => revealOrder.indexOf(a.card) - revealOrder.indexOf(b.card)));
+    const cards = orderedCards?.map(({card,id}) =>
+      text('span',(h.spell === 2 && id != null ? seat(id)+' ' : '')+card,blade(card)?'br-red':''));
+    const split = G.ids.length <= 5 ? actionItems.length : Math.ceil(actionItems.length / 2);
+    const actionRows = actionItems.length ? [actionItems.slice(0,split)] : [];
+    if (split < actionItems.length) actionRows.push(actionItems.slice(split));
     return el('tr',{class:h.revealed ? '':'br-live'},[
       el('th',{scope:'row',text:String(h.round)}),
-      el('td',{},transfer),
+      el('td',{},h.owner != null ? [label(h.owner)] : ['待分配']),
       el('td',{},h.spell ? [crystal(h.spell)] : ['—']),
-      el('td',{class:'br-participants'},h.participants.length ? h.participants.map(label) : ['—']),
+      el('td',{},[el('div',{class:'br-round-actions'},actionRows.length ? actionRows.map(items =>
+        el('div',{class:'br-action-row'},items)) : ['—'])]),
       el('td',{class:'br-cards'},cards?.length ? cards : [cards ? '全员跳过' : '待揭示']),
     ]);
   }));
   document.querySelector('#br-rules').replaceChildren(
     ...spells.slice(1).map((_,i) => spellLine(i+1,'')));
+  document.querySelector('#br-roles').replaceChildren(
+    ...revealOrder.filter(role => role !== '幽魂').map(role =>
+      el('div',{class:'br-result'},[
+        text('b',role,blade(role) ? 'br-red' : ''),
+        text('span',(G.roleCounts?.[role] ?? 0) + ' 人'),
+      ])));
   document.querySelector('#br-messages').replaceChildren(...(G.messages || []).map(line => text('div',line)));
   const chat = document.querySelector('#br-chat');
   chat.hidden = !self || !!G.results;

@@ -341,7 +341,8 @@ function enumerateSplendor(G, ctx, playerID) {
 const BOTS = {
   blades_rose: {
     enumerate: (G, ctx, id) => roseChoices(G, id).map(value => ({ move:'choose', args:[value] })),
-    getActor: (G, ctx, ids) => ctx.phase === 'play' && ids.includes(G.actor) ? G.actor : null,
+    getActor: (G, ctx, ids) => ctx.phase !== 'play' ? null : G.step === 'claim'
+      ? ids.find(id => roseChoices(G,id).length) ?? null : ids.includes(G.actor) ? G.actor : null,
     strategy: (state, id, random) => {
       const G = roseView({ G:state, playerID:id });
       const red = blade(G.players[id].role);
