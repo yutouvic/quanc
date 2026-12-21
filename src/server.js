@@ -80,7 +80,7 @@ for (const { game } of GAMES) {
       const updating = event === 'update';
       if (event !== 'sync' && !updating) return next();
       // 这些游戏的回合、阶段和结算只能由服务端 move 推进。
-      if (updating && ['splendor', 'dead_mans_draw', 'blood_bound'].includes(game.name) &&
+      if (updating && ['splendor', 'dead_mans_draw', 'blood_bound', 'blades_rose'].includes(game.name) &&
           (action?.type !== 'MAKE_MOVE' || action.payload?.playerID !== packet[4])) return;
       const matchID = updating ? packet[3] : packet[1];
       try {

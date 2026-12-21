@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="metal"><stop stop-color="#bc8748"/><stop offset=".5" stop-color="#fff4cf"/><stop offset="1" stop-color="#d6a361"/></linearGradient>
+    <path id="sword" d="M32 2 38 13 35 43 47 40 45 47 35 46 34 56 37 59 32 63 27 59 30 56 29 46 19 47 17 40 29 43 26 13Z"/>
+    <path id="leaf" d="M32 34Q5 18 24 9L32 4 40 9Q59 18 32 34Z"/>
+    <style>g:target{display:inline}</style>
+  </defs>
+  <g fill="url(#metal)" stroke="#512d23" stroke-linejoin="round">
+    <g id="great" display="none"><use href="#sword"/><path d="M32 9V41"/></g>
+    <g id="double" display="none"><use href="#sword" transform="rotate(40 32 32)"/><use href="#sword" transform="rotate(-40 32 32)"/></g>
+    <g id="dark" display="none"><path d="M34 4Q14 33 45 39L41 45Q-3 32 34 4Z"/><use href="#sword" transform="translate(9 10) rotate(-28 32 32) scale(.84)"/></g>
+    <g id="rose" display="none" fill="#fff1d1">
+      <use href="#leaf"/><use href="#leaf" transform="rotate(72 32 32)"/><use href="#leaf" transform="rotate(144 32 32)"/><use href="#leaf" transform="rotate(216 32 32)"/><use href="#leaf" transform="rotate(288 32 32)"/>
+      <circle cx="32" cy="32" r="12" fill="url(#metal)"/><path d="M22 29Q36 17 41 33Q36 44 28 35Q26 27 35 31" fill="none"/>
+    </g>
+    <g id="bishop" display="none"><path d="M15 49 11 24Q18 10 32 3Q46 10 53 24L49 49ZM14 53H50V59H14Z"/><path fill="#5c311f" d="M30 15H34V23H42V27H34V43H30V27H22V23H30Z"/></g>
+    <g id="bud" display="none"><path d="M32 41Q12 29 32 4Q52 29 32 41ZM31 56Q12 55 8 37Q25 39 31 51V38Q13 37 14 15L32 36 50 15Q51 37 33 38V51Q39 39 56 37Q52 55 33 56V62H31Z"/></g>
+    <g id="ghost" display="none" fill="#e1def9" stroke="#655f86"><path d="M7 55Q15 46 14 26C12 0 50 0 50 26Q49 46 57 55L44 50 38 60 29 51 21 58 17 51Z"/><path fill="#34324e" d="M21 24Q21 32 28 31L27 25ZM43 24Q43 32 36 31L37 25Z"/></g>
+  </g>
+</svg>

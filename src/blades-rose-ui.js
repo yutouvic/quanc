@@ -1,0 +1,305 @@
+import { blade, choices, seat, spells } from './blades-rose.js';
+
+const labels = { first:'首先行动', last:'最后行动', random:'随机出牌', skip:'放弃换牌', pass:'跳过' };
+const emblems = { 白蔷薇:'rose', 司教:'bishop', 信者:'bud', 巨刃:'great', 双刃:'double', 暗刃:'dark', 幽魂:'ghost' };
+const defaults = ['白蔷薇','司教','信者','巨刃','双刃','暗刃','好人','坏人'];
+const renameLegacy = tag => tag === '可信' ? '好人' : tag === '存疑' ? '坏人' : tag;
+const forcePlay = '指定一名有手牌的玩家。该玩家本轮必须出牌，不能跳过。';
+const effects = [
+  '', forcePlay,
+  '本轮揭示时不混洗卡牌，所有人都能看到每张牌由谁打出。',
+  '持币者右邻本轮必须随机打出一张手牌。若已空手，则跳过此效果。',
+  '持币者左邻本轮必须随机打出一张手牌。若已空手，则跳过此效果。',
+  '指定两名有手牌的玩家。按行动顺序，先行动者出牌，后者也必须出牌。先行动者跳过，后者也自动跳过。',
+  '持币者可以选择最后行动，也可以照常第一个行动。',
+  '指定一名玩家获得一张幽魂，可以选择自己。幽魂不影响献祭或击杀。',
+  '持币者左右两侧的邻座本轮都必须出牌。已空手的邻座不受影响。',
+  '仅暗刃可以看到白蔷薇和司教所在的两个座位，无法分辨谁是白蔷薇、谁是司教。',
+  '所有人行动后，可指定一名本轮已出牌且仍有手牌的玩家。该玩家必须用另一张手牌替换已出的牌，并收回原牌。也可放弃发动。',
+  '指定一名有手牌的玩家，随机查看其一张手牌。只有你能看到结果，该牌仍留在对方手中。',
+  forcePlay,
+];
+const storageKey = 'blades-rose:';
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(storageKey + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(storageKey + key, JSON.stringify(value)); }
+  catch { /* Local changes still work when persistent storage is disabled. */ }
+}
+
+function editTags(dialog, notes, id, name, el, refresh) {
+  const input = el('input', { placeholder:'新标签', maxlength:12, 'aria-label':'新标签' });
+  const list = el('div', {class:'br-list'});
+  const button = (text,onClick) => el('button',{type:'button',text,onClick});
+  const update = () => {
+    save('customTags',notes.tags.filter(tag => !defaults.includes(tag)));
+    save(notes.key,{game:notes.game, marks:notes.marks, version:2});
+    refresh();
+    draw();
+  };
+  function draw() {
+    list.replaceChildren(...notes.tags.map(tag => {
+      const active = notes.marks[id]?.includes(tag);
+      const toggle = button(tag, () => {
+        const selected = notes.marks[id] || [];
+        notes.marks[id] = active ? selected.filter(t => t !== tag) : [...selected,tag];
+        update();
+      });
+      toggle.setAttribute('aria-pressed',Boolean(active));
+      if (defaults.includes(tag)) return toggle;
+      const remove = button('×', () => {
+        notes.tags = notes.tags.filter(t => t !== tag);
+        for (const i in notes.marks) notes.marks[i] = notes.marks[i].filter(t => t !== tag);
+        update();
+      });
+      remove.setAttribute('aria-label','从列表删除' + tag);
+      return el('span',{},[toggle,remove]);
+    }));
+  }
+  const form = el('form',{onSubmit:e => {
+    e.preventDefault();
+    const tag = input.value.trim();
+    if (!tag) return;
+    if (!notes.tags.includes(tag)) notes.tags.push(tag);
+    notes.marks[id] = [...new Set([...(notes.marks[id] || []),tag])];
+    input.value = '';
+    update();
+  }},[input,el('button',{text:'添加并标记'})]);
+  dialog.replaceChildren(el('h3',{text:name + ' · 私人标签'}),
+    el('p',{text:'点击标签可多选或取消。默认标签不可删除，点 × 可删除自定义标签。'}),
+    list, form, button('完成', () => dialog.close()));
+  draw();
+  dialog.showModal();
+}
+
+function cardFace(card, el) {
+  const kind = blade(card) ? '血刃' : card === '幽魂' ? '无效果' : card === '白蔷薇' ? '领袖' : '花蕾';
+  const face = [
+    el('img',{src:'assets/blades-rose-cards.svg#'+emblems[card],alt:''}),
+    el('b',{text:card}), el('small',{text:kind}),
+  ];
+  return {kind, face};
+}
+
+// Animate only the public, server-ordered reveal. Never pair a shuffled card with a seat.
+function showReveal(dialog, round, el, finish) {
+  const open = round.spell === 2;
+  const cards = round.revealed;
+  const shuffle = !open && cards.length > 1;
+  const title = el('h3',{id:'br-reveal-title',text:'第 '+round.round+' 轮 · '+(open ? '明牌揭示' : '仪式揭示')});
+  const tiles = cards.map(({card,id}) => {
+    const {kind,face} = cardFace(card,el);
+    if (open) face[2].textContent = seat(id);
+    return el('div',{class:'br-tile'},[
+      el('div',{class:'br-back'}),
+      el('div',{class:'br-card','data-kind':kind},face),
+    ]);
+  });
+  const grid = el('div',{class:'br-spread'},tiles);
+  const skip = el('button',{type:'button',text:'跳过动画',onClick:()=>dialog.close()});
+  dialog.replaceChildren(title,grid,skip);
+  dialog.showModal();
+  const rect = grid.getBoundingClientRect();
+  const deal = shuffle ? 1150 : 250;
+  const interval = 360;
+  tiles.forEach((tile,i) => {
+    const r = tile.getBoundingClientRect();
+    const x = rect.left + rect.width/2 - r.left - r.width/2;
+    const y = rect.top + rect.height/2 - r.top - r.height/2;
+    const dir = i%2 ? 1 : -1;
+    const stack = 'translate('+x+'px,'+y+'px) rotate('+(i-tiles.length/2)*2+'deg)';
+    if (shuffle) {
+      const split = side => 'translate('+(x+side*dir*r.width*.72)+'px,'+(y+i*1.5)+'px) rotate('+(side*dir*14)+'deg)';
+      tile.animate(['none',stack,split(1),stack,split(-1),stack,'none'].map(transform=>({transform})),
+        {duration:deal,easing:'ease-in-out'});
+    }
+    tile.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(180deg)'}],
+      {duration:420,delay:deal+i*interval,easing:'ease-in-out',fill:'forwards'});
+  });
+  const timer = setTimeout(()=>dialog.close(),deal+interval*(cards.length-1)+1700);
+  dialog.onclose = () => {
+    clearTimeout(timer);
+    dialog.replaceChildren();
+    finish();
+  };
+}
+
+export function renderRose(state, client, names, el, back) {
+  const {G, playerID:me, isConnected} = state;
+  const table = document.querySelector('#br-table');
+  if (!table || !G.lobby.started) return;
+  const self = G.players[me];
+  const name = i => seat(i) + ' ' + (names.get(i) || '');
+  const text = (tag, value, cls) => el(tag,{text:value,class:cls});
+  const key = client.matchID + ':' + me;
+  if (table.notes?.game !== G.startedAt || table.notes.key !== key) {
+    const stored = read(key,{});
+    const custom = read('customTags',null) ?? read('list',[]).map(renameLegacy);
+    const marks = stored.game === G.startedAt ? stored.marks : {};
+    if (!stored.version) {
+      for (const id in marks) marks[id] = [...new Set(marks[id].map(renameLegacy))];
+    }
+    table.notes = { key, game:G.startedAt, tags:[...new Set([...defaults,...custom])], marks };
+  }
+  const notes = table.notes;
+  const steps = {coin:'传递奉献硬币', spell:G.spell === 6 ? '选择行动顺序' :
+    G.spell === 5 ? '选择同伴 ' + (G.pair.length+1) + '/2' : '指定目标',
+    play:'选择出牌', swap:'指定换牌者', replace:'换出另一张牌', end:'仪式结束'};
+  // Keep the pre-settlement board until the last card flips, even as bots keep playing.
+  // On reconnect, show the existing statistics without replaying historical rounds.
+  if (table.playback?.game !== G.startedAt) {
+    table.playback = {game:G.startedAt,seen:G.history.length};
+  }
+  const playback = table.playback;
+  playback.latest = state;
+  if (playback.running) return;
+  while (playback.seen < G.history.length) {
+    playback.seen++;
+    const round = G.history[G.history.length - playback.seen];
+    if (!round.revealed.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    playback.running = true;
+    showReveal(document.querySelector('#br-reveal'),round,el,()=>{
+      playback.running = false;
+      if (table.isConnected && table.playback === playback) renderRose(playback.latest,client,names,el,back);
+    });
+    return;
+  }
+  function crystal(number, privateNumber) {
+    const known = number ?? privateNumber;
+    const label = known ? '查看水晶 ' + known + ' 的效果' : '未公开的水晶';
+    return el('button',{type:'button',class:'br-inspect','aria-label':label,title:label,
+      'aria-haspopup':'dialog',onClick:() => {
+        const dialog = document.querySelector('#br-effect');
+        dialog.querySelector('h3').textContent = known ? '水晶 ' + known + ' · ' + spells[known] : '水晶尚未公开';
+        dialog.querySelector('p').textContent = known ? effects[known] : '水晶使用后才会公开编号和效果。';
+        const usage = known && (known === G.spell ? G.usage : G.history.find(h => h.spell === known)?.usage);
+        if (usage) dialog.querySelector('p').append(text('strong','本局使用 · ' + usage,'br-usage'));
+        dialog.showModal();
+      }},[el('i',{class:'br-gem' + (number ? '' : ' sealed'), text:number || '?','aria-hidden':true})]);
+  }
+  const spellLine = (number, prefix) => el('div',{class:'br-spell'},[
+    crystal(number), text('span',prefix + spells[number]),
+  ]);
+  const center = el('div',{class:'br-altar'},[
+    text('small','第 ' + G.round + ' / ' + G.ids.length + ' 轮'),
+    text('strong',G.results ? G.results.winner + '胜利' : G.alive ? '白蔷薇存活' : '白蔷薇待现'),
+    text('div','献祭 ' + G.saved + '/' + G.goals[0] + '　击杀 ' + G.killed + '/' + G.goals[1]),
+    el('div',{class:'br-gems','aria-label':'水晶使用顺序'},G.ids.map((_,i) => crystal(G.crystals[i]))),
+  ]);
+  const offset = Math.max(0,G.ids.indexOf(me));
+  const seesCircle = G.ids.some(id => G.players[id].recognized);
+  function drawSeats() {
+    const seats = G.ids.map((id,index) => {
+      const p = G.players[id];
+      const captain = id === G.coin;
+      const a = (index-offset)*2*Math.PI/G.ids.length;
+      const tags = notes.marks[id] || [];
+      // 仅在司教自己的视角隐藏提示，其他人不能借提示差异辨认司教。
+      const showForced = G.forced?.includes(id) && !(id === me && p.role === '司教');
+      const acted = id in G.plays;
+      const status = G.results || acted ? '' :
+        G.randomSeat === id ? '随机' : showForced ? '必出' : G.pair?.includes(id) ? '同行' : '';
+      const awake = seesCircle && (id === me || p.recognized);
+      return el('div',{class:'br-seat' + (id === G.actor ? ' active' : ''),
+        style:'left:'+(50-50*Math.sin(a))+'%;top:'+(50+50*Math.cos(a))+'%'},[
+        text('i',String(Number(id)+1),captain ? 'br-number br-captain' : 'br-number'),
+        text('b',names.get(id) || '玩家','br-name'),
+        el('span',{class:'br-stock'},[
+          G.results ? '' : p.count+'张',crystal(p.used ? p.crystal : null, id === me ? p.crystal : null),
+          ...(status ? [text('small',status,'br-status')] : []),
+        ]),
+        ...(G.results ? [text('span',p.role,blade(p.role)?'br-red':'')] : []),
+        ...(awake ? [el('i',{class:'br-eye',role:'img','aria-label':'睁眼玩家'})] : []),
+        ...(p.investigated ? [text('small','调查','br-investigated')] : []),
+        ...(acted ? [el('img',{
+          class:'br-action-icon',
+          src:G.plays[id] ? 'assets/blades-rose-played.svg' : 'assets/blades-rose-pass.svg',
+          alt:G.plays[id] ? '已出牌' : '已跳过',
+        })] : []),
+        el('button',{type:'button',class:'br-edit',title:(captain ? '队长 · 持有奉献硬币 · ' : '')+name(id)+' · '+(tags.join('、') || '编辑私人标签'),
+          'aria-label':(captain ? '队长 · ' : '')+name(id)+' · 编辑私人标签',
+          onClick:() => editTags(document.querySelector('#br-tags'),notes,id,name(id),el,drawSeats)},[
+          text('span',tags.length ? tags[0]+(tags.length>1?' +'+(tags.length-1):'') : '＋ 标签','br-tag-label'),
+        ]),
+      ]);
+    });
+    table.replaceChildren(center,...seats);
+  }
+  drawSeats();
+  const privateBox = document.querySelector('#br-private');
+  const options = choices(G,me);
+  const playing = G.step === 'play' || G.step === 'replace';
+  const playable = card => playing && options.includes(card);
+  function handCard(card) {
+    const {kind, face} = cardFace(card,el);
+    return el('button',{
+      type:'button', class:'br-card', 'data-kind':kind,
+      disabled:!isConnected || !playable(card),
+      'aria-label':(playable(card) ? '打出' : '') + card + '，' + kind,
+      onClick:() => client.moves.choose(card),
+    },face);
+  }
+  privateBox.replaceChildren(...(self ? [
+    text('h3',(blade(self.role)?'血刃':'白蔷薇')+'阵营 · '+ self.role,blade(self.role)?'br-red':''),
+    ...(G.results ? [] : [self.hand.length ? el('div',{class:'br-hand',role:'group','aria-label':'我的手牌'},self.hand.map(handCard))
+      : text('p','手牌已用完')]),
+    ...(G.plays[me] ? [text('div','本轮已出 · '+G.plays[me])] : []),
+    spellLine(self.crystal, self.used ? '已用 · ' : '私密 · '),
+    ...self.clues.map(line => text('div','私密 · '+line)),
+  ] : [text('h3','旁观仪式')]));
+  const actions = document.querySelector('#br-action');
+  actions.replaceChildren();
+  if (G.results) {
+    actions.append(text('h3',G.results.winner + '胜利'), text('p',G.results.reason));
+    actions.append(el('section',{class:'br-results','aria-label':'玩家身份',tabindex:0},G.ids.map(id => {
+      const {role} = G.players[id];
+      return el('div',{class:'br-result'},[
+        text('b',name(id)), text('span',role,blade(role) ? 'br-red' : ''),
+      ]);
+    })));
+    if (self) actions.append(back());
+  } else {
+    if (G.spell) actions.append(spellLine(G.spell,'本轮 · '));
+    actions.append(text('h3',(me === G.actor ? '轮到你' : name(G.actor)) + ' · '+steps[G.step]));
+    if (self?.hand.some(playable)) actions.append(text('div','点击上方手牌' + (G.step === 'replace' ? '换牌' : '出牌')));
+    for (const value of options) {
+      if (playing && self.hand.includes(value)) continue;
+      actions.append(el('button',{text:G.ids.includes(value) ? name(value) : labels[value] || value,
+        disabled:!isConnected, class:blade(value)?'br-red':'',
+        onClick:() => client.moves.choose(value)}));
+    }
+  }
+  const rows = [...G.history];
+  if (!G.results) {
+    const waiting = G.step === 'coin';
+    rows.unshift({round:G.round,from:waiting ? G.coin : G.from,owner:waiting ? null : G.owner,
+      spell:G.spell,participants:(G.order || []).filter(id => G.plays[id])});
+  }
+  const label = id => el('span',{class:'br-seat-ref',text:seat(id),title:name(id)});
+  document.querySelector('#br-rounds').replaceChildren(...rows.map(h => {
+    const transfer = h.from != null && h.owner != null && h.from !== h.owner
+      ? [label(h.from),'→',label(h.owner)] : [label(h.owner ?? h.from)];
+    const cards = h.revealed?.map(({card,id}) =>
+      text('span',(id != null ? seat(id)+' ' : '')+card,blade(card)?'br-red':''));
+    return el('tr',{class:h.revealed ? '':'br-live'},[
+      el('th',{scope:'row',text:String(h.round)}),
+      el('td',{},transfer),
+      el('td',{},h.spell ? [crystal(h.spell)] : ['—']),
+      el('td',{class:'br-participants'},h.participants.length ? h.participants.map(label) : ['—']),
+      el('td',{class:'br-cards'},cards?.length ? cards : [cards ? '全员跳过' : '待揭示']),
+    ]);
+  }));
+  document.querySelector('#br-rules').replaceChildren(
+    ...spells.slice(1).map((_,i) => spellLine(i+1,'')));
+  document.querySelector('#br-messages').replaceChildren(...(G.messages || []).map(line => text('div',line)));
+  const chat = document.querySelector('#br-chat');
+  chat.hidden = !self || !!G.results;
+  chat.onsubmit = e => {
+    e.preventDefault();
+    const input = chat.querySelector('input');
+    if (input.value.trim()) client.moves.speak(input.value.trim());
+    input.value = '';
+  };
+}

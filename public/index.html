@@ -99,6 +99,32 @@
     <div id="game-body"></div>
   </section>
 
+  <template id="template-blades-rose">
+    <main id="br-hall">
+      <section id="br-table" aria-label="献祭圆桌"></section>
+      <aside>
+        <section id="br-private"></section>
+        <section id="br-action" aria-live="polite"></section>
+        <details><summary>水晶技能</summary><div id="br-rules"></div></details>
+        <section class="br-stats" aria-label="回合统计" tabindex="0">
+          <table>
+            <thead><tr><th>轮次</th><th>硬币传递</th><th>水晶</th><th>已出牌玩家</th><th>出牌列表</th></tr></thead>
+            <tbody id="br-rounds"></tbody>
+          </table>
+        </section>
+        <div id="br-messages" aria-live="polite"></div>
+        <form id="br-chat"><input maxlength="100" aria-label="公开发言" placeholder="公开发言…" required><button>发送</button></form>
+      </aside>
+      <dialog id="br-reveal" aria-labelledby="br-reveal-title"></dialog>
+      <dialog id="br-tags"></dialog>
+      <dialog id="br-effect" aria-labelledby="br-effect-title" aria-describedby="br-effect-text">
+        <h3 id="br-effect-title"></h3>
+        <p id="br-effect-text"></p>
+        <form method="dialog"><button>知道了</button></form>
+      </dialog>
+    </main>
+  </template>
+
   <template id="template-blood-bound">
     <main id="bb">
       <section class="bb-hall">

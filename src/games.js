@@ -11,6 +11,7 @@
  * 因此这里统一以 game.name 作为游戏库的查找键，避免重复维护一套 id。
  */
 
+import { BladesRoseGame } from './blades-rose.js';
 import { BloodBoundGame } from './blood-bound.js';
 import { CourtisansGame } from './courtisans.js';
 import { Red7Game } from './red7.js';
@@ -122,6 +123,14 @@ export const GAMES = [
     game: DeadMansDrawGame,
     css: 'css/dead-mans-draw.css',
     template: 'template-dead-mans-draw',
+  },
+  {
+    title: 'Blades & Rose', chineseTitle: '血与刃的白蔷薇',
+    cover: 'assets/blades-rose.svg', coverSize: 'cover',
+    tagline: '5-10 人 · 隐藏身份 · 献祭博弈',
+    description: '大教堂钟声响起，传递奉献硬币，唤醒水晶。护送白蔷薇与花蕾完成献祭，或让血刃在同一刻现身。',
+    icon: '✥', color: '#a34450', game: BladesRoseGame,
+    css: 'css/blades-rose.css', template: 'template-blades-rose',
   },
   {
     title: 'Blood Bound', chineseTitle: '血契猎杀',

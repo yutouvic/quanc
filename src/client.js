@@ -3,7 +3,9 @@
  * 前端客户端（原生 JS，经 esbuild 打包后供浏览器使用）。
  */
 
+import { renderRose } from './blades-rose-ui.js';
 import { renderBloodBound, resetBloodBoundNotes } from './blood-bound-ui.js';
+import { BladesRoseGame } from './blades-rose.js';
 import { BloodBoundGame } from './blood-bound.js';
 import { DeadMansDrawGame } from './dead-mans-draw.js';
 import { renderDeadMansDraw } from './dead-mans-draw-ui.js';
@@ -217,7 +219,7 @@ async function addBotMatch(matchID, playerID, credentials) {
 }
 
 /** 支持 AI 机器人的游戏名称 */
-const GAMES_WITH_BOTS = new Set([BloodBoundGame.name, 'courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
+const GAMES_WITH_BOTS = new Set([BladesRoseGame.name, BloodBoundGame.name, 'courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
 
 // ---------- 家族 / 卡牌渲染 ----------
 
@@ -3468,6 +3470,7 @@ function renderSplendor(state) {
 }
 
 const GAME_RENDERERS = {
+  [BladesRoseGame.name]: state => renderRose(state, client, nicknameMap(), el, backToLobbyButton),
   [BloodBoundGame.name]: state => renderBloodBound(state, client, nicknameMap(), el, backToLobbyButton),
   [CourtisansGame.name]: renderCourtisans,
   [Red7Game.name]: renderRed7,
@@ -3907,7 +3910,7 @@ function renderGame(state) {
   if (!state) return;
   const fn = currentGame && GAME_RENDERERS[currentGame.game.name];
   if (!fn) return;
-  if ([Take6Game, SplendorGame, DeadMansDrawGame, BloodBoundGame].some(game => currentGame.game.name === game.name)) {
+  if ([Take6Game, SplendorGame, DeadMansDrawGame, BloodBoundGame, BladesRoseGame].some(game => currentGame.game.name === game.name)) {
     fn(state);
     return;
   }
