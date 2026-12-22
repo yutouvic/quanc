@@ -60,13 +60,13 @@ export class BotRunner {
     this.timers.delete(matchID);
   }
 
-  scheduleBotTurn(matchID) {
+  scheduleBotTurn(matchID, after = 0) {
     if (!this.subscribed.has(matchID)) return;
     // 每次状态变化都留出完整的观察时间，包括同一机器人连续行动。
     clearTimeout(this.timers.get(matchID));
     const timer = setTimeout(() => {
       this._triggerBotTurn(matchID, timer).catch(error => console.error('[BotRunner] bot turn error:', error));
-    }, BOT_ACTION_DELAY_MS);
+    }, BOT_ACTION_DELAY_MS + Math.max(0, after - Date.now()));
     this.timers.set(matchID, timer);
   }
 
@@ -83,6 +83,9 @@ export class BotRunner {
         || curState.G?.ended || curState.ctx.gameover !== undefined) return;
       const game = this.games.get(metadata.gameName);
       if (!game) return;
+      if (metadata.gameName === 'blood_bound' && curState.G.attack?.landsAt > Date.now() && curState.G.step !== 'respond') {
+        return this.scheduleBotTurn(matchID, curState.G.attack.landsAt);
+      }
       if (metadata.gameName === 'blood_bound' && curState.G.step === 'respond') {
         this.bloodClock.sync(matchID, curState.G);
         return;

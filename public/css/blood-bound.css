@@ -11,36 +11,37 @@ body:has(#bb):not(.library-home,.lobby-home) {
 }
 #game:has(#bb) .game-header { margin: 0 0 16px; padding-bottom: 10px; border-color: #97694077 }
 #game:has(#bb) #game-title { color: var(--gold); letter-spacing: .16em }
-#game:has(#bb) :is(.btn,.match-id), #bb button:not(.bb-seat) {
+#game:has(#bb) :is(.btn,.match-id), #bb button:not(.bb-face) {
   color: var(--gold); background: #261824; border: 1px solid #855f49; border-radius: 4px;
   min-height: 34px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer;
 }
 #bb button.attack,#bb button.strike { background: #67152a; border-color:#bd5b5a; color:#ffebd5 }
-#game:has(#bb) button:not(.bb-seat):hover:not(:disabled) { background: #91334a; color: white; border-color: var(--gold) }
+#game:has(#bb) button:not(.bb-face):hover:not(:disabled) { background: #91334a; color: white; border-color: var(--gold) }
 #bb { font-size: 14px; line-height: 1.55 }
 .bb-hall { display:grid; grid-template-columns:minmax(0,1fr) clamp(310px,27vw,385px); gap: 24px; align-items:start }
 #bb-table {
   --w: 124px;
   position:relative; isolation:isolate;
-  width:min(calc(100% - var(--w) - 8px),clamp(500px,100svh - 195px,780px));
+  width:min(calc(100% - var(--w) - 8px),clamp(480px,100svh - 229px,780px));
   aspect-ratio:1;
-  margin:42px auto 64px;
+  margin:66px auto 90px;
+  align-self:start;
   container-type:inline-size;
 }
 .bb-orbit { position:absolute; inset:0 }
-.bb-flight,.bb-impact { position:absolute; pointer-events:none; z-index:5; width:0; height:0 }
-.bb-flight img { position:absolute; width:clamp(58px,17cqw,108px); max-width:none; transform:translate(-50%,-50%); filter:drop-shadow(0 0 6px #ff5436) }
-.bb-flight::before {
-  content:""; position:absolute; right:0; top:-4px; width:25cqw; height:8px;
-  background:linear-gradient(90deg,transparent,#ea123d 70%,#fff4bd); filter:blur(2px);
+.bb-hand {
+  position:absolute; left:50%; top:50%; width:43%; height:auto;
+  translate:0 -50%; transform-origin:0 50%; pointer-events:none;
+  filter:drop-shadow(0 0 5px #ff573f) drop-shadow(0 3px 4px #10050b);
 }
-.bb-impact { opacity:0 }
-.bb-impact::after {
-  content:""; position:absolute; width:clamp(54px,18cqw,110px); aspect-ratio:1;
-  transform:translate(-50%,-50%); border:2px solid #ffa372; border-radius:50%;
-  background:radial-gradient(circle,#fff5b1,#ff3444aa 23%,transparent 65%);
-  box-shadow:0 0 25px #ff213e,inset 0 0 18px #ff5929;
+#bb-table:has(.bb-hand) .bb-heart {
+  z-index:1; background:radial-gradient(ellipse closest-side,#120914 60%,transparent);
+  text-shadow:0 1px 4px #000,0 0 5px #000;
 }
+#bb-table:has(.bb-hand) .bb-heart img { display:none }
+#bb-table.bb-spinning .bb-heart { visibility:hidden }
+#bb-table.bb-spinning ~ aside .bb-clues:has(:enabled) { visibility:hidden }
+.bb-seat { z-index:2 }
 #bb-table::before, #bb-table::after {
   content: ""; position:absolute; inset:0; z-index:-1; border-radius:50%;
 }
@@ -62,30 +63,71 @@ body:has(#bb):not(.library-home,.lobby-home) {
 }
 .bb-seat { color:inherit; font-family:inherit; font-size:inherit }
 .bb-seat b { display:flex; gap:5px; justify-content:center; align-items:baseline; color:#f3e2c7; white-space:nowrap }
-.bb-seat b span:first-child { font-size:.9em; color:var(--gold) }
-.bb-seat.bb-hint::before {
-  content:""; position:absolute; top:0; left:50%; width:9px; height:9px;
-  transform:translate(-50%,-50%) rotate(45deg); background:currentColor; box-shadow:0 0 9px currentColor;
+#bb .bb-face { display:block; width:100%; font:inherit; color:inherit; background:none; border:none; padding:0 }
+.bb-number {
+  position:absolute; left:0; top:0; transform:translate(-17%,-18%);
+  width:1.78em; aspect-ratio:1; display:grid; place-items:center;
+  border-radius:50%; border:1px solid #fff0bf; box-shadow:inset 0 0 0 2px #40261c,0 2px 5px #090711;
+  background:linear-gradient(145deg,#fff3be,#d9a960 65%,#ac7038);
+  color:#351b18; font:bold 1em/1 Georgia,serif;
 }
-.bb-tags { position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:2px; width:110% }
-.bb-tags span { font:12px/1.35 sans-serif; padding:1px 5px; background:#37202a; border:1px solid #b88254; border-radius:4px; color:#ffe0a7 }
-/* 阵营标记（本地记录，仅自己可见）：下拉选择 */
-.bb-note {
-  position:absolute; top:-9px; left:-7px; z-index:3;
-  font:10px/1.5 sans-serif; padding:1px 10px 1px 5px; border-radius:4px;
-  border:1px solid #7d6f8c; background-color:#241b2e; color:#d8cfe4;
-  cursor:pointer; -webkit-appearance:none; appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23cbb9a8'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 3px center; background-size:5px;
-  box-shadow:0 2px 6px #07050aa8;
+.bb-name { padding-inline:1em; overflow:hidden; text-overflow:ellipsis }
+.bb-seat.current .bb-number {
+  width:2.7em; height:4.32em; aspect-ratio:auto; transform:translate(-44%,-45%);
+  border:0; border-radius:0; box-shadow:none; padding-top:.66em; box-sizing:border-box;
+  background:url(../assets/blood-bound/holder.svg) center / contain no-repeat;
+  filter:drop-shadow(0 2px 3px #080410) drop-shadow(0 0 3px #ffbd6488);
 }
-.bb-note option { background:#1b1220; color:#f3e2c7 }
-.bb-note.rose { background-color:#4d1220; border-color:#c4515f; color:#ffd9dd }
-.bb-note.beast { background-color:#102f52; border-color:#5b93cf; color:#d9ecff }
-.bb-note:hover { border-color:var(--gold) }
+.bb-hint {
+  display:inline-grid; place-items:center; flex:none; width:1.95em; height:1.95em;
+  border-radius:50%; border:1px solid; box-shadow:0 2px 5px #090711,inset 0 0 0 2px #12081199;
+}
+.bb-hint.rose { background:#771d32; border-color:#ff8190 }
+.bb-hint.beast { background:#173f76; border-color:#87caff }
+.bb-face .bb-hint { position:absolute; top:0; left:50%; transform:translate(-50%,-78%) }
+/* 标签和装备与选座按钮分开，避免编辑标签时选中攻击目标。 */
+.bb-seat-footer {
+  position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%);
+  width:110%; display:flex; flex-wrap:wrap; justify-content:center; gap:3px; z-index:1;
+}
+#bb-table .bb-seat-footer button {
+  min-height:0; padding:1px .55em; font-family:inherit;
+  font-size:max(10px,.86em); line-height:1.4; border-radius:1em;
+  white-space:nowrap; background:#211828; border:1px solid #976e49; box-shadow:0 2px 5px #09071188;
+}
+#bb-table .bb-seat-footer .bb-equipment { border-radius:4px; background:#472737; color:#ffe0a7 }
+#bb-table .bb-edit,.bb-label-list label {
+  display:inline-flex; align-items:center; justify-content:center; gap:.3em;
+}
+#bb-table .bb-edit[data-tag="玫瑰"],.bb-label-list [data-tag="玫瑰"] {
+  --tag-art:url(../assets/blood-bound/rose.svg); border-color:#c4515f; color:#ffacb3; background:#4d1220;
+}
+#bb-table .bb-edit[data-tag="野兽"],.bb-label-list [data-tag="野兽"] {
+  --tag-art:url(../assets/blood-bound/beast.svg); border-color:#5b93cf; color:#acd8ff; background:#102f52;
+}
+#bb :is(.bb-edit,.bb-label-list label)::before {
+  content:""; width:1.2em; height:1.2em; background:currentColor;
+  mask:var(--tag-art) center / contain no-repeat;
+}
+#bb :is(.bb-edit,.bb-label-list label)[data-tag="未知"]::before {
+  content:"?"; font:bold 1em/1.1 Georgia,serif; border-radius:50%; background:#17101a;
+  box-shadow:inset 0 0 0 1px currentColor; text-align:center; mask:none;
+}
+#bb-table .bb-seat-footer button:is(:hover,:focus-visible) { background:#642339; border-color:#fcd38d }
+#bb-labels { width:min(420px,92vw); margin:auto; text-align:right; padding:18px }
+#bb-labels :is(h2,p) { text-align:left }
+.bb-label-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0 }
+.bb-label-list label {
+  position:relative; flex-direction:column; padding:12px 0 8px; cursor:pointer;
+  border:1px solid #89654b; border-radius:8px; color:#efce9f; background:#281b25;
+}
+#bb .bb-label-list label[data-tag]::before { font-size:22px }
+#bb-labels .bb-label-list input { position:absolute; right:5px; top:5px; width:13px; height:13px; padding:0; margin:0; accent-color:#fcd38d; cursor:pointer }
+.bb-label-list label:has(:checked) { border-color:#fcd38d; box-shadow:inset 0 0 0 1px #fcd38d,0 0 8px #fcd38d44 }
+.bb-label-list label:has(:focus-visible) { outline:2px solid #fcd38d; outline-offset:2px }
 /* 最近动作状态（来自对局状态，实时更新） */
 .bb-status {
-  position:absolute; top:-8px; right:-7px; z-index:2;
+  display:inline-block; vertical-align:middle;
   font:10px/1.5 sans-serif; font-style:normal; padding:0 4px; border-radius:4px; white-space:nowrap;
   border:1px solid #a87552; background:#2a1520; color:#ffd9b0;
   box-shadow:0 2px 6px #07050aa8; pointer-events:none;
@@ -99,8 +141,8 @@ body:has(#bb):not(.library-home,.lobby-home) {
 #bb .bb-timer { font-size:clamp(22px,9cqw,48px); font-variant-numeric:tabular-nums; letter-spacing:0; line-height:1.2 }
 .bb-heart .bb-options button { min-width:52px }
 #bb button:disabled { opacity:.55; cursor:default }
-button.bb-seat { cursor:pointer; border-color:#c59767 }
-button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; outline:2px solid #f6bd8a; outline-offset:2px }
+button.bb-face { cursor:pointer }
+.bb-seat:has(button.bb-face:is(:hover,:focus-visible,[aria-pressed=true])) { background:#611c30; outline:2px solid #f6bd8a; outline-offset:2px }
 .bb-heart .bb-options { justify-content:center }
 .bb-seat.current { border-color:#ffdd93; box-shadow:0 0 22px #e18c4a77,inset 0 0 18px #a3573677 }
 /* 持刀者：金色呼吸光环（仅动画透明度，避免逐帧重绘开销） */
@@ -110,14 +152,6 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   animation:bb-hold-pulse 1.8s ease-in-out infinite;
 }
 @keyframes bb-hold-pulse { 0%,100% { opacity:.3 } 50% { opacity:.95 } }
-/* 持刀者徽章：座位内金色胶囊，肉眼可辨 */
-.bb-hold {
-  display:inline-flex; align-items:center; gap:4px; margin-top:2px;
-  font:10px/1.4 sans-serif; font-weight:700; padding:1px 7px; border-radius:999px;
-  background:linear-gradient(150deg,#f6d58a,#c98f3e); color:#2a1607;
-  border:1px solid #ffe6ad; box-shadow:0 1px 6px #000a,0 0 10px #ffb45a88;
-}
-.bb-hold img { width:24px; height:auto; display:block; filter:drop-shadow(0 0 2px #4a2a0a) }
 @media (prefers-reduced-motion: reduce) {
   .bb-seat.current::after { animation:none; opacity:.85 }
 }
@@ -169,7 +203,6 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 .bb-result-curse.true { background:#5d1020; color:#ffd2d2; border:1px solid #b8545f }
 .bb-result-curse.false { background:#2a2530; color:#cfc6da; border:1px solid #7c6f8c }
 .bb-intel { display:flex; align-items:center; gap:8px }
-.bb-intel span { background:#130e1cba; padding:1px 7px; border:1px solid currentColor; border-radius:4px }
 .bb-wounds .unknown { background:#493c54; border-color:#afa3ac }
 #bb aside { background:#120e19ed; border: 1px solid #885e45; padding:16px; box-shadow: inset 0 0 0 4px #1e131b,0 10px 25px #08050c66 }
 #bb-secret { background:linear-gradient(110deg,#541629bb,#24112099),url(../assets/blood-bound/night.svg) right center/cover; padding:14px; text-shadow: 0 1px 3px #070611; border:1px solid #935042 }
@@ -182,11 +215,55 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 #bb .bb-options button { padding:5px 8px }
 #bb details { border-block:1px solid #624034; margin-top:14px; padding:9px 0 }
 #bb summary { cursor:pointer; color:var(--gold) }
-#bb-rules,#bb-log { max-height:190px; overflow:auto; scrollbar-color:#955467 #201420 }
+#bb .bb-tools { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px }
+#bb .bb-tools button { padding:9px 4px; background:linear-gradient(#492436,#271521); letter-spacing:.08em }
+#bb .bb-reference {
+  width:min(780px,94vw); padding:0; margin:auto; max-height:90dvh;
+  background:linear-gradient(145deg,#321625,#130e19 65%); overflow:hidden;
+}
+#bb .bb-reference[open] { display:flex; flex-direction:column }
+#bb #bb-journal { width:min(490px,94vw) }
+.bb-reference header {
+  display:flex; flex:none; align-items:center; justify-content:space-between;
+  padding:10px 16px; border-bottom:1px solid #825339; background:#190f19;
+}
+#bb .bb-reference header button { font-size:22px; line-height:1; padding:0; width:34px; border-radius:50% }
+.bb-scroll { overflow:auto; overscroll-behavior:contain; scrollbar-color:#955467 #201420; padding:16px }
+#bb-roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)); gap:9px }
+#bb-roles article {
+  display:flex; align-items:flex-start; gap:12px; padding:12px;
+  border:1px solid #6d4739; border-radius:7px; background:#ffffff04;
+}
+#bb-roles .bb-role-icon {
+  flex:none; display:grid; place-items:center; width:42px; height:42px;
+  border:1px solid #aa7752; border-radius:50%; background:radial-gradient(#692339,#260f20);
+}
+.bb-role-icon::before {
+  content:""; width:28px; height:28px;
+  background:url(../assets/blood-bound/roles.svg) calc(var(--rank) * -28px) center / 280px 28px no-repeat;
+}
+#bb #bb-roles h3 { display:flex; align-items:center; gap:10px; margin:0 }
+#bb-roles h3 span { font-size:12px; font-weight:400; color:#edb499 }
+#bb-roles .bb-role-clues { display:flex; gap:6px; flex-wrap:wrap; margin:5px 0 6px }
+.bb-role-clues > span {
+  display:inline-flex; align-items:center; gap:4px; padding:2px 7px 2px 4px;
+  font:12px/1.4 sans-serif; color:#eadaca; background:#180f19; border:1px solid #664652; border-radius:16px;
+}
+.bb-role-clues i { display:flex; align-items:center; justify-content:center; font:bold 14px/1 Georgia,serif }
+.bb-role-clues .own i { gap:2px }
+#bb .bb-role-clues .bb-clan-icon { width:15px; height:15px }
+.bb-role-clues .own { border-color:#957246; color:#ffdfa2 }
+.bb-role-clues .wild { border-color:#8561a8; color:#e3c6ff }
+.bb-role-clues :is(.unknown,.wild) i { width:16px; height:16px; border-radius:50%; box-shadow:inset 0 0 0 1px currentColor }
+#bb #bb-roles p { margin:3px 0 0; font-size:14px; line-height:1.55 }
+#bb-log div { padding:7px 4px; border-bottom:1px solid #bb875133 }
 #bb-log { color:#cbb7ad; overflow-wrap:anywhere; font:13px/1.7 sans-serif }
-#bb-log div:first-child { color:#ffd5b1 }
+#bb-log div:last-child { color:#ffd5b1 }
 #bb-chat:not([hidden]) { display:flex; margin-top:12px; gap:6px }
 #bb-chat input { width:0; min-width:0; flex:1; color:#ffe5c3; background:#211622; padding:7px; border:1px solid #684433; border-radius:3px }
+@media (min-width:1181px) {
+  #bb-table[data-dense=true] { --w:clamp(108px,25svh - 65px,124px) }
+}
 @media (max-width:1180px) {
   #bb-table { --w:106px }
   .bb-hall { gap:12px }
@@ -196,7 +273,7 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 }
 @media (max-width:700px) {
   #game:has(#bb) { padding-inline:10px }
-  #bb-table { --w:clamp(78px,20vw,105px); margin:36px auto 47px }
+  #bb-table { --w:clamp(78px,20vw,105px); margin:55px auto 80px }
   #bb-table[data-dense=true] { --w:clamp(62px,17.6vw,100px) }
   #bb aside { padding:12px }
 }
@@ -205,12 +282,7 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   .bb-seat b { gap:2px }
   .bb-wounds { gap:3px; margin:3px 0 1px }
   .bb-wounds i { width:clamp(15px,5cqw,19px); height:clamp(15px,5cqw,19px); font-size:11px; display:grid; place-content:center }
-  .bb-tags span { font-size:10px; padding:0 2px }
-  .bb-hold { font-size:9px; padding:0 5px }
-  .bb-hold img { width:20px }
-  .bb-note,.bb-status { font-size:9px; padding:0 3px }
-  .bb-note { padding:0 8px 0 3px; top:-7px; left:-5px }
-  .bb-status { top:-7px; right:-5px }
+  .bb-status { font-size:9px; padding:0 3px }
   .bb-heart { font-size:12px; width:60% }
   .bb-heart img { width:23cqw }
   .bb-counts { font-size:11px; gap:0 5px }
@@ -222,8 +294,6 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   .bb-heart img { width:18cqw; margin:1px }
   .bb-heart:has(button) img,.bb-heart:has(button) .bb-counts { display:none }
   #bb .bb-heart button { min-width:42px; padding:4px 6px; font-size:12px }
-  .bb-tags { top:100% }
-  .bb-tags span { font-size:9px }
 }
 @container (max-width:270px) {
   .bb-seat b { font-size:9px }
@@ -246,18 +316,28 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 #bb .bb-clan-label { display:inline-flex; align-items:center; gap:5px }
 #bb .bb-wounds i { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0 }
 #bb .bb-wounds .bb-clan-icon { width:88%; height:88% }
-#bb .bb-note { display:flex; align-items:center; gap:2px; padding:1px 9px 1px 3px }
-#bb .bb-note-select {
-  width:100%; min-width:0; border:0; padding:0; background:transparent;
-  appearance:none; -webkit-appearance:none; color:inherit; font:inherit; cursor:pointer;
+.bb-clues { margin-top:9px; padding-top:9px; border-top:1px solid #eab57555; color:#ffe6bd }
+.bb-clue-row,.bb-clue-menu:not(:empty) { display:flex; align-items:center; gap:8px }
+.bb-clue-menu:not(:empty) { margin-top:7px; justify-content:center }
+#bb #bb-secret button.bb-clue {
+  position:relative; display:grid; place-items:center; width:42px; height:42px; padding:0;
+  font:bold 24px/1 Georgia,serif; border-radius:50%; border:1px solid #bb925d;
+  background:radial-gradient(circle at 50% 35%,#483138,#170e1b); box-shadow:inset 0 0 0 3px #160d19;
 }
-#bb .bb-note-select option { background:#1b1220; color:#f3e2c7 }
-#bb .bb-note .bb-clan-icon { width:15px; height:15px }
-#bb .bb-intel .bb-clan-icon { padding:0; border:0; border-radius:0; background:currentColor }
+#bb #bb-secret .bb-clue.bb-rose { background:#69192b; border-color:#f07880 }
+#bb #bb-secret .bb-clue.bb-beast { background:#143e72; border-color:#72b5ff }
+#bb .bb-clue .bb-clan-icon { width:25px; height:25px }
+#bb #bb-secret .bb-clue:enabled { box-shadow:inset 0 0 0 2px #281524,0 0 9px #ffbe6488 }
+#bb #bb-secret .bb-clue:enabled:is(:hover,:focus-visible) { outline:2px solid var(--gold); outline-offset:2px }
+#bb #bb-secret .bb-clue.spent { opacity:.48; filter:grayscale(.85) }
+.bb-clue.spent::after {
+  content:'✓'; position:absolute; right:-2px; bottom:-2px; color:#ffedb4;
+  background:#130b12; border:1px solid; border-radius:50%; font:14px/16px sans-serif; width:16px;
+}
 #bb .bb-result-clan { gap:4px }
 #bb .bb-result-clan .bb-clan-icon { width:19px; height:19px }
 
-/* 技能目标与受伤线索操作就近放在座位内，随座位高度扩展。 */
+/* 技能目标与治疗操作就近放在座位内，随座位高度扩展。 */
 #bb .bb-seat-acting { z-index:4; border-color:var(--gold) }
 #bb .bb-seat-actions { justify-content:center; gap:3px; margin:6px 0 0; padding-top:5px; border-top:1px solid #ab7c5366 }
 #bb .bb-seat-actions button {
@@ -269,8 +349,6 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
   #bb .bb-seat-actions button { padding:3px 2px; font-size:10px }
 }
 
-.bb-tags [role=button] { cursor:pointer; touch-action:manipulation }
-.bb-tags [role=button]:hover,.bb-tags [role=button]:focus-visible { background:#68402e; outline:2px solid #f3ce90; outline-offset:2px }
 .bb-buff-dialog {
   box-sizing:border-box; width:min(360px,calc(100vw - 32px)); padding:22px;
   border:1px solid #ab7c53; border-radius:12px; background:#211320; color:#f3e2c7;
@@ -282,3 +360,53 @@ button.bb-seat:hover,button.bb-seat[aria-pressed=true] { background:#611c30; out
 .bb-buff-dialog p { margin:0 0 18px }
 .bb-buff-dialog button { padding:6px 18px; border:1px solid #ab7c53; border-radius:5px; background:#402332; color:#f3ce90; font:inherit; cursor:pointer }
 .bb-buff-dialog button:focus-visible { outline:2px solid #f3ce90; outline-offset:3px }
+
+/* 表盘中心对应 SVG 的 (24, 26)，两根指针围绕同一轴心转动。 */
+#bb-table .bb-seat .bb-clock {
+  position:absolute;top:0;right:0;width:clamp(22px,2.15em,33px);aspect-ratio:1;
+  pointer-events:none;overflow:visible;z-index:2;
+  background:url(../assets/blades-rose-clock.svg) center / contain no-repeat;
+  filter:drop-shadow(0 2px 2px #120710ab) drop-shadow(0 0 4px #ffb94888);
+  transform-origin:50% 88%;transform:translate(25%,-52%);
+  animation:bb-clock-hop 1.8s ease-in-out infinite;
+}
+.bb-clock::before,.bb-clock::after {
+  content:"";position:absolute;bottom:45.8333%;left:50%;border-radius:99px;
+  transform-origin:50% 100%;animation:bb-clock-turn var(--period) linear infinite;
+  transform:rotate(var(--start));
+}
+.bb-clock::before {
+  --period:36s;--start:-60deg;
+  width:10%;margin-left:-5%;height:21%;background:#362038;
+}
+.bb-clock::after {
+  --period:3s;--start:45deg;
+  width:7%;margin-left:-3.5%;height:29%;background:#b21732;
+}
+@keyframes bb-clock-hop {
+  0%,72%,100% {transform:translate(25%,-52%)}
+  12% {transform:translate(10%,-76%) rotate(-14deg)}
+  24% {transform:translate(15%,-51%) rotate(-4deg)}
+  36% {transform:translate(39%,-76%) rotate(14deg)}
+  48% {transform:translate(34%,-51%) rotate(4deg)}
+  60% {transform:translate(21%,-62%) rotate(-6deg)}
+}
+@keyframes bb-clock-turn {
+  to {transform:rotate(calc(var(--start) + 1turn))}
+}
+@media (prefers-reduced-motion: reduce) {
+  #bb-table .bb-seat .bb-clock,.bb-clock::before,.bb-clock::after {animation:none}
+}
+
+@container (max-width:500px) {
+  .bb-seat .bb-number { transform:translate(-22%,-32%); width:1.62em; box-shadow:inset 0 0 0 1px #40261c }
+  #bb-table .bb-seat .bb-clock { width:1.72em }
+  #bb-table .bb-seat-footer { top:calc(100% + 2px); gap:2px }
+  #bb-table .bb-seat-footer button { padding:0 3px; font-size:10px }
+  .bb-seat .bb-name { padding-inline:1em .5em }
+}
+
+/* 满桌时对角线上的标签避开相邻座号，座位中心仍按等角度排列。 */
+@container (max-width:390px) {
+  .bb-orbit:has(.bb-seat:nth-of-type(12)) .bb-seat:is(:nth-of-type(2),:nth-of-type(9)) .bb-seat-footer { left:38% }
+}

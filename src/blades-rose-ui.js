@@ -3,7 +3,7 @@ import { blade, choices, seat, spells } from './blades-rose.js';
 const labels = { claim:'申请拿取硬币', decline:'不申请', first:'首先行动', last:'最后行动', random:'随机出牌', skip:'放弃换牌', pass:'跳过' };
 const emblems = { 白蔷薇:'rose', 司教:'bishop', 信者:'bud', 巨刃:'great', 双刃:'double', 暗刃:'dark', 幽魂:'ghost' };
 const revealOrder = ['白蔷薇','司教','信者','暗刃','双刃','巨刃','幽魂'];
-const defaults = ['白蔷薇','司教','信者','巨刃','双刃','暗刃','好人','坏人'];
+const defaults = ['好人','白蔷薇','司教','信者','坏人','暗刃','双刃','巨刃'];
 const renameLegacy = tag => tag === '可信' ? '好人' : tag === '存疑' ? '坏人' : tag;
 const forcePlay = '指定一名有手牌的玩家。该玩家本轮必须出牌，不能跳过。';
 const effects = [
@@ -31,11 +31,9 @@ function save(key, value) {
 }
 
 function editTags(dialog, notes, id, name, el, refresh) {
-  const input = el('input', { placeholder:'新标签', maxlength:12, 'aria-label':'新标签' });
   const list = el('div', {class:'br-list'});
   const button = (text,onClick) => el('button',{type:'button',text,onClick});
   const update = () => {
-    save('customTags',notes.tags.filter(tag => !defaults.includes(tag)));
     save(notes.key,{game:notes.game, marks:notes.marks, version:2});
     refresh();
     draw();
@@ -44,33 +42,16 @@ function editTags(dialog, notes, id, name, el, refresh) {
     list.replaceChildren(...notes.tags.map(tag => {
       const active = notes.marks[id]?.includes(tag);
       const toggle = button(tag, () => {
-        const selected = notes.marks[id] || [];
-        notes.marks[id] = active ? selected.filter(t => t !== tag) : [...selected,tag];
+        notes.marks[id] = active ? [] : [tag];
         update();
       });
       toggle.setAttribute('aria-pressed',Boolean(active));
-      if (defaults.includes(tag)) return toggle;
-      const remove = button('×', () => {
-        notes.tags = notes.tags.filter(t => t !== tag);
-        for (const i in notes.marks) notes.marks[i] = notes.marks[i].filter(t => t !== tag);
-        update();
-      });
-      remove.setAttribute('aria-label','从列表删除' + tag);
-      return el('span',{},[toggle,remove]);
+      return toggle;
     }));
   }
-  const form = el('form',{onSubmit:e => {
-    e.preventDefault();
-    const tag = input.value.trim();
-    if (!tag) return;
-    if (!notes.tags.includes(tag)) notes.tags.push(tag);
-    notes.marks[id] = [...new Set([...(notes.marks[id] || []),tag])];
-    input.value = '';
-    update();
-  }},[input,el('button',{text:'添加并标记'})]);
   dialog.replaceChildren(el('h3',{text:name + ' · 私人标签'}),
-    el('p',{text:'点击标签可多选或取消。默认标签不可删除，点 × 可删除自定义标签。'}),
-    list, form, button('完成', () => dialog.close()));
+    el('p',{text:'点击标签可单选，再次点击取消。'}),
+    list, el('div',{class:'br-tags-footer'},[button('完成', () => dialog.close())]));
   draw();
   dialog.showModal();
 }
@@ -140,12 +121,12 @@ export function renderRose(state, client, names, el, back) {
   const key = client.matchID + ':' + me;
   if (table.notes?.game !== G.startedAt || table.notes.key !== key) {
     const stored = read(key,{});
-    const custom = read('customTags',null) ?? read('list',[]).map(renameLegacy);
     const marks = stored.game === G.startedAt ? stored.marks : {};
-    if (!stored.version) {
-      for (const id in marks) marks[id] = [...new Set(marks[id].map(renameLegacy))];
+    // 仅保留预设标签，且每人最多一个标签（单选）。
+    for (const id in marks) {
+      marks[id] = [...new Set(marks[id].map(renameLegacy))].filter(tag => defaults.includes(tag)).slice(0,1);
     }
-    table.notes = { key, game:G.startedAt, tags:[...new Set([...defaults,...custom])], marks };
+    table.notes = { key, game:G.startedAt, tags:[...defaults], marks };
   }
   const notes = table.notes;
   const steps = {claim:'申请奉献硬币', coin:'传递奉献硬币', spell:G.spell === 6 ? '选择行动顺序' :
@@ -191,7 +172,6 @@ export function renderRose(state, client, names, el, back) {
     text('div','白蔷薇 ' + (G.alive ? 1 : 0) + '/1　献祭 ' + G.saved + '/' + G.goals[0] + '　击杀 ' + G.killed + '/' + G.goals[1]),
     ...(G.spell ? [spellLine(G.spell,'本轮 · ')] : []),
   ]);
-  const offset = Math.max(0,G.ids.indexOf(me));
   const seesCircle = G.ids.some(id => G.players[id].recognized);
   function showRecognition() {
     const dialog = document.querySelector('#br-recognition');
@@ -213,7 +193,8 @@ export function renderRose(state, client, names, el, back) {
     const seats = G.ids.map((id,index) => {
       const p = G.players[id];
       const captain = id === G.coin;
-      const a = (index-offset)*2*Math.PI/G.ids.length;
+      // 1 号座位固定在 12 点钟方向，其余按座位顺序顺时针排列。
+      const a = index*2*Math.PI/G.ids.length;
       const tags = notes.marks[id] || [];
       // 仅在司教自己的视角隐藏提示，其他人不能借提示差异辨认司教。
       const showForced = G.forced?.includes(id) && !(id === me && p.role === '司教');
@@ -222,8 +203,9 @@ export function renderRose(state, client, names, el, back) {
         G.randomSeat === id ? '随机' : showForced ? '必出' : G.pair?.includes(id) ? '同行' : '';
       const awake = seesCircle && (id === me || p.recognized);
       return el('div',{class:'br-seat' + (id === G.actor ? ' active' : ''),
-        style:'left:'+(50-50*Math.sin(a))+'%;top:'+(50+50*Math.cos(a))+'%'},[
+        style:'left:'+(50+50*Math.sin(a))+'%;top:'+(50-50*Math.cos(a))+'%'},[
         text('i',String(Number(id)+1),captain ? 'br-number br-captain' : 'br-number'),
+        ...(id === G.actor && !G.results ? [el('i',{class:'turn-clock','aria-hidden':'true'})] : []),
         text('b',names.get(id) || '玩家','br-name'),
         el('span',{class:'br-stock'},[
           G.results ? '' : p.count+'张',crystal(p.used ? p.crystal : null, id === me ? p.crystal : null),
@@ -242,7 +224,7 @@ export function renderRose(state, client, names, el, back) {
         el('button',{type:'button',class:'br-edit',title:(captain ? '队长 · 持有奉献硬币 · ' : '')+name(id)+' · '+(tags.join('、') || '编辑私人标签'),
           'aria-label':(captain ? '队长 · ' : '')+name(id)+' · 编辑私人标签',
           onClick:() => editTags(document.querySelector('#br-tags'),notes,id,name(id),el,drawSeats)},[
-          text('span',tags.length ? tags[0]+(tags.length>1?' +'+(tags.length-1):'') : '＋ 标签','br-tag-label'),
+          text('span',tags.length ? tags[0] : '＋ 标签','br-tag-label'),
         ]),
       ]);
     });
@@ -262,18 +244,21 @@ export function renderRose(state, client, names, el, back) {
       onClick:() => client.moves.choose(card),
     },face);
   }
-  privateBox.replaceChildren(...(self ? [
+  // 结算后右侧只保留胜负与身份信息，隐藏私密区域。
+  privateBox.hidden = Boolean(G.results);
+  privateBox.replaceChildren(...(G.results ? [] : self ? [
     text('h3',(blade(self.role)?'血刃':'白蔷薇')+'阵营 · '+ self.role,blade(self.role)?'br-red':''),
     spellLine(self.crystal, self.used ? '已用 · ' : '私密 · '),
     ...(G.plays[me] ? [text('div','本轮已出 · '+G.plays[me])] : []),
-    ...(G.results ? [] : [self.hand.length ? el('div',{class:'br-hand',role:'group','aria-label':'我的手牌'},self.hand.map(handCard))
-      : text('p','手牌已用完')]),
+    ...(self.hand.length ? [el('div',{class:'br-hand',role:'group','aria-label':'我的手牌'},self.hand.map(handCard))]
+      : [text('p','手牌已用完')]),
     ...self.clues.map(line => text('div','私密 · '+line)),
   ] : [text('h3','旁观仪式')]));
   const actions = document.querySelector('#br-action');
   actions.replaceChildren();
   if (G.results) {
-    actions.append(text('h3',G.results.winner + '胜利'), text('p',G.results.reason));
+    actions.append(el('h3',{class:'br-victory','data-faction':G.results.winner === '血刃' ? 'blade' : 'rose',
+      text:G.results.winner + '胜利'}), text('p',G.results.reason,'br-victory-reason'));
     actions.append(el('section',{class:'br-results','aria-label':'玩家身份',tabindex:0},G.ids.map(id => {
       const {role} = G.players[id];
       return el('div',{class:'br-result'},[
@@ -303,10 +288,11 @@ export function renderRose(state, client, names, el, back) {
     rows.unshift({round:G.round,from:waiting ? G.coin : G.from,owner:waiting ? null : G.owner,
       spell:G.spell,actions:waiting ? [] : G.actions ?? []});
   }
+  rows.sort((a,b) => a.round - b.round);
   const maxActions = Math.max(G.ids.length,...rows.map(h => h.actions?.length ?? 0));
   const actionsPerRow = G.ids.length <= 5 ? maxActions : Math.ceil(maxActions / 2);
   document.querySelector('#br-stats-dialog').style.setProperty('--br-actions-width',
-    (actionsPerRow * 46 + 8) + 'px');
+    (actionsPerRow * 32 + 8) + 'px');
   const label = id => el('span',{class:'br-seat-ref',text:seat(id),title:name(id)});
   document.querySelector('#br-rounds').replaceChildren(...rows.map(h => {
     const actionItems = (h.actions ?? []).map(action => {

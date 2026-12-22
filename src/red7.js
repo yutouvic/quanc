@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 /**
  * src/red7.js
  * Red7（红7）游戏核心逻辑（boardgame.io Game 对象）。
@@ -817,6 +819,7 @@ export const Red7Game = {
       const fresh = freshRed7G(ctx, endedByHost
         ? '房主已结束本局，房间已重置，可开始新一局。'
         : '本局已结束，房间已重置，可开始新一局。');
+      readyBots(fresh.lobby, G.lobby.botIDs);
       for (const k of Object.keys(G)) delete G[k];
       Object.assign(G, fresh);
       G.hostID = hostID;

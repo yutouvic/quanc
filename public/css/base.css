@@ -346,6 +346,48 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
   text-transform: uppercase; letter-spacing: 1px;
 }
 
+/* 表盘中心对应 SVG 的 (24, 26)，两根指针围绕同一轴心转动。 */
+.turn-clock {
+  position:absolute;top:0;right:0;width:clamp(22px,2.15em,33px);aspect-ratio:1;
+  pointer-events:none;overflow:visible;z-index:2;
+  background:url(../assets/blades-rose-clock.svg) center / contain no-repeat;
+  filter:drop-shadow(0 2px 2px #120710ab) drop-shadow(0 0 4px #ffb94888);
+  transform-origin:50% 88%;transform:translate(25%,-52%);
+  animation:turn-clock-hop 1.8s ease-in-out infinite;
+}
+.turn-clock::before,.turn-clock::after {
+  content:"";position:absolute;bottom:45.8333%;left:50%;border-radius:99px;
+  transform-origin:50% 100%;animation:turn-clock-turn var(--period) linear infinite;
+  transform:rotate(var(--start));
+}
+.turn-clock::before {
+  --period:36s;--start:-60deg;
+  width:10%;margin-left:-5%;height:21%;background:#362038;
+}
+.turn-clock::after {
+  --period:3s;--start:45deg;
+  width:7%;margin-left:-3.5%;height:29%;background:#b21732;
+}
+@keyframes turn-clock-hop {
+  0%,72%,100% {transform:translate(25%,-52%)}
+  12% {transform:translate(10%,-76%) rotate(-14deg)}
+  24% {transform:translate(15%,-51%) rotate(-4deg)}
+  36% {transform:translate(39%,-76%) rotate(14deg)}
+  48% {transform:translate(34%,-51%) rotate(4deg)}
+  60% {transform:translate(21%,-62%) rotate(-6deg)}
+}
+@keyframes turn-clock-turn {
+  to {transform:rotate(calc(var(--start) + 1turn))}
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-clock,.turn-clock::before,.turn-clock::after {animation:none}
+}
+
+/* 玩家面板右上角留出闹钟和跳动空间，文字角标仍可读。 */
+.territory > .turn-clock { width: 24px; right: 7px; top: -3px; }
+.territory.active[data-turn-text]:not([data-turn-text=""])::after { right: 29px; }
+.players:has(> .territory.active) { row-gap: 20px; }
+
 /* ========== 玩家面板（领地 / 调色盘共用） ========== */
 .players { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; }
 .players .territory { flex: 1 1 220px; min-width: 220px; }

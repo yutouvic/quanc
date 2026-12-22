@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>游戏合集</title>
-  <link rel="stylesheet" href="css/base.css?v=15" />
+  <link rel="stylesheet" href="css/base.css?v=16" />
   <link id="card-designs" rel="stylesheet" href="css/card-designs.css?v=2" />
   <link rel="stylesheet" href="css/library.css?v=30" />
   <link rel="stylesheet" href="css/table-theme.css?v=5" />
@@ -150,14 +150,27 @@
 
   <template id="template-blood-bound">
     <main id="bb">
+      <dialog id="bb-labels" class="bb-buff-dialog" aria-labelledby="bb-label-title"></dialog>
       <section class="bb-hall">
         <div id="bb-table"></div>
         <aside>
           <div id="bb-secret"></div>
           <div id="bb-actions" aria-live="polite"></div>
-          <details><summary>规则与角色技能</summary><div id="bb-rules"></div></details>
-          <h3>议会记录</h3>
-          <div id="bb-log" role="log"></div>
+          <div class="bb-tools">
+            <button type="button" aria-haspopup="dialog" aria-controls="bb-guide">角色大全</button>
+            <button type="button" aria-haspopup="dialog" aria-controls="bb-journal">战斗日志</button>
+          </div>
+          <dialog id="bb-guide" class="bb-buff-dialog bb-reference" aria-labelledby="bb-guide-title">
+            <header><h2 id="bb-guide-title">角色大全</h2><form method="dialog"><button aria-label="关闭角色大全">×</button></form></header>
+            <div class="bb-scroll">
+              <div id="bb-roles"></div>
+              <details><summary>对局规则</summary><div id="bb-rules"></div></details>
+            </div>
+          </dialog>
+          <dialog id="bb-journal" class="bb-buff-dialog bb-reference" aria-labelledby="bb-journal-title">
+            <header><h2 id="bb-journal-title">战斗日志</h2><form method="dialog"><button aria-label="关闭战斗日志">×</button></form></header>
+            <div class="bb-scroll" id="bb-log" role="log"></div>
+          </dialog>
           <form id="bb-chat"><input maxlength="100" aria-label="公开发言" placeholder="向所有人发言…" required><button>发送</button></form>
         </aside>
       </section>
@@ -318,11 +331,6 @@
         <div class="sp-banner-score"><strong id="sp-target"></strong><span>声望触发最后一轮</span></div>
       </div>
 
-      <div class="sp-turnbar" role="status">
-        <span id="sp-round"></span>
-        <strong id="sp-turn"></strong>
-        <span id="sp-status"></span>
-      </div>
       <section id="sp-results" class="sp-panel sp-results" aria-label="对局结算" hidden></section>
 
       <div class="sp-layout">
@@ -381,6 +389,6 @@
     </div>
   </template>
 
-  <script src="client.js?v=284"></script>
+  <script src="client.js?v=304"></script>
 </body>
 </html>

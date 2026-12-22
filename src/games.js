@@ -125,20 +125,20 @@ export const GAMES = [
     template: 'template-dead-mans-draw',
   },
   {
-    title: 'Blades & Rose', chineseTitle: '血与刃的白蔷薇',
-    cover: 'assets/blades-rose.svg', coverSize: 'cover',
-    tagline: '5-10 人 · 隐藏身份 · 献祭博弈',
-    description: '大教堂钟声响起，传递奉献硬币，唤醒水晶。护送白蔷薇与花蕾完成献祭，或让血刃在同一刻现身。',
-    icon: '✥', color: '#a34450', game: BladesRoseGame,
-    css: 'css/blades-rose.css', template: 'template-blades-rose',
-  },
-  {
     title: 'Blood Bound', chineseTitle: '血契猎杀',
     cover: 'assets/blood-bound/night.svg', coverSize: 'cover',
     tagline: '6-12 人 · 隐藏身份 · 阵营推理',
     description: '血月升起，玫瑰与野兽围坐古堡。每一刀都揭开一条线索，找出敌方族长，提防审判者的诅咒。',
     icon: '🗡', color: '#ac3045', game: BloodBoundGame,
     css: 'css/blood-bound.css', template: 'template-blood-bound',
+  },
+  {
+    title: 'Blades & Rose', chineseTitle: '血与刃的白蔷薇',
+    cover: 'assets/blades-rose.svg', coverSize: 'cover',
+    tagline: '5-10 人 · 隐藏身份 · 献祭博弈',
+    description: '大教堂钟声响起，传递奉献硬币，唤醒水晶。护送白蔷薇与花蕾完成献祭，或让血刃在同一刻现身。',
+    icon: '✥', color: '#a34450', game: BladesRoseGame,
+    css: 'css/blades-rose.css', template: 'template-blades-rose',
   },
 ];
 

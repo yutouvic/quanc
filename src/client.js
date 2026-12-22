@@ -53,7 +53,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '208';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '225';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -88,6 +88,10 @@ function el(tag, attrs = {}, children = []) {
     node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
   }
   return node;
+}
+
+function turnClock() {
+  return el('i', { class: 'turn-clock', 'aria-hidden': 'true' });
 }
 
 /** 将纹章 SVG 字符串注入为 .ico 容器（颜色/尺寸由 CSS 控制）。 */
@@ -217,9 +221,6 @@ async function addBotMatch(matchID, playerID, credentials) {
   if (!res.ok) throw new Error(await readErrorMessage(res, '添加机器人失败'));
   return res.json();
 }
-
-/** 支持 AI 机器人的游戏名称 */
-const GAMES_WITH_BOTS = new Set([BladesRoseGame.name, BloodBoundGame.name, 'courtisans', 'presages', 'magical_athlete', 'splendor', DeadMansDrawGame.name]);
 
 // ---------- 家族 / 卡牌渲染 ----------
 
@@ -367,6 +368,7 @@ function renderPlayers(G, ctx, playerID, fates) {
       'data-turn-text': turnText,
       'data-player-id': id, // 刺客结算时按座位定位领地容器
     }, [
+      ...(isCurrent ? [turnClock()] : []),
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
         el('span', { class: 'territory-score', text: `得分 ${preview}` }),
@@ -1061,8 +1063,8 @@ function renderRed7Players(G, ctx, playerID) {
   for (const id of G.playOrder) {
     const p = G.players[id];
     const isMe = id === playerID;
-    const isCurrent = !G.ended && id === ctx.currentPlayer;
     const eliminated = p.eliminated;
+    const isCurrent = !G.ended && !eliminated && id === ctx.currentPlayer;
     const winning = !eliminated && winners.includes(id);
     const cls = ['territory', 'r7-palette'];
     if (isMe) cls.push('me');
@@ -1070,7 +1072,7 @@ function renderRed7Players(G, ctx, playerID) {
     if (eliminated) cls.push('r7-eliminated');
     // 回合状态角标文案：仅标记当前回合玩家，自己→轮到你了，他人→该玩家行动中
     let turnText = '';
-    if (!G.ended && !eliminated && isCurrent) {
+    if (isCurrent) {
       turnText = isMe ? '轮到你了' : '该玩家行动中';
     }
     const handCount = Array.isArray(p.hand) ? p.hand.length : p.hand;
@@ -1085,6 +1087,7 @@ function renderRed7Players(G, ctx, playerID) {
       el('span', { class: 'r7-head-right' }, rightKids),
     ];
     container.appendChild(el('div', { class: cls.join(' '), 'data-turn-text': turnText }, [
+      ...(isCurrent ? [turnClock()] : []),
       el('div', { class: 'territory-head' }, headKids),
       el('div', { class: 'territory-cards' },
         p.palette.length === 0
@@ -1680,6 +1683,7 @@ function renderRegicidePlayers(G, ctx, playerID) {
       rightKids.push(el('span', { class: 'rg-badge rg-badge-damage', text: '空手被迫跳过' }));
     }
     container.appendChild(el('div', { class: cls.join(' '), 'data-turn-text': turnText }, [
+      ...(isCurrent ? [turnClock()] : []),
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
         el('span', { class: 'r7-head-right' }, rightKids),
@@ -2175,14 +2179,15 @@ function renderPresagesPlayers(state) {
   container.innerHTML = '';
   const nicknames = nicknameMap();
   const preview = presagesResolutionPreview(G.field);
+  const confirmed = G.finalCompare?.confirmed ?? G.turnConfirm;
+  const actor = G.pending?.playerID ?? G.playStage;
   for (const id of G.playOrder) {
     const isMe = id === playerID;
     const team = G.teamOf[id];
     const color = PRESAGES_TEAM_COLORS[team] || '#8b8b8b';
     const teamWinCount = Math.min(2, G.teamWins[team] || 0);
-    // 与 Courtisans/Red7 一致：当前应行动（出牌或待选择）的玩家金色高亮 + 角标
-    const isCurrent = !G.ended && (G.playStage === id || (G.pending && G.pending.playerID === id));
-    const turnText = isCurrent ? (isMe ? '轮到你了' : '该玩家行动中') : '';
+    const isCurrent = !G.ended && (confirmed ? !confirmed[id] : actor === id);
+    const turnText = !isCurrent ? '' : confirmed ? '待确认' : isMe ? '轮到你了' : '该玩家行动中';
     const cls = ['territory', 'ps-player'];
     if (isCurrent) cls.push('active');
     if (isMe) cls.push('me');
@@ -2236,6 +2241,7 @@ function renderPresagesPlayers(state) {
       ]),
     ];
     const boxChildren = [
+      ...(isCurrent ? [turnClock()] : []),
       el('div', { class: 'territory-head' }, [
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
       ]),
@@ -2371,6 +2377,29 @@ function renderPresagesPanel(state) {
   const nicknames = nicknameMap();
   const nameOf = (id) => nicknames.get(String(id)) || `玩家 ${id}`;
 
+  // 座号和昵称与玩家面板共用同一标识。《梦》先选目标，再确认出牌。
+  function showTargets(prompt, ids, choose, selectedID) {
+    container.append(
+      el('div', { class: 'ps-panel-hint', text: prompt }),
+      el('div', { class: 'ps-targets', role: 'group', 'aria-label': prompt }, ids.map(id => {
+        const team = G.teamOf[id];
+        const squad = `小队 ${PRESAGES_TEAM_SYMBOLS[team]}`;
+        const me = id === playerID;
+        return el('button', {
+          type: 'button',
+          class: 'ps-target',
+          style: `--tc:${PRESAGES_TEAM_COLORS[team]}`,
+          'aria-label': `${pLabel(id)}号位 ${nameOf(id)}${me ? '（你）' : ''} ${squad}`,
+          'aria-pressed': selectedID == null ? null : String(selectedID === id),
+          onClick: () => choose(id),
+        }, [
+          playerNameNode(id, nicknames, { me }),
+          el('span', { class: 'ps-target-team', text: squad }),
+        ]);
+      })),
+    );
+  }
+
   // 回合结算与最终比牌确认阶段：闲置 5 秒提醒确认（浮层样式同 Red7）
   const awaitingConfirm = !!G.turnConfirm && G.playOrder.includes(playerID) && !G.turnConfirm[playerID];
   const awaitingFinalConfirm = !!G.finalCompare && G.playOrder.includes(playerID) && !G.finalCompare.confirmed[playerID];
@@ -2418,39 +2447,18 @@ function renderPresagesPanel(state) {
         }),
       ]));
     } else if (pending.type === 'secretTarget') {
-      container.appendChild(el('div', { class: 'ps-panel-hint', text: '选择一位玩家，由其选择一张手牌揭示：' }));
-      container.appendChild(el('div', { class: 'ps-panel-row' }, G.playOrder
-        .filter((id) => psHandCount(G, id) > 0)
-        .map((id) => el('button', {
-          class: 'btn btn-sm',
-          text: nameOf(id),
-          onClick: () => client.moves.resolveSecretTarget(id),
-        }))));
+      showTargets('选择一位玩家，由其选择一张手牌揭示', G.playOrder.filter(id => psHandCount(G, id) > 0),
+        id => client.moves.resolveSecretTarget(id));
     } else if (pending.type === 'secretViewer') {
-      container.appendChild(el('div', { class: 'ps-panel-hint', text: '选择揭示给谁看：' }));
-      container.appendChild(el('div', { class: 'ps-panel-row' }, G.playOrder.map((id) => el('button', {
-        class: `btn btn-sm ${id === playerID ? 'btn-primary' : ''}`,
-        text: id === playerID ? '自己' : nameOf(id),
-        onClick: () => client.moves.resolveSecretViewer(id),
-      }))));
+      showTargets('选择揭示给谁看', G.playOrder, id => client.moves.resolveSecretViewer(id));
     } else if (pending.type === 'angerTarget') {
-      container.appendChild(el('div', { class: 'ps-panel-hint', text: '选择一位已出过牌的玩家：' }));
-      container.appendChild(el('div', { class: 'ps-panel-row' }, G.playOrder
-        .filter((id) => id !== playerID && G.field.some((e) => e.owner === id))
-        .map((id) => el('button', {
-          class: 'btn btn-sm',
-          text: nameOf(id),
-          onClick: () => client.moves.resolveAngerTarget(id),
-        }))));
+      showTargets('选择一位已出过牌的玩家',
+        G.playOrder.filter(id => id !== playerID && G.field.some(e => e.owner === id)),
+        id => client.moves.resolveAngerTarget(id));
     } else if (pending.type === 'absoluteTarget') {
-      container.appendChild(el('div', { class: 'ps-panel-hint', text: '选择一位玩家交换一张手牌：' }));
-      container.appendChild(el('div', { class: 'ps-panel-row' }, G.playOrder
-        .filter((id) => id !== playerID && psHandCount(G, id) > 0)
-        .map((id) => el('button', {
-          class: 'btn btn-sm',
-          text: nameOf(id),
-          onClick: () => client.moves.resolveAbsoluteTarget(id),
-        }))));
+      showTargets('选择一位玩家交换一张手牌',
+        G.playOrder.filter(id => id !== playerID && psHandCount(G, id) > 0),
+        id => client.moves.resolveAbsoluteTarget(id));
     } else if (pending.type === 'dream') {
       const me = G.players[playerID];
       const sel = psSelected != null && me && Array.isArray(me.hand) && psSelected < me.hand.length
@@ -2557,17 +2565,11 @@ function renderPresagesPanel(state) {
 
   // 《梦》放置目标
   if (selectedCard.number === 21) {
-    const targets = [
-      { id: '', label: '打在自己面前（不启动效果）' },
-      ...G.playOrder
-        .filter((id) => id !== playerID && !G.playedSet[id])
-        .map((id) => ({ id, label: `打在 ${nameOf(id)} 面前` })),
-    ];
-    container.appendChild(el('div', { class: 'ps-panel-row ps-dream-row' }, targets.map((t) => el('button', {
-      class: `btn btn-sm ${psDreamTarget === t.id ? 'btn-primary' : ''}`,
-      text: t.label,
-      onClick: () => { psDreamTarget = t.id; renderGame(currentState); },
-    }))));
+    const targets = [playerID, ...G.playOrder.filter(id => id !== playerID && !G.playedSet[id])];
+    showTargets('选择将《梦》打在谁面前（选自己不发动效果）', targets, id => {
+      psDreamTarget = id === playerID ? '' : id;
+      renderGame(currentState);
+    }, psDreamTarget || playerID);
   }
 
   container.appendChild(el('div', { class: 'ps-panel-row' }, [
@@ -3436,7 +3438,7 @@ function drawMagicalAthlete(state) {
   window.scrollTo(scrollPosition);
 }
 
-const splendorRenderer = createSplendorRenderer({ el, backToLobbyButton });
+const splendorRenderer = createSplendorRenderer({ el, backToLobbyButton, turnClock });
 const splendorFlights = createSplendorFlights();
 let splendorHintTurn = null;
 
@@ -4062,7 +4064,6 @@ function renderLobby(state) {
   const canStart = joined >= minStart && allOnline && allReady;
   const hostID = String(state.G.hostID ?? '0');
   const isHost = roomInfo && String(roomInfo.playerID) === hostID;
-  const supportsBots = GAMES_WITH_BOTS.has(gameName());
 
   countEl.textContent = `玩家 ${joined}/${total} · ${canStart ? '全员就位，可以开局' : joined < minStart ? `至少 ${minStart} 人开局` : '等待就位'}`;
 
@@ -4183,7 +4184,7 @@ function renderLobby(state) {
   }
 
   // 「添加 AI 机器人」对房主在任意大厅状态下可用（人未满 / 未就绪时正是需要它的时候）
-  if (isHost && supportsBots && joined < total) {
+  if (isHost && joined < total) {
     const botButton = el('button', {
       class: 'btn btn-bot',
       text: '添加 AI 机器人',

@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 /**
  * src/regicide.js
  * Regicide（弑君者）合作游戏核心逻辑（boardgame.io Game 对象）。
@@ -89,6 +91,14 @@ export function rgDiscardValue(card) {
   if (card.isJoker) return 0;
   if (card.enemy) return RG_ENEMY_DISCARD_VALUE[card.rank];
   return card.value;
+}
+
+// 宠物协同允许任意非小丑组合，其余连招要求同点且合计不超过 10。
+export function canPlayCards(cards) {
+  if (!cards.length || cards.some(c => c.isJoker)) return false;
+  if (cards.length === 1 || cards.some(c => c.rank === 'A')) return true;
+  const value = rgDiscardValue(cards[0]);
+  return value * cards.length <= 10 && cards.every(c => rgDiscardValue(c) === value);
 }
 
 /** 卡牌文字描述。 */
@@ -367,18 +377,7 @@ export const RegicideGame = {
         const sorted = validIndices(indices, p.hand.length);
         if (!sorted) return INVALID_MOVE;
         const cards = sorted.map((i) => p.hand[i]);
-        if (cards.some((c) => c.isJoker)) return INVALID_MOVE; // 小丑走 playJoker
-        if (cards.length > 1) {
-          const hasA = cards.some((c) => c.rank === 'A');
-          // 宠物协同（含 A）：可与任意非小丑牌合出，无同点数/总点数限制
-          // 连招（无 A）：非 A 牌须同点数，且总点数 ≤ 10
-          if (!hasA) {
-            const nonA = cards.filter((c) => c.rank !== 'A');
-            if (nonA.some((c) => rgDiscardValue(c) !== rgDiscardValue(nonA[0]))) return INVALID_MOVE;
-            const total = cards.reduce((s, c) => s + rgDiscardValue(c), 0);
-            if (total > 10) return INVALID_MOVE;
-          }
-        }
+        if (!canPlayCards(cards)) return INVALID_MOVE;
 
         // 从手牌移除（按降序索引 splice）
         const taken = takeCards(p, [...sorted].reverse());
@@ -585,6 +584,7 @@ export const RegicideGame = {
       const fresh = freshRegicideG(ctx, endedByHost
         ? '房主已结束本局，房间已重置，可开始新一局。'
         : '本局已结束，房间已重置，可开始新一局。');
+      readyBots(fresh.lobby, G.lobby.botIDs);
       for (const k of Object.keys(G)) delete G[k];
       Object.assign(G, fresh);
       G.hostID = hostID;

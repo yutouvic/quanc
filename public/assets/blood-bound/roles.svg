@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 32" fill="none" stroke="#ffda95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 审判者、长老、刺客、弄臣、炼金术士、灵媒、守护者、狂战士、法师、交际花 -->
+  <path d="M14 3h4v7h8v4h-8v13l-2 2-2-2V14H6v-4h8z"/>
+  <path transform="translate(32)" d="M4 29 23 8M7 26C8 13 13 4 29 3l-3 9-7 2 5 1C20 22 12 24 7 26Z"/>
+  <path transform="translate(64)" d="m11 18 3-6L29 3l-9 15-6 3M7 14l11 11m-7-5-6 5 2 2 5-5M4 25l3 3"/>
+  <path transform="translate(96)" d="M3 8q6 4 13 1 7 3 13-1-1 13-9 14l-4-3-4 3Q4 21 3 8ZM8 13l5 2-2 1-3-3Zm16 0-5 2 2 1 3-3ZM13 25l3 2 3-2"/>
+  <path transform="translate(128)" d="M11 4h10m-8 0v8L5 25q-1 3 3 3h16q4 0 3-3l-8-13V4M9 19q4-3 7 0t7 0M13 23h1m5 1h1"/>
+  <g transform="translate(160)"><path d="M2 16q14-19 28 0-14 19-28 0ZM16 2v3m0 22v3"/><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="1"/></g>
+  <path transform="translate(192)" d="M5 7 16 3l11 4q0 17-11 22Q5 24 5 7ZM16 8v16m-5-12h10"/>
+  <path transform="translate(224)" d="M5 4l18 23M27 4 9 27M5 4q1 8-3 11l6 1 3-5 4-2ZM27 4q-1 8 3 11l-6 1-3-5-4-2Z"/>
+  <path transform="translate(256)" d="M16 2l6 7-6 8-6-8zM8 9q0 9 8 10 8-1 8-10M16 19v11m-3-8h6M5 3v4M3 5h4m19 13v4m-2-2h4"/>
+  <path transform="translate(288)" d="M2 13q14-17 28 0L16 26ZM8 8l8 18V5m8 3-8 18m-3 2 6-5M4 16q12-13 24 0"/>
+</svg>

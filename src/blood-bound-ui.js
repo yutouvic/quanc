@@ -1,4 +1,4 @@
-import { roles, clans, level, choices, clanSize, remainingClues } from './blood-bound.js';
+import { ATTACK_MS, RESPONSE_MS, roles, clans, level, choices, clanSize, clueSlots } from './blood-bound.js';
 
 const skills = [
   '依次选择四人，第一人得真诅咒，其余为假。你被捕或胜方族长持有真诅咒时独胜。不能攻击三伤者。',
@@ -59,30 +59,79 @@ function showBuffEffect(label, effect, owner, trigger, el) {
   dialog.showModal();
 }
 
-// Keep effects outside the re-rendered seats: a vote can arrive mid-flight.
+// Keep the hand outside the orbit so chat and votes do not restart its rotation.
 function animateAttack(table, G, positions, el) {
   const a = G.attack;
-  if (!a || table.dataset.attack === String(G.turn)) return;
-  table.dataset.attack = G.turn;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const [x,y] = positions[a.from];
-  const [tx,ty] = positions[a.target];
-  const angle = Math.atan2(ty-y,tx-x);
-  const flight = el('div', { class:'bb-flight', 'aria-hidden':'true',
-    style:'transform:rotate(' + angle + 'rad)' }, [
-    el('img', { src:'assets/blood-bound/knife.svg', alt:'' }),
+  const key = a ? [G.startedAt, G.turn, a.from, a.target].join('-') : '';
+  if (table.dataset.attack === key) return;
+  table.dataset.attack = key;
+  table.querySelector('.bb-hand')?.remove();
+  table.classList.remove('bb-spinning');
+  if (!a) return;
+
+  const bearing = id => {
+    const [x,y] = positions[id];
+    return Math.atan2(y - 50, x - 50) * 180 / Math.PI;
+  };
+  const start = bearing(a.from);
+  const end = start + 360 + (bearing(a.target) - start + 360) % 360;
+  const rotate = deg => 'rotate(' + deg + 'deg)';
+  const hand = el('img', { class:'bb-hand', src:'assets/blood-bound/knife.svg',
+    alt:'匕首指向' + no(a.target), style:'transform:' + rotate(end) });
+  table.append(hand);
+  if (!a.spinMs || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  table.classList.add('bb-spinning');
+  const motion = hand.animate([{ transform:rotate(start) }, { transform:rotate(end) }],
+    { duration:ATTACK_MS, easing:'cubic-bezier(.36,.04,.15,1)' });
+  motion.currentTime = Math.max(0, ATTACK_MS - a.spinMs);
+  motion.onfinish = () => {
+    if (hand.parentNode === table) table.classList.remove('bb-spinning');
+  };
+}
+
+function roleClues(rank, el, clanIcon) {
+  const slots = clueSlots({ card:{ rank, clan:'own' }, tokens:[] });
+  return el('div', { class:'bb-role-clues', role:'group', 'aria-label':'可亮出的两枚标记' },
+    slots.map(({ kind }) => {
+      if (kind === 'own') {
+        return el('span', { class:'own', title:'玫瑰族亮玫瑰，野兽族亮野兽' }, [
+          el('i', { 'aria-hidden':'true' }, [clanIcon('rose'), clanIcon('beast')]), '本阵营',
+        ]);
+      }
+      const wild = kind === 'wild';
+      return el('span', { class:kind, title:wild ? '任选玫瑰、野兽或未知' : '未知标记' }, [
+        el('i', { 'aria-hidden':'true', text:wild ? '✦' : '?' }), wild ? '任意' : '未知',
+      ]);
+    }));
+}
+
+function clueButtons(self, moves, client, el, clanIcon) {
+  const wild = ['rose','beast','unknown'];
+  const menu = el('div', { class:'bb-clue-menu' });
+  function button(kind, spent = false) {
+    const flexible = kind === 'wild';
+    const available = flexible ? wild.some(c => moves.includes(c)) : moves.includes(kind);
+    const icon = kind === 'rank' ? String(self.card.rank || '✝')
+      : flexible ? '✦' : kind === 'unknown' ? '?' : clanIcon(kind);
+    const label = (spent ? '已点亮' : '点亮') + (kind === 'rank' ? token(self.card.rank)
+      : flexible ? '任意阵营线索' : clans[kind]);
+    return el('button', {
+      type:'button', class:'bb-clue bb-' + kind + (spent ? ' spent' : ''),
+      disabled:spent || !available, title:label, 'aria-label':label,
+      onClick:() => {
+        if (!flexible) return client.moves.choose(kind);
+        if (menu.childElementCount) menu.replaceChildren();
+        else menu.append(...wild.map(c => button(c)));
+      },
+    }, [icon]);
+  }
+  return el('div', { class:'bb-clues' }, [
+    el('div', { class:'bb-clue-row' }, [
+      moves.length ? '点亮线索' : '我的线索',
+      button('rank', level(self) !== undefined),
+      ...clueSlots(self).map(slot => button(slot.kind, slot.spent)),
+    ]), menu,
   ]);
-  const hit = el('div', { class:'bb-impact', 'aria-hidden':'true', style:'left:'+tx+'%;top:'+ty+'%' });
-  table.append(flight, hit);
-  const path = (left, top, opacity) => ({ left:left+'%', top:top+'%', opacity });
-  const motion = flight.animate([
-    path(x,y,0), { ...path(x,y,1), offset:.15 }, path(tx,ty,1),
-  ], { duration:540, easing:'cubic-bezier(.45,0,.85,.6)' });
-  const burst = hit.animate([
-    { transform:'scale(.25)', opacity:1 }, { transform:'scale(1.5)', opacity:0 },
-  ], { delay:510, duration:420 });
-  motion.onfinish = () => flight.remove();
-  burst.onfinish = () => hit.remove();
 }
 
 function renderResponse(heart, G, me, name, moves, client, connected, el, text) {
@@ -117,7 +166,7 @@ function renderResponse(heart, G, me, name, moves, client, connected, el, text) 
   function tick() {
     if (!timer.isConnected) return;
     const left = Math.max(0, end - performance.now());
-    timer.textContent = Math.ceil(left / 1000) + 's';
+    timer.textContent = Math.ceil(Math.min(RESPONSE_MS, left) / 1000) + 's';
     if (left) setTimeout(tick, Math.min(left, 100));
     else for (const button of buttons.children) button.disabled = true;
   }
@@ -142,19 +191,65 @@ function prompt(G, me) {
   }
 }
 
-// 大厅阶段清除上一局的私人标记，兼容未提供 startedAt 的服务端。
+// 私人标签只保存在当前浏览器。兼容原有的玫瑰、野兽下拉标记。
+const privateTags = ['未知','玫瑰','野兽'];
+const noteKey = (client, playerID) => 'bb-faction:' + (client.matchID || 'local') + ':' + playerID;
+
 export function resetBloodBoundNotes(client, playerID) {
-  const key = 'bb-faction:' + (client.matchID || 'local') + ':' + playerID;
-  try { localStorage.removeItem(key); } catch { /* 存储不可用时无需清理 */ }
+  try { localStorage.removeItem(noteKey(client, playerID)); } catch { /* 存储不可用 */ }
+}
+
+function notesFor(table, key, gameId) {
+  if (table.notes?.key === key && table.notes.gameId === gameId) return table.notes;
+  const notes = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved?.gameId === gameId) {
+      for (const [id, value] of Object.entries(saved.notes || {})) {
+        const tag = value === 'rose' ? '玫瑰' : value === 'beast' ? '野兽' : value;
+        if (privateTags.includes(tag)) notes[id] = tag;
+      }
+    }
+  } catch { /* 本局仍可在内存中记录。 */ }
+  table.notes = { key, gameId, notes };
+  return table.notes;
+}
+
+function updateLabel(button, name, tag = '未知') {
+  button.textContent = tag;
+  button.dataset.tag = tag;
+  button.title = name + ' · 编辑私人标签 · ' + tag;
+  button.setAttribute('aria-label', button.title);
+}
+
+function editLabel(table, id, name, el) {
+  const dialog = document.getElementById('bb-labels');
+  const { key, gameId, notes } = table.notes;
+  const list = el('div', { class:'bb-label-list', role:'radiogroup', 'aria-labelledby':'bb-label-title' });
+  for (const tag of privateTags) {
+    const radio = el('input', {
+      type:'radio', name:'bb-private-tag', value:tag, checked:(notes[id] || '未知') === tag,
+      onChange: () => {
+        notes[id] = tag;
+        try { localStorage.setItem(key, JSON.stringify({ gameId, notes })); } catch { /* 仅本局生效 */ }
+        // 弹窗打开期间座位可能已被服务器更新，绝不重绘旧的对局状态。
+        const trigger = table.querySelector('[data-label-seat="' + id + '"]');
+        if (trigger) updateLabel(trigger, name, tag);
+      },
+    });
+    list.append(el('label', { 'data-tag':tag }, [radio, tag]));
+  }
+  dialog.replaceChildren(el('h2', { id:'bb-label-title', text:name + ' · 私人标签' }),
+    el('p', { text:'仅自己可见，选择「未知」可清除阵营标记。' }), list,
+    el('button', { type:'button', text:'完成', onClick:() => dialog.close() }));
+  dialog.showModal();
 }
 
 export function renderBloodBound({ G, playerID: me, isConnected }, client, names, el, back) {
   const $ = id => document.getElementById('bb-' + id);
   const text = (tag, value, cls = '') => el(tag, { class: cls, text: value });
   const clanIcon = clan => el('span', { class:'bb-clan-icon ' + clan, role:'img', 'aria-label':clans[clan] });
-  const clanLabel = (clan, cls = '') => el('span', { class:'bb-clan-label ' + cls }, [
-    ...(['rose','beast'].includes(clan) ? [clanIcon(clan)] : []), clans[clan],
-  ]);
+  const hintBadge = () => el('span', { class:'bb-hint ' + self.hint, title:'私密开局线索 · ' + clans[self.hint] }, [clanIcon(self.hint)]);
   const name = id => no(id) + ' ' + (names.get(id) || '');
   const self = G.players[me];
   const r = G.results;
@@ -167,7 +262,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
   if (r) table.dataset.ended = '1';
   const headline = r ? clans[r.winner] + '获胜' : name(actor);
   const detail = r ? no(r.source) + '捕获' + no(r.victim) : prompt(G, me);
-  const seatActions = !r && ['skill','reveal','heal'].includes(G.step);
+  const seatActions = !r && ['skill','heal'].includes(G.step);
   const actionSeat = move => G.step === 'skill' ? (move.split(':')[1] ?? me) : me;
   const targeting = G.step === 'act' && G.dagger === me && isConnected;
   if (!targeting || table.dataset.turn !== String(G.turn)) delete table.dataset.selected;
@@ -188,6 +283,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
   if (G.step === 'respond') {
     renderResponse(heart, G, me, name, moves, client, isConnected, el, text);
     if (moves.length && table.dataset.response !== String(G.attack.deadline)) {
+      for (const modal of document.querySelectorAll('#bb .bb-reference[open]')) modal.close();
       table.dataset.response = G.attack.deadline;
       heart.scrollIntoView({ block:'nearest' });
     }
@@ -203,45 +299,31 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     return group;
   }
   if (selected) heart.append(targetButtons());
-  const ids = [...G.ids.slice(G.ids.indexOf(me)), ...G.ids.slice(0, G.ids.indexOf(me))];
   const positions = {};
   table.dataset.dense = String(n >= 10);
-  // 同局刷新保留标记；服务端开局时间变化时清空上一局的记录。
-  const noteKey = 'bb-faction:' + (client.matchID || 'local') + ':' + me;
-  const gameId = G.startedAt || 'legacy';
-  let notes = {};
-  const saveNotes = () => {
-    try { localStorage.setItem(noteKey, JSON.stringify({ gameId, notes })); } catch { /* 存储不可用时仅本次生效 */ }
-  };
-  try {
-    const saved = JSON.parse(localStorage.getItem(noteKey));
-    if (saved?.gameId === gameId && saved.notes && typeof saved.notes === 'object' && !Array.isArray(saved.notes)) {
-      notes = saved.notes;
-    } else saveNotes();
-  } catch { saveNotes(); }
-  const setNote = (id, value) => {
-    notes[id] = value;
-    saveNotes();
-    renderBloodBound({ G, playerID: me, isConnected }, client, names, el, back);
-  };
-  ids.forEach((id, k) => {
+  const { notes } = notesFor(table, noteKey(client, me), G.startedAt || 'legacy');
+  const dialog = $('labels');
+  if (dialog.open && (r || (G.step === 'respond' && moves.length && dialog.dataset.vote !== String(G.attack.deadline)))) dialog.close();
+  G.ids.forEach((id, k) => {
     const p = G.players[id];
     const angle = 2 * Math.PI * k / n;
-    const [x,y] = positions[id] = [50 - 50*Math.sin(angle), 50 + 50*Math.cos(angle)];
+    const [x,y] = positions[id] = [50 + 50*Math.sin(angle), 50 - 50*Math.cos(angle)];
     const current = !r && G.dagger === id;
     const target = !r && G.attack?.target === id && ['offers','respond'].includes(G.step);
     const hint = !r && id === self.left;
-    const hintTitle = hint ? '私密开局线索 · ' + clans[self.hint] : '';
     const selectable = targeting && id !== me;
-    const seat = el(selectable ? 'button' : 'section', {
+    const acting = !r && (G.step === 'respond' ? G.attack.waiting.includes(id) : id === actor);
+    const face = el(selectable ? 'button' : 'div', {
+      class:'bb-face',
+      'aria-label':selectable ? '选择' + name(id) : null,
       'aria-pressed': selectable ? String(id === selected) : null,
       onClick: selectable ? () => {
         table.dataset.selected = id;
         renderBloodBound({ G, playerID:me, isConnected }, client, names, el, back);
       } : null,
-      title: hintTitle,
-      class: 'bb-seat' + (current ? ' current' : '') + (target ? ' target' : '') +
-        (hint ? ' bb-hint bb-' + self.hint : ''),
+    });
+    const seat = el('section', {
+      class: 'bb-seat' + (current ? ' current' : '') + (target ? ' target' : ''),
       style:'left:' + x + '%;top:' + y + '%',
     });
     const marks = Array.from({length:3}, (_,i) => {
@@ -252,48 +334,35 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
         ['rose','beast'].includes(t) ? [clanIcon(t)] : []);
     });
     const status = !r && G.marks && G.marks[id];
-    if (status) seat.append(el('em', { class:'bb-status ' + status, text:STATUS_LABEL[status] || '' }));
-    const nameRow = [text('span', no(id)), text('span', names.get(id) || '')];
-    seat.append(el('b', {}, nameRow),
+    face.append(el('i', { class:'bb-number', text:String(Number(id)+1),
+      title:current ? no(id) + ' · 当前持刀者' : no(id) }),
+      text('b', names.get(id) || '玩家', 'bb-name'),
       el('div', { class:'bb-wounds', 'aria-label':p.tokens.length + '伤' }, marks));
-    if (current) seat.append(el('span', { class:'bb-hold', title:'持短匕 · 当前持刀者' }, [
-      el('img', { src:'assets/blood-bound/knife.svg', alt:'' }),
-      el('span', { text:'持刀' }),
-    ]));
-    const tags = equipment(G,id);
-    if (tags.length) seat.append(el('div', { class:'bb-tags' }, tags.map(([label,effect]) => {
-      const open = event => {
-        event.stopPropagation();
-        showBuffEffect(label, effect, name(id), event.currentTarget, el);
-      };
-      return el('span', {
-        text:label, title:'查看' + label + '效果', role:'button', tabindex:'0',
-        'aria-label':'查看' + label + '效果', 'aria-haspopup':'dialog',
-        onClick:open,
-        onKeydown:event => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(event); }
-        },
-        onKeyup:event => { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation(); },
-      });
-    })));
+    seat.append(face);
+    if (acting) seat.append(el('i', { class:'bb-clock', 'aria-hidden':'true' }));
+    if (hint) face.append(hintBadge());
+    if (status) seat.append(el('em', { class:'bb-status ' + status, text:STATUS_LABEL[status] || '' }));
+    const footer = el('div', { class:'bb-seat-footer' });
     if (!r) {
-      const note = notes[id] || 'unknown';
-      const picker = el('select', {
-        class:'bb-note-select',
-        title:'阵营标记（仅自己可见）',
-        'aria-label':'阵营标记',
-        onClick: event => event.stopPropagation(),
-        onChange: event => { event.stopPropagation(); setNote(id, event.target.value); },
-      }, [
-        el('option', { value:'rose', text:'玫瑰' }),
-        el('option', { value:'beast', text:'野兽' }),
-        el('option', { value:'unknown', text:'未知' }),
-      ]);
-      picker.value = note;
-      seat.append(el('span', { class:'bb-note ' + note }, [
-        ...(['rose','beast'].includes(note) ? [clanIcon(note)] : []), picker,
-      ]));
+      const edit = el('button', {
+        type:'button', class:'bb-edit', 'data-label-seat':id, 'aria-haspopup':'dialog', 'aria-controls':'bb-labels',
+        onClick:() => {
+          dialog.dataset.vote = String(G.attack?.deadline || '');
+          editLabel(table, id, name(id), el);
+        },
+      });
+      updateLabel(edit, name(id), notes[id]);
+      footer.append(edit);
     }
+    const tags = equipment(G,id);
+    for (const [label,effect] of tags) {
+      footer.append(el('button', {
+        type:'button', class:'bb-equipment', text:label, title:'查看' + label + '效果',
+        'aria-label':'查看' + label + '效果', 'aria-haspopup':'dialog',
+        onClick:event => showBuffEffect(label, effect, name(id), event.currentTarget, el),
+      }));
+    }
+    seat.append(footer);
     if (seatActions) {
       const localMoves = moves.filter(move => actionSeat(move) === id);
       if (localMoves.length) {
@@ -356,15 +425,14 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     text('small','私人情报  /  仅你可见'), el('h2', { class:'bb-clan-label bb-' + self.card.clan }, [
       ...(['rose','beast'].includes(self.card.clan) ? [clanIcon(self.card.clan)] : []), identity(self),
     ]), text('p', skills[self.card.rank]),
-    el('div', { class:'bb-intel' }, [
-      '未亮线索',
-      ...(level(self) === undefined ? [text('span', self.card.rank || '✝')] : []),
-      ...remainingClues(self).map(t => ['rose','beast'].includes(t) ? clanLabel(t, 'bb-' + t) : text('span', t === 'wild' ? '任意' : '?', 'bb-' + t)),
-      ...(self.tokens.length === 3 ? ['无'] : []),
-    ]),
-    text('div', name(self.left) + ' · 开局线索 ' + clans[self.hint], 'bb-intel bb-' + self.hint),
+    clueButtons(self, isConnected && G.step === 'reveal' ? moves : [], client, el, clanIcon),
+    el('div', { class:'bb-intel' }, [name(self.left) + ' · 开局线索', hintBadge()]),
     ...self.seen.map(id => text('div', name(id) + ' · ' + identity(G.players[id]), 'bb-intel bb-' + G.players[id].card.clan)),
   ]));
+  if (G.step === 'reveal' && moves.length && table.dataset.reveal !== String(G.turn)) {
+    table.dataset.reveal = G.turn;
+    $('secret').querySelector('.bb-clues').scrollIntoView({ block:'nearest' });
+  }
   const panel = $('actions');
   panel.replaceChildren();
   if (!r) {
@@ -379,7 +447,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
       } else panel.append(text('p','选中座位后可以攻击或传匕。点击另一座位可更换目标。'));
     }
     const groups = new Map();
-    for (const move of targeting || G.step === 'respond' || seatActions ? [] : moves) {
+    for (const move of targeting || G.step === 'respond' || G.step === 'reveal' || seatActions ? [] : moves) {
       const [action,id] = move.split(':');
       const key = id && action !== 'return' ? action : '';
       if (!groups.has(key)) {
@@ -397,20 +465,48 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     table.dataset.offers = G.turn;
     panel.scrollIntoView({ block:'nearest' });
   }
-  if (!$('rules').childElementCount) $('rules').append(
-    text('p','短匕持有者攻击或传匕。受伤亮一枚代币，第四伤立即被捕。挡刀者必须亮等级并接匕。仅攻击中亮等级可发动技能。'),
-    text('p','受袭后同时决定是否请求或提供挡刀，10 秒未选视为否。受击者可在报名者中选一人或拒绝。已亮等级者不能报名。'),
-    text('p','金边表示持匕者，红蓝菱形为私密开局线索。装备标签位于座位下方。'),
-    text('p','族长为本族数字最小者，羽笔生效后改为最大者。捕获敌方族长才获胜，误捕则输。奇数局有审判者。左邻线索可能有假。'),
-    text('p','玫瑰为红，野兽为蓝，两族人数相等。私密线索只对你可见，可能与真实身份不同。'),
-    text('p','每人可亮一次等级。1、5、6 另有两枚本族标记，2、3、4 有两个问号，7、8、9 各有一枚本族标记和一个问号。'),
-    text('p','伤痕显示等级数字、玫瑰图标、狼首图标（野兽）或 ?（未知）。✝ 为审判者。'),
-    text('p','座位左上角为你的阵营标记（仅自己可见，下拉选择玫瑰/野兽/未知）；右上角为该玩家最近动作：攻击、被攻击、传刀、挡刀、申请挡刀、请求挡刀。'),
-    ...roles.map((role,i) => text('p', token(i) + ' · ' + skills[i])));
+  if (!$('roles').childElementCount) {
+    for (const button of document.querySelectorAll('#bb .bb-tools button')) {
+      const modal = document.getElementById(button.getAttribute('aria-controls'));
+      button.onclick = () => {
+        modal.showModal();
+        const scroll = modal.querySelector('.bb-scroll');
+        scroll.scrollTop = scroll === $('log') ? scroll.scrollHeight : 0;
+      };
+      modal.onclick = event => { if (event.target === modal) modal.close(); };
+    }
+    for (const rank of [...roles.keys()].slice(1).concat(0)) {
+      $('roles').append(el('article', {}, [
+        el('i', { class:'bb-role-icon', style:'--rank:' + rank, 'aria-hidden':'true' }),
+        el('div', {}, [
+          el('h3', {}, [roles[rank], text('span', rank ? '等级 ' + rank : '特殊 · 奇数局')]),
+          roleClues(rank, el, clanIcon),
+          text('p', skills[rank]),
+        ]),
+      ]));
+    }
+    $('rules').append(
+      text('p','短匕持有者攻击或传匕。受伤亮一枚代币，第四伤立即被捕。挡刀者必须亮等级并接匕。仅攻击中亮等级可发动技能。'),
+      text('p','受袭后同时决定是否请求或提供挡刀，10 秒未选视为否。受击者可在报名者中选一人或拒绝。已亮等级者不能报名。'),
+      text('p','匕首形座号表示持刀者，座位上方的圆形阵营徽记是私密开局线索。装备标签位于座位下方。'),
+      text('p','族长为本族数字最小者，羽笔生效后改为最大者。捕获敌方族长才获胜，误捕则输。奇数局有审判者。左邻线索可能有假。'),
+      text('p','玫瑰为红，野兽为蓝，两族人数相等。私密线索只对你可见，可能与真实身份不同。'),
+      text('p','每人可亮一次等级。1、5、6 另有两枚本族标记，2、3、4 有两个问号，7、8、9 各有一枚本族标记和一个问号。'),
+      text('p','伤痕显示等级数字、玫瑰图标、狼首图标（野兽）或 ?（未知）。✝ 为审判者。'),
+      text('p','座位从正上方按号顺时针排列，闹钟提示谁需要操作。点击座位下方的阵营标签记录私人推断。未知、玫瑰、野兽三选一。'));
+  }
   const history = $('log');
-  const offset = history.scrollTop;
-  history.replaceChildren(...G.log.map(line => text('div', line)));
-  history.scrollTop = offset;
+  // 服务端最新记录在前。保留重叠的行，日志达到上限时只移除过期记录。
+  const lines = G.log.slice().reverse();
+  const previous = Array.from(history.children, row => row.textContent);
+  let kept = Math.min(previous.length, lines.length);
+  while (kept && !previous.slice(-kept).every((line, i) => line === lines[i])) kept--;
+  if (kept !== previous.length || kept !== lines.length) {
+    const follow = history.scrollHeight - history.clientHeight - history.scrollTop <= 2;
+    while (history.childElementCount > kept) history.firstElementChild.remove();
+    history.append(...lines.slice(kept).map(line => text('div', line)));
+    if (follow) history.scrollTop = history.scrollHeight;
+  }
   $('chat').hidden = !!r;
   $('chat').onsubmit = event => {
     event.preventDefault();

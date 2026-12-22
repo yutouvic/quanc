@@ -9,7 +9,7 @@ const LABELS = {
 const TIERS = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
 const ACTIONS = { take: '拿取了宝石', reserve: '预留了发展卡', buy: '购买了发展卡', pass: '跳过了回合' };
 
-export function createSplendorRenderer({ el, backToLobbyButton }) {
+export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
   let selectedGems = [];
   let returned = {};
   let selectedCard = null;
@@ -211,7 +211,6 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
     const redraw = () => render(state, root, moves, names);
     const focusKey = root.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const openDeeds = new Set([...root.querySelectorAll('.sp-deeds[open]')].map(node => node.dataset.player));
-    const activeName = name(ctx.currentPlayer);
     const availableCount = Math.min(3, availableColors(G.bank).length);
     const heldCount = tokenCount(player.tokens);
 
@@ -231,15 +230,6 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
     }
 
     get('target').textContent = WIN_PRESTIGE;
-    get('round').textContent = G.finalRound ? `第 ${G.round} 轮 · 最后一轮` : `第 ${G.round} 轮`;
-    get('turn').textContent = G.results ? '本局已结算' : active ? '轮到你了' : `${activeName} 的回合`;
-    let hint = '行动三选一：\n1、拿取宝石。\n2、购买1张发展卡。\n3、预留1张发展卡(包含暗抽)，并拿取1枚黄金。';
-    if (G.step === 'return') hint = `请退回 ${heldCount - TOKEN_LIMIT} 枚筹码`;
-    if (G.step === 'noble') hint = '请选择来访的贵族';
-    if (G.step === 'confirm') hint = '本回合行动已完成，请确认结束回合';
-    const status = get('status');
-    status.classList.toggle('sp-action-options', canAct);
-    status.textContent = G.results || !isMyTurn ? '' : (state.isConnected ? hint : '连接中…');
     const turnActions = get('turn-actions');
     turnActions.hidden = !active;
     turnActions.replaceChildren(...(active ? [
@@ -382,6 +372,7 @@ export function createSplendorRenderer({ el, backToLobbyButton }) {
         class: `sp-player territory${isCurrent ? ' active' : ''}`,
         'data-turn-text': isCurrent ? (isMe ? '轮到你了' : '该玩家行动中') : '',
       }, [
+        ...(isCurrent ? [turnClock()] : []),
         el('details', { class: 'sp-deeds', 'data-player': id, open: openDeeds.has(id) }, [
           el('summary', { class: 'sp-ledger-summary', 'data-focus': `ledger-${id}` }, [
             el('span', { class: 'sp-ledger-identity' }, [

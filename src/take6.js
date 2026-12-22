@@ -1,3 +1,5 @@
+import { readyBots } from './lobby.js';
+
 /**
  * src/take6.js
  * 《谁是牛头王》（Take 6!）游戏核心逻辑（boardgame.io Game 对象）。
@@ -160,7 +162,7 @@ function placeCard(G, pick, columnIndex, takeColumn) {
 }
 
 /** 按亮牌顺序结算，必要时暂停等待玩家选列。 */
-function resolveRound(G, random, events) {
+function resolveRound(G, random) {
   const { cards, placements } = G.reveal;
   for (const pick of cards.slice(placements.length)) {
     const placement = findPlacement(pick.card.number, G.rows);
@@ -172,7 +174,7 @@ function resolveRound(G, random, events) {
   }
 
   if (G.playOrder.every(id => G.players[id].hand.length === 0)) {
-    endRound(G, random, events);
+    endRound(G, random);
   }
 }
 
@@ -180,7 +182,7 @@ function resolveRound(G, random, events) {
  * 一轮结束：记录本轮结算、检查是否有人累计 ≥ 66 → 游戏结束；
  * 否则重新发牌、重设牌阵起始，开始下一轮。
  */
-function endRound(G, random, events) {
+function endRound(G, random) {
   const roundScores = {};
   for (const id of G.playOrder) {
     roundScores[id] = G.players[id].totalBulls;
@@ -212,7 +214,7 @@ function endRound(G, random, events) {
     };
     G.ended = true;
     G.log.push(`🎉 游戏结束！获胜者：${winners.map((w) => `玩家 ${pLabel(w)}`).join('、')}（累计 ${minBulls} 个牛头，最少者获胜）。`);
-    events.endPhase();
+    // 保持 play 阶段，让所有座位仍可从结算界面返回大厅。
     return;
   }
 
@@ -341,7 +343,7 @@ export const Take6Game = {
      */
     pickCard: {
       client: false,
-      move: ({ G, ctx, playerID, events, random }, cardIndex) => {
+      move: ({ G, ctx, playerID, random }, cardIndex) => {
         if (ctx.phase !== 'play') return INVALID_MOVE;
         if (G.ended) return INVALID_MOVE;
         if (G.mustChooseColumn) return INVALID_MOVE; // 有人需要选列收牌时，其他人不能选牌
@@ -356,7 +358,7 @@ export const Take6Game = {
 
         if (allPicked(G)) {
           startReveal(G);
-          resolveRound(G, random, events);
+          resolveRound(G, random);
         }
         return undefined;
       },
@@ -368,7 +370,7 @@ export const Take6Game = {
      */
     chooseColumn: {
       client: false,
-      move: ({ G, ctx, playerID, events, random }, columnIndex) => {
+      move: ({ G, ctx, playerID, random }, columnIndex) => {
         if (ctx.phase !== 'play') return INVALID_MOVE;
         if (G.ended) return INVALID_MOVE;
         if (!G.mustChooseColumn || G.mustChooseColumn.playerID !== playerID) return INVALID_MOVE;
@@ -381,7 +383,7 @@ export const Take6Game = {
         const pick = G.reveal.cards[G.reveal.placements.length];
         placeCard(G, pick, columnIndex, true);
         G.mustChooseColumn = null;
-        resolveRound(G, random, events);
+        resolveRound(G, random);
         return undefined;
       },
     },
@@ -397,6 +399,7 @@ export const Take6Game = {
       const fresh = freshTake6G(ctx, endedByHost
         ? '房主已结束本局，房间已重置，可开始新一局。'
         : '本局已结束，房间已重置，可开始新一局。');
+      readyBots(fresh.lobby, G.lobby.botIDs);
       for (const k of Object.keys(G)) delete G[k];
       Object.assign(G, fresh);
       G.hostID = hostID;

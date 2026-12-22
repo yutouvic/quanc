@@ -12,6 +12,9 @@
  */
 
 import { choices as roseChoices, blade, roseView } from './blades-rose.js';
+import { red7Actions, red7Strategy } from './bots/red7.js';
+import { regicideActions, regicideStrategy } from './bots/regicide.js';
+import { take6Bot } from './bots/take6.js';
 import { bloodBot } from './bots/blood-bound.js';
 import { actions as deadMansDrawActions } from './dead-mans-draw.js';
 import { deadMansDrawStrategy } from './bots/dead-mans-draw.js';
@@ -338,7 +341,19 @@ function enumerateSplendor(G, ctx, playerID) {
   return actions;
 }
 
+function turnBot(actions, strategy) {
+  const active = (G, ctx) => ctx.phase === 'play' && !G.ended;
+  return {
+    enumerate: (G, ctx, id) => active(G, ctx) && ctx.currentPlayer === id ? actions(G, id) : [],
+    getActor: (G, ctx, ids) => active(G, ctx) && ids.includes(ctx.currentPlayer) ? ctx.currentPlayer : null,
+    strategy,
+  };
+}
+
 const BOTS = {
+  red7: turnBot(red7Actions, red7Strategy),
+  regicide: turnBot(regicideActions, regicideStrategy),
+  take6: take6Bot,
   blades_rose: {
     enumerate: (G, ctx, id) => roseChoices(G, id).map(value => ({ move:'choose', args:[value] })),
     getActor: (G, ctx, ids) => ctx.phase !== 'play' ? null : G.step === 'claim'

@@ -1,5 +1,6 @@
 import { readyBots } from './lobby.js';
 
+export const ATTACK_MS = 1500;
 export const RESPONSE_MS = 10_000;
 export const roles = ['审判者','长老','刺客','弄臣','炼金术士','灵媒','守护者','狂战士','法师','交际花'];
 export const clans = { rose: '玫瑰', beast: '野兽', order: '秘密结社', unknown: '未知' };
@@ -30,21 +31,26 @@ export function printedClues(rank, clan) {
 }
 
 // Keep duplicate slots here. Only the action list merges identical choices.
-export function remainingClues(p) {
+export function clueSlots(p) {
   const { rank, clan } = p.card;
-  const spent = p.tokens.filter(t => typeof t === 'string');
-  if (p.staff || !rank) return Array(2 - spent.length).fill(p.staff ? 'unknown' : 'wild');
-  const slots = printedClues(rank, clan);
-  for (const t of spent) {
-    const index = slots.indexOf(t);
-    // Older games could reveal any affiliation. Each existing wound still uses a slot.
-    slots.splice(index === -1 ? 0 : index, 1);
+  const kinds = rank ? printedClues(rank, clan) : ['wild','wild'];
+  const slots = kinds.map(kind => ({ kind, spent:false }));
+  for (const t of p.tokens) {
+    if (typeof t !== 'string') continue;
+    const slot = slots.find(s => !s.spent && s.kind === t) || slots.find(s => !s.spent);
+    if (slot) Object.assign(slot, { kind:t, spent:true });
   }
+  // A staff changes only the unrevealed clues.
+  if (p.staff) for (const slot of slots) if (!slot.spent) slot.kind = 'unknown';
   return slots;
 }
 
+export function remainingClues(p) {
+  return clueSlots(p).filter(s => !s.spent).map(s => s.kind);
+}
+
 function start({ G, playerID, ctx, random, events }) {
-  const ids = ctx.playOrder.filter(id => G.lobby.ready[id]);
+  const ids = ctx.playOrder.filter(id => G.lobby.ready[id]).sort((a,b) => Number(a) - Number(b));
   if (playerID !== (G.hostID ?? '0') || !ids.includes(playerID) || ids.length < 6) return 'INVALID_MOVE';
   const cards = [];
   const ranks = [1,2,3,4,5,6,7,8,9];
@@ -57,13 +63,12 @@ function start({ G, playerID, ctx, random, events }) {
   }
   if (ids.length % 2) cards.push({ clan: 'order', rank: 0, hint: random.Die(2) === 1 ? 'rose' : 'beast' });
   const deck = random.Shuffle(cards);
-  // 随机座位：洗牌后重新排列玩家顺序，起始持匕者同样随机
-  const seats = random.Shuffle(ids);
-  G.ids = seats;
-  G.players = Object.fromEntries(seats.map((id, i) => [id, {
-    card: deck[i], tokens: [], seen: [], left: seats[(i + 1) % seats.length],
+  // 全桌按房间座号顺时针排列，下一位即面向桌心时的左邻。
+  G.ids = ids;
+  G.players = Object.fromEntries(ids.map((id, i) => [id, {
+    card: deck[i], tokens: [], seen: [], left: ids[(i + 1) % ids.length],
   }]));
-  G.dagger = seats[random.Die(seats.length) - 1];
+  G.dagger = ids[random.Die(ids.length) - 1];
   G.marksHolder = G.dagger;
   G.step = 'act';
   G.startedAt = Date.now();
@@ -84,12 +89,15 @@ export function bloodView({ G, playerID }) {
     if (G.results || id === playerID || me?.seen.includes(id)) pub.card = card;
     if (id === playerID) Object.assign(pub, { seen, left, hint: G.players[left].card.hint, picks: picks || [] });
   }
+  if (!G.attack) return { ...G, players };
+  const now = Date.now();
+  const attack = { ...G.attack, spinMs:Math.max(0, (G.attack.landsAt || 0) - now) };
   if (G.step === 'respond') {
-    const { offers, requested, ...attack } = G.attack;
-    attack.remainingMs = Math.max(0, attack.deadline - Date.now());
-    return { ...G, players, attack };
+    delete attack.offers;
+    delete attack.requested;
+    attack.remainingMs = Math.max(0, attack.deadline - now);
   }
-  return { ...G, players };
+  return { ...G, players, attack };
 }
 
 function capture(G, victim, source) {
@@ -287,10 +295,10 @@ function play({ G, playerID: id }, choice) {
       mark(G, id, 'attack');
       mark(G, target, 'attacked');
       const waiting = G.ids.filter(i => i !== target && i !== id && level(G.players[i]) === undefined);
-      G.attack = { from:id, target, waiting:[], offers:[], requested:false };
+      G.attack = { from:id, target, landsAt:Date.now() + ATTACK_MS, waiting:[], offers:[], requested:false };
       if (G.players[target].fan || !waiting.length) return take(G, target);
       G.attack.waiting = [target, ...waiting];
-      G.attack.deadline = Date.now() + RESPONSE_MS;
+      G.attack.deadline = G.attack.landsAt + RESPONSE_MS;
       G.step = 'respond';
       return;
     }

@@ -70,6 +70,7 @@ body:has(#splendor-root):not(.lobby-home):not(.library-home) {
   align-content: end;
   gap: 8px;
   min-height: 168px;
+  margin-bottom: 8px;
   padding: clamp(18px, 3vw, 32px);
   color: #fff1d4;
   border: 1px solid #97673c;
@@ -110,33 +111,6 @@ body:has(#splendor-root):not(.lobby-home):not(.library-home) {
 .sp-banner-score strong {
   font: 700 1.55rem Georgia, serif;
   color: #ffdc9d;
-}
-
-.sp-turnbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  padding: 11px 14px;
-  margin: 9px 0 14px;
-  color: #fff4e1;
-  background: var(--sp-teal);
-  border-radius: 4px 4px 12px 12px;
-  font-size: .88rem;
-}
-.sp-turnbar > :first-child {
-  color: #fff1c9;
-  border: 1px solid #c9ab74;
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-#sp-status { color: #e9e7d7; }
-#sp-status:empty { display: none; }
-.sp-action-options {
-  flex-basis: 100%;
-  white-space: pre-line;
-  font-size: clamp(.72rem, 3.6vw, .82rem);
-  line-height: 1.5;
 }
 
 .sp-turn-actions {
@@ -463,7 +437,7 @@ button.sp-deck:hover { filter: brightness(1.12); }
 }
 .sp-noble.sp-claim:hover { background: #caddb9; }
 .sp-claim-label { color: #24493d; font-weight: 700; }
-.sp-players { display: grid; gap: 6px; padding-top: 2px; }
+.sp-players { display: grid; gap: 20px; padding-top: 15px; }
 #splendor-root .sp-player.territory {
   min-width: 0;
   border: 1px solid #dec5a0;
