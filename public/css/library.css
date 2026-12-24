@@ -1038,3 +1038,52 @@ body.library-home #join-dialog #join-status { color: #e0a090; }
   #lobby.lobby-deco .ma-edition-option { font-size: 12px; gap: 3px; }
   #lobby.lobby-deco .room-action > .btn { font-size: 13px; }
 }
+
+/* 等待室 · 机器人数量 */
+#lobby.lobby-deco .room-action > .btn-start { min-width: 8em; white-space: nowrap; }
+#lobby.lobby-deco .bot-controls {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+#lobby.lobby-deco .bot-controls .btn-bot {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 14px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.bot-stepper {
+  display: flex;
+  border: 1px solid rgba(216, 178, 94, .42);
+  background: rgba(0, 0, 0, .2);
+  color: #f0d89a;
+}
+.bot-stepper button, #bot-count {
+  box-sizing: border-box;
+  width: 40px;
+  min-height: 46px;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 20px;
+  text-align: center;
+}
+.bot-stepper button { cursor: pointer; }
+.bot-stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.bot-stepper button:hover:enabled { background: rgba(216, 178, 94, .14); }
+#bot-count {
+  appearance: textfield;
+  border-inline: 1px solid rgba(216, 178, 94, .25);
+  font-size: 16px;
+}
+#bot-count::-webkit-inner-spin-button, #bot-count::-webkit-outer-spin-button { appearance: none; margin: 0; }
+@media (max-width: 560px) {
+  #lobby.lobby-deco .bot-controls { flex-basis: 100%; }
+  #lobby.lobby-deco .bot-controls .btn-bot { font-size: 13px; padding-inline: 4px; }
+}

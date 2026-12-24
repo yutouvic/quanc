@@ -90,15 +90,28 @@ export function choices(G, id) {
   }
 }
 
-// Public action records contain participation and effects, never private cards.
+// Shared by seat badges and public action records. Never use private roles or clues here.
+export function actionStatus(G, id) {
+  if (G.randomSeat === id) return '随机';
+  if (G.forced?.includes(id)) return '必出';
+  if (G.pair?.includes(id)) {
+    const first = G.order.find(player => G.pair.includes(player));
+    return id === first ? '同行' : '跟随' + (Number(first) + 1);
+  }
+  switch (G.spell) {
+    case 6: return id === G.owner && G.order.at(-1) === id ? '最后' : '';
+    case 7: return id === G.spellTarget ? '赐予' : '';
+    case 9: return id === G.owner ? '调查' : '';
+    case 10: return G.step === 'replace' && id === G.actor ? '换牌' : '';
+    case 11: return id === G.spellTarget ? '被窥' : '';
+    default: return '';
+  }
+}
+
 function recordAction(G, id, played, extra = []) {
   const tags = [...extra];
-  if (!extra.includes('重选')) {
-    if (G.randomSeat === id) tags.push('随机');
-    if (G.forced.includes(id)) tags.push('必出');
-    if (follow(G,id) !== undefined) tags.push('跟随' + seat(G.pair.find(i => i !== id)));
-    if (G.spell === 6 && G.order.at(-1) === id && id === G.owner) tags.push('末位');
-  }
+  const status = actionStatus(G,id);
+  if (status && status !== '同行' && status !== '调查') tags.push(status);
   (G.actions ??= []).push({id, played, tags});
 }
 
@@ -136,6 +149,7 @@ function settle(G, random) {
   G.step = 'coin';
   G.actor = G.coin;
   G.spell = null;
+  G.spellTarget = null;
   G.forced = [];
   G.pair = [];
   G.randomSeat = null;
@@ -167,6 +181,7 @@ function activate(G, id, random) {
   G.owner = G.coin = G.actor = id;
   p.used = true;
   G.spell = p.crystal;
+  G.spellTarget = null;
   G.crystals.push(G.spell);
   G.usage = '';
   G.actions = [];
@@ -212,8 +227,12 @@ function choose({ G, playerID:id, random }, value) {
           G.pair.push(value);
           if (G.pair.length === 1) return;
           break;
-        case 7: target.hand.push('幽魂'); break;
+        case 7:
+          G.spellTarget = value;
+          target.hand.push('幽魂');
+          break;
         case 11:
+          G.spellTarget = value;
           p.clues.push('第' + G.round + '轮 · ' + seat(value) + '手中有' + target.hand[random.Die(target.hand.length)-1]);
           break;
         default: G.forced.push(value);
@@ -235,7 +254,7 @@ function choose({ G, playerID:id, random }, value) {
   if (G.step === 'replace') {
     p.hand.push(G.plays[id]);
     G.plays[id] = card;
-    recordAction(G,id,true,['重选']);
+    recordAction(G,id,true);
     return settle(G,random);
   }
   recordAction(G,id,Boolean(card));

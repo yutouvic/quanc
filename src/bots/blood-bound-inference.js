@@ -76,6 +76,9 @@ export function inferTable(view, id) {
   const orders = ids.length % 2 ? seats.flatMap(({ p, hint }, i) =>
     compatible(p, hint, 'order', 0) ? [{ bit:1 << i, weight:hint ? .5 : 1 }] : []) : [{ bit:0, weight:1 }];
   const estimates = ids.map(() => ({ rose:0, beast:0, order:0, roseChief:0, beastChief:0 }));
+  // Only the Inquisitor needs the joint probability of two opposing chiefs.
+  // Multiplying their marginal probabilities could pair two members of the same clan.
+  const pairs = me.card.clan === 'order' ? ids.map(() => new Float64Array(ids.length)) : null;
   let total = 0;
   for (const { bit, weight } of orders) {
     for (const [mask, rose] of roses) {
@@ -84,6 +87,15 @@ export function inferTable(view, id) {
       if (!beast) continue;
       const mass = weight * rose.count * beast.count;
       total += mass;
+      if (pairs) {
+        rose.chiefs.forEach((r, i) => {
+          if (!r) return;
+          beast.chiefs.forEach((b, j) => {
+            pairs[i][j] += weight * r * b;
+            pairs[j][i] += weight * r * b;
+          });
+        });
+      }
       estimates.forEach((e, i) => {
         const seat = 1 << i;
         if (seat === bit) e.order += mass;
@@ -101,6 +113,7 @@ export function inferTable(view, id) {
   return Object.fromEntries(ids.map((i,k) => {
     const e = estimates[k];
     for (const key in e) e[key] /= total;
+    if (pairs) e.opposingChief = Object.fromEntries(ids.map((j,l) => [j, pairs[k][l] / total]));
     return [i,e];
   }));
 }

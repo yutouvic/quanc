@@ -1,7 +1,7 @@
-import { ATTACK_MS, RESPONSE_MS, roles, clans, level, choices, clanSize, clueSlots } from './blood-bound.js';
+import { ATTACK_MS, RESPONSE_MS, roles, clans, level, choices, clanSize, curseCount, clueSlots } from './blood-bound.js';
 
 const skills = [
-  '依次选择四人，第一人得真诅咒，其余为假。你被捕或胜方族长持有真诅咒时独胜。不能攻击三伤者。',
+  '先发 1 枚真咒，再将假咒分给其他人，每人限 1 枚。你被捕或胜方族长持有真咒时独胜。不能攻击三伤者。',
   '拿羽笔，本族改由等级数字最大者担任族长。',
   '令一人受两伤，并把短匕交给对方。',
   '秘密查看两人身份。你的邻座线索显示敌族。',
@@ -12,6 +12,14 @@ const skills = [
   '给自己和一人法杖。持杖者的从属线索只能亮未知。',
   '给一人扇子。持扇者被攻击时不能请求挡刀。',
 ];
+function skillDescription(rank, count) {
+  if (rank !== 0) return skills[rank];
+  const total = curseCount(count);
+  const quota = total ? '本局 ' + count + ' 人，假咒 ' + (total - 1) + ' 枚。'
+    : '仅奇数局出场。7、9、11 人局分别有 1、2、3 枚假咒。';
+  return quota + skills[0];
+}
+
 const labels = {
   attack:'攻击', pass:'传匕', take:'不接受，自己承伤', accept:'选择挡刀者',
   rank:'亮等级', unknown:'亮未知', rose:'亮玫瑰', beast:'亮野兽',
@@ -183,7 +191,7 @@ function prompt(G, me) {
     case 'skill': {
       if (G.dagger === me) {
         const p = G.players[me];
-        if (!p.card.rank) return p.picks.length ? '分配假诅咒 · 剩余 ' + (4 - p.picks.length) : '选择真诅咒持有者';
+        if (!p.card.rank) return p.picks.length ? '分配假诅咒 · 剩余 ' + (curseCount(G.ids.length) - p.picks.length) : '选择真诅咒持有者';
         if (p.card.rank === 3) return '选择窥视对象 · ' + (p.picks.length + 1) + '/2';
       }
       return roles[level(G.players[G.dagger])] + '决定是否发动技能';
@@ -245,6 +253,112 @@ function editLabel(table, id, name, el) {
   dialog.showModal();
 }
 
+function roleIcon(rank, el) {
+  return el('i', { class:'bb-role-icon', style:'--rank:' + rank, 'aria-hidden':'true' });
+}
+
+function skillPanel(G, self, moves, connected, client, names, el, text, clanIcon) {
+  const healing = G.step === 'heal';
+  const rank = healing ? 4 : self.card.rank;
+  const picks = self.picks || [];
+  const action = moves[0].split(':')[0];
+  const title = healing ? '治疗 · 收回一枚标记'
+    : rank === 0 ? (picks.length ? '分配假诅咒' : '分配真诅咒')
+    : rank === 4 ? '炼金术 · 选择效果' : rank === 1 ? '族长交接' : labels[action] + ' · 选择目标';
+  const total = rank === 0 ? curseCount(G.ids.length) : rank === 3 ? 2 : 1;
+  const box = el('section', { class:'bb-skill', 'aria-label':'技能操作', 'aria-live':'polite' }, [
+    el('div', { class:'bb-skill-head' }, [
+      roleIcon(rank, el), text('strong', connected ? title : '正在重新连接…'),
+      ...(total > 1 ? [text('span', (picks.length + 1) + ' / ' + total)] : []),
+    ]),
+  ]);
+  if (picks.length) box.append(text('p', picks.map((id,i) =>
+    (rank === 0 ? (i ? '假咒 ' : '真咒 ') : '已选 ') + no(id)).join(' · ')));
+  if (action === 'harm') {
+    const target = G.attack.target;
+    box.append(text('p', no(target) + ' ' + names.get(target) + ' · 现有 ' + G.players[target].tokens.length + ' 伤'));
+  }
+  const grid = el('div', { class:'bb-skill-grid' });
+  box.append(grid);
+  for (const move of moves) {
+    const [kind, target] = move.split(':');
+    const button = el('button', { type:'button', class:'bb-do ' + kind, disabled:!connected,
+      onClick:() => client.moves.choose(move) });
+    if (kind === 'skip') {
+      button.textContent = labels.skip;
+      box.append(button);
+    } else if (kind === 'return') {
+      const clue = self.tokens[target];
+      const icon = ['rose','beast'].includes(clue) ? clanIcon(clue)
+        : text('i', clue === 'unknown' ? '?' : String(clue || '✝'));
+      button.append(icon, text('b', typeof clue === 'number' ? roles[clue] : clans[clue]));
+      button.title = '收回' + token(clue);
+      grid.append(button);
+    } else if (kind === 'quill') {
+      button.textContent = '拿取羽笔 · 转移族长';
+      grid.append(button);
+    } else {
+      const wounds = G.players[target].tokens.length;
+      const damage = kind === 'strike' ? 2 : ['force','harm','revenge'].includes(kind) ? 1 : 0;
+      const lethal = wounds + damage >= 4;
+      const info = lethal ? '将被捕' : kind === 'heal' ? '治疗 1 伤'
+        : kind === 'harm' ? '造成 1 伤' : '现有 ' + wounds + ' 伤';
+      const name = names.get(target) || '玩家';
+      button.title = (rank === 4 ? labels[kind] : title) + ' · ' + no(target) + ' ' + name + ' · ' + info;
+      button.setAttribute('aria-label', button.title);
+      if (lethal) button.classList.add('lethal');
+      button.append(text('i', no(target)), text('b', name), text('span', info));
+      grid.append(button);
+    }
+  }
+  return box;
+}
+
+function settlement(G, me, name, names, el, text, clanIcon, back) {
+  const r = G.results;
+  const won = r.winners.includes(me);
+  const emblem = clan => clan === 'order' ? text('span','✝') : clanIcon(clan);
+  const banner = el('header', { class:'bb-verdict bb-' + r.winner }, [
+    el('div', { class:'bb-emblem' }, [emblem(r.winner)]),
+    el('div', {}, [
+      text('small', '第 ' + G.turn + ' 回合 · ' + (won ? '你赢了' : '你落败了')),
+      text('h2', r.winner === 'order' ? '审判者独胜' : clans[r.winner] + '氏族获胜'),
+      text('p', r.reason),
+    ]),
+    back(),
+  ]);
+  const groups = el('div', { class:'bb-rosters' });
+  const sides = [...new Set([r.winner, 'rose', 'beast', 'order'])];
+  for (const side of sides) {
+    const members = G.ids.filter(id => G.players[id].card.clan === side)
+      .sort((a,b) => G.players[a].card.rank - G.players[b].card.rank);
+    if (!members.length) continue;
+    const group = el('section', { class:'bb-roster bb-' + side }, [
+      el('h3', {}, [emblem(side), clans[side], text('span', members.length + ' 人'),
+        ...(side === r.winner ? [text('b','胜方')] : [])]),
+    ]);
+    for (const id of members) {
+      const p = G.players[id];
+      const rank = p.card.rank;
+      const marks = el('div', { class:'bb-result-marks' });
+      if (r.chiefs[side] === id) marks.append(text('span','族长','chief'));
+      if (id === r.victim) marks.append(text('span','被捕','victim'));
+      if (id === r.source) marks.append(text('span','捕获者','source'));
+      if (p.curse) marks.append(text('span', p.curse === 'true' ? '真咒' : '假咒', 'curse-' + p.curse));
+      group.append(el('div', { class:'bb-result-row' + (id === me ? ' mine' : '') }, [
+        text('i', no(id)), el('b', { text:names.get(id) || '玩家', title:name(id) }),
+        ...(id === me ? [text('em','你')] : []),
+        el('span', { class:'bb-result-role' }, [roleIcon(rank, el), (rank ? rank + ' · ' : '') + roles[rank]]),
+        marks,
+      ]));
+    }
+    groups.append(group);
+  }
+  return [banner, el('div', { class:'bb-capture' }, [
+    text('b', name(r.source)), text('span','捕获'), text('b', name(r.victim)),
+  ]), groups];
+}
+
 export function renderBloodBound({ G, playerID: me, isConnected }, client, names, el, back) {
   const $ = id => document.getElementById('bb-' + id);
   const text = (tag, value, cls = '') => el(tag, { class: cls, text: value });
@@ -262,8 +376,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
   if (r) table.dataset.ended = '1';
   const headline = r ? clans[r.winner] + '获胜' : name(actor);
   const detail = r ? no(r.source) + '捕获' + no(r.victim) : prompt(G, me);
-  const seatActions = !r && ['skill','heal'].includes(G.step);
-  const actionSeat = move => G.step === 'skill' ? (move.split(':')[1] ?? me) : me;
+  const usingSkill = moves.length > 0 && ['skill','heal'].includes(G.step);
   const targeting = G.step === 'act' && G.dagger === me && isConnected;
   if (!targeting || table.dataset.turn !== String(G.turn)) delete table.dataset.selected;
   table.dataset.turn = G.turn;
@@ -363,79 +476,31 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
       }));
     }
     seat.append(footer);
-    if (seatActions) {
-      const localMoves = moves.filter(move => actionSeat(move) === id);
-      if (localMoves.length) {
-        seat.classList.add('bb-seat-acting');
-        const actions = el('div', { class:'bb-options bb-seat-actions', 'aria-label':name(id) + '的操作' });
-        for (const move of localMoves) {
-          const [action, index] = move.split(':');
-          const clue = action === 'return' ? self.tokens[index] : action;
-          const label = labels[action] + (action === 'return' ? ' ' + token(clue) : '');
-          actions.append(el('button', {
-            class:action + (action === 'return' ? ' ' + clue : ''), disabled:!isConnected,
-            title:label + ' · ' + name(id),
-            onClick: event => { event.stopPropagation(); client.moves.choose(move); },
-          }, [
-            ...(['rose','beast'].includes(clue) ? [clanIcon(clue)] : []), label,
-          ]));
-        }
-        seat.append(actions);
-      }
-    }
     orbit.append(seat);
   });
   animateAttack(table, G, positions, el);
-  $('secret').replaceChildren(...(r ? [
-    text('h2', r.winners.includes(me) ? '你赢了' : '你落败了'), text('p', r.reason),
-    text('p', '胜者 · ' + r.winners.map(no).join('、')),
-    ...[...G.ids].sort((a, b) => {
-      const clanOrder = { rose:0, beast:1, order:2 };
-      const left = G.players[a].card;
-      const right = G.players[b].card;
-      return clanOrder[left.clan] - clanOrder[right.clan] || left.rank - right.rank;
-    }).map(id => {
-      const p = G.players[id];
-      const chief = Object.values(r.chiefs).includes(id);
-      return el('div', { class:'bb-result-row bb-' + p.card.clan }, [
-        el('span', { class:'bb-result-player' }, [
-          text('i', no(id), 'bb-result-seat'),
-          text('b', names.get(id) || '', 'bb-result-name'),
-        ]),
-        el('span', { class:'bb-result-identity' }, [
-          el('span', { class:'bb-result-clan', title:clans[p.card.clan] }, [
-            ['rose','beast'].includes(p.card.clan) ? clanIcon(p.card.clan)
-              : el('span', { role:'img', 'aria-label':clans[p.card.clan], text:'✝' }),
-          ]),
-          el('b', { class:'bb-result-role' }, [
-            text('i', String(p.card.rank || '✝'), 'bb-result-rank'),
-            text('span', roles[p.card.rank] || '审判者'),
-          ]),
-        ]),
-        el('span', { class:'bb-result-marks' }, [
-          ...(chief ? [text('span', '族长', 'bb-result-chief')] : []),
-          ...(id === r.victim ? [text('span', '被捕', 'bb-result-victim')] : []),
-          ...(id === r.source ? [text('span', '凶手', 'bb-result-killer')] : []),
-          ...(p.curse ? [text('span', p.curse === 'true' ? '真咒' : '假咒', 'bb-result-curse ' + p.curse)] : []),
-        ]),
-      ]);
-    }),
-    back(),
-  ] : [
+  $('secret').classList.toggle('bb-settlement', !!r);
+  $('secret').replaceChildren(...(r ? settlement(G, me, name, names, el, text, clanIcon, back) : [
     text('small','私人情报  /  仅你可见'), el('h2', { class:'bb-clan-label bb-' + self.card.clan }, [
       ...(['rose','beast'].includes(self.card.clan) ? [clanIcon(self.card.clan)] : []), identity(self),
-    ]), text('p', skills[self.card.rank]),
+    ]), text('p', skillDescription(self.card.rank, n)),
+    ...(usingSkill ? [skillPanel(G, self, moves, isConnected, client, names, el, text, clanIcon)] : []),
     clueButtons(self, isConnected && G.step === 'reveal' ? moves : [], client, el, clanIcon),
     el('div', { class:'bb-intel' }, [name(self.left) + ' · 开局线索', hintBadge()]),
     ...self.seen.map(id => text('div', name(id) + ' · ' + identity(G.players[id]), 'bb-intel bb-' + G.players[id].card.clan)),
   ]));
+  const skillKey = usingSkill ? G.turn + '-' + G.step : '';
+  if (usingSkill && table.dataset.skill !== skillKey) {
+    $('secret').querySelector('.bb-skill').scrollIntoView({ block:'nearest' });
+  }
+  table.dataset.skill = skillKey;
   if (G.step === 'reveal' && moves.length && table.dataset.reveal !== String(G.turn)) {
     table.dataset.reveal = G.turn;
     $('secret').querySelector('.bb-clues').scrollIntoView({ block:'nearest' });
   }
   const panel = $('actions');
   panel.replaceChildren();
-  if (!r) {
+  if (!r && !usingSkill) {
     panel.append(text('h3', !isConnected ? '正在重新连接…' : moves.length ? '轮到你了 · ' + detail : '等待 ' + headline + ' · ' + detail));
     if (G.attack && G.players[G.attack.target].tokens.length === 3 && ['offers','respond'].includes(G.step))
       panel.append(text('p', '注意：目标再受一伤就会被捕！'));
@@ -446,26 +511,24 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
         else if (G.players[selected].tokens.length === 3) panel.append(text('p','再受一伤就会被捕，误捕将直接落败。'));
       } else panel.append(text('p','选中座位后可以攻击或传匕。点击另一座位可更换目标。'));
     }
-    const groups = new Map();
-    for (const move of targeting || G.step === 'respond' || G.step === 'reveal' || seatActions ? [] : moves) {
-      const [action,id] = move.split(':');
-      const key = id && action !== 'return' ? action : '';
-      if (!groups.has(key)) {
-        const group = el('div', { class:'bb-options' });
-        if (key) group.append(text('b', labels[key]));
-        groups.set(key, group);
-        panel.append(group);
+    if (G.step === 'offers' && moves.length) {
+      const group = el('div', { class:'bb-options' }, [text('b', labels.accept)]);
+      for (const move of moves) {
+        const [,id] = move.split(':');
+        group.append(el('button', { text:id ? name(id) : labels.take, disabled:!isConnected,
+          onClick:() => client.moves.choose(move) }));
       }
-      const label = key ? name(id) : labels[action] + (id ? ' ' + token(self.tokens[id]) : '');
-      groups.get(key).append(el('button', { text:label, class:action + (action === 'return' ? ' ' + self.tokens[id] : ''), disabled:!isConnected,
-        onClick: () => client.moves.choose(move) }));
+      panel.append(group);
     }
   }
   if (G.step === 'offers' && moves.length && table.dataset.offers !== String(G.turn)) {
     table.dataset.offers = G.turn;
     panel.scrollIntoView({ block:'nearest' });
   }
-  if (!$('roles').childElementCount) {
+  if ($('roles').dataset.count !== String(n)) {
+    $('roles').dataset.count = n;
+    $('roles').replaceChildren();
+    $('rules').replaceChildren();
     for (const button of document.querySelectorAll('#bb .bb-tools button')) {
       const modal = document.getElementById(button.getAttribute('aria-controls'));
       button.onclick = () => {
@@ -477,11 +540,11 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     }
     for (const rank of [...roles.keys()].slice(1).concat(0)) {
       $('roles').append(el('article', {}, [
-        el('i', { class:'bb-role-icon', style:'--rank:' + rank, 'aria-hidden':'true' }),
+        roleIcon(rank, el),
         el('div', {}, [
           el('h3', {}, [roles[rank], text('span', rank ? '等级 ' + rank : '特殊 · 奇数局')]),
           roleClues(rank, el, clanIcon),
-          text('p', skills[rank]),
+          text('p', skillDescription(rank, n)),
         ]),
       ]));
     }

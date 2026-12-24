@@ -119,6 +119,9 @@
 }
 
 /* ========== Red7 规则区 / 画布 ========== */
+.table.r7-rule-area { gap: 6px; }
+.r7-rule-area > .section-label-canvas { margin-bottom: 0; }
+
 .r7-rule {
   --c: #e53935;
   display: flex; align-items: center; gap: 10px;
@@ -138,7 +141,6 @@
 .r7-rule-text { font-size: 14px; font-weight: 700; }
 
 /* 规则一览（7 种颜色规则，当前规则高亮）：紧贴上方当前规则条 */
-.r7-rule-list { margin-top: -2px; }
 .r7-rules { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .r7-rule-card {
   --c: #888;
@@ -157,12 +159,13 @@
 .r7-rule-card-name { font-size: 12px; font-weight: 800; }
 .r7-rule-card-desc { font-size: 10px; opacity: 0.85; }
 
-.r7-canvas { margin-top: 4px; }
-.r7-canvas-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.r7-disclosure-toggle { cursor: pointer; font-size: 13px; font-weight: 700; }
+#game .r7-rule-area details[open] > .r7-disclosure-toggle { margin-bottom: 4px; }
+.r7-rule-list > .r7-rule-hint { margin-top: 4px; }
+.r7-canvas-cards { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* 规则一览下方的比较规则提示 */
 .r7-rule-hint {
-  margin-top: 6px;
   font-size: 12px;
   line-height: 1.5;
   color: rgba(242, 234, 216, 0.62);
@@ -300,7 +303,6 @@
 @media (max-width: 480px) {
   .r7-num { font-size: 30px; }
   .r7-color { font-size: 11px; }
-  .r7-card-mini .r7-num { font-size: 22px; }
   .r7-rule { gap: 8px; padding: 7px 10px; }
   .r7-rule-chip { width: 32px; height: 32px; }
   .r7-rule-color { font-size: 15px; }
@@ -641,27 +643,56 @@ body:has(.r7-card) {
 
 /* 手机端：面板与牌再收紧一档，手牌间距略放宽 */
 @media (max-width: 480px) {
-  #game:has(.r7-card) .section-label { margin-bottom: 8px; letter-spacing: .06em; }
-  #game:has(.r7-card) .table-wrap,
-  #game:has(.r7-card) .hand-wrap { padding: 12px; }
-  #game:has(.r7-card) .r7-palette { padding: 8px 9px; border-radius: 14px; }
-  #game:has(.r7-card) .r7-palette .territory-head { margin-bottom: 5px; gap: 4px; }
-  #game:has(.r7-card) .r7-palette .territory-name { font-size: 13px; }
-  #game:has(.r7-card) .r7-palette .r7-hand-count { font-size: 10px; padding: 0 6px; }
+  #game:has(.r7-rule-area) .game-layout { gap: 6px; margin-bottom: 6px; }
+  #game:has(.r7-rule-area) .players { row-gap: 5px; }
+  #game:has(.r7-rule-area) .players:has(> .r7-palette.active) { row-gap: 14px; }
+  #players > .r7-palette { flex-basis: 100%; }
+  .r7-card-mini {
+    --r7-mini-width: 30px;
+    --r7-mini-height: 42px;
+    --r7-mini-number-size: 18px;
+    width: var(--r7-mini-width);
+    height: var(--r7-mini-height);
+  }
+  .r7-card-mini .r7-num { font-size: var(--r7-mini-number-size); }
+  .r7-card-mini .r7-color { font-size: 9px; }
+  #game:has(.r7-card) .section-label { letter-spacing: .06em; }
+  #game:has(.r7-card) .section-label:not(.section-label-canvas) { margin-bottom: 4px; }
+  #game:has(.r7-card) .table-wrap { padding: 12px; }
+  #game:has(.r7-rule-area) .hand-wrap { padding: 8px; }
+  #game:has(.r7-card) .r7-palette { padding: 6px 8px; border-radius: 14px; }
+  #game:has(.r7-card) .r7-palette .territory-head {
+    flex-wrap: nowrap;
+    margin-bottom: 3px;
+    gap: 4px;
+  }
+  #game:has(.r7-card) .r7-palette .territory-name { min-width: 0; font-size: 13px; }
+  #game:has(.r7-card) .r7-palette .player-tag { max-width: 100%; white-space: nowrap; }
+  #game:has(.r7-card) .r7-palette .player-name { overflow: hidden; text-overflow: ellipsis; }
+  #game:has(.r7-card) .r7-palette .r7-head-right { flex: 1 0 auto; white-space: nowrap; }
+  #game:has(.r7-card) .r7-palette .r7-hand-count {
+    order: 1;
+    margin-inline-start: auto;
+    font-size: 10px;
+    padding: 0 6px;
+  }
   #game:has(.r7-card) .r7-palette .r7-badge { font-size: 10px; padding: 0 6px; }
   #game:has(.r7-card) .r7-palette .territory-cards {
-    gap: 5px;
-    min-height: calc(var(--mini-h) + 12px);
-    padding: 6px;
+    gap: 4px;
+    min-height: 50px;
+    padding: 4px;
     border-radius: 11px;
     background-position: right 6px center, 0 0, 0 0;
     background-size: 36px 36px, 12px 12px, auto;
   }
-  #game:has(.r7-card) .r7-palette .r7-card-mini { width: 38px; height: 52px; border-radius: 9px; }
-  #game:has(.r7-card) .r7-palette .r7-card-mini .r7-num { font-size: 22px; }
+  #game:has(.r7-card) .r7-palette .r7-card-mini {
+    width: var(--r7-mini-width);
+    height: var(--r7-mini-height);
+    border-radius: 9px;
+  }
+  #game:has(.r7-card) .r7-palette .r7-card-mini .r7-num { font-size: var(--r7-mini-number-size); }
   #game:has(.r7-card) .r7-palette .r7-card-mini .r7-color { font-size: 9px; }
-  #game:has(.r7-card) .r7-palette .empty-hint { font-size: 11px; padding: 6px 10px; }
-  #game:has(.r7-card) .hand { gap: 8px; }
+  #game:has(.r7-card) .r7-palette .empty-hint { font-size: 11px; padding: 4px 8px; }
 
   /* 规则一览：收紧字号与内边距，减少名称折行 */
   #game:has(.r7-card) .r7-rules { gap: 4px; }
@@ -695,7 +726,6 @@ body:has(.r7-card) {
 /* 当前规则：带「当前规则」小标签的色卡纸 */
 #game:has(.r7-card) .r7-rule {
   position: relative;
-  margin-top: 6px;
   padding: 12px 14px;
   border: 2px dashed color-mix(in srgb, var(--c) 55%, #f0ddc6);
   border-radius: 16px;
@@ -707,7 +737,7 @@ body:has(.r7-card) {
 #game:has(.r7-card) .r7-rule::before {
   content: '当前规则';
   position: absolute;
-  top: -9px;
+  top: -6px;
   left: 18px;
   padding: 0 7px;
   border-radius: 999px;
@@ -778,9 +808,7 @@ body:has(.r7-card) {
 
 /* 画布弃牌区：点阵纸托 + 画笔水印 */
 #game:has(.r7-card) .r7-canvas {
-  margin-top: 0;
   padding: 9px 10px;
-  min-height: calc(var(--mini-h) + 22px);
   border: 1.5px dashed #ecd9bf;
   border-radius: 14px;
   background:
@@ -801,7 +829,6 @@ body:has(.r7-card) {
   background: rgba(255, 255, 255, 0.65);
 }
 #game:has(.r7-card) .r7-canvas .empty-hint::before { content: '🖌'; font-size: 13px; }
-#game:has(.r7-card) .r7-canvas-cards { gap: 8px; }
 #game:has(.r7-card) .r7-canvas .r7-card-mini { border-radius: 10px; }
 
 /* 手牌区：摸牌堆做成虚线胶囊，手牌放进柔和纸托 */
@@ -835,12 +862,12 @@ body:has(.r7-card) {
   #game:has(.r7-card) .r7-rule-hint { padding: 6px 8px; font-size: 11px; }
   #game:has(.r7-card) .r7-canvas {
     padding: 6px;
-    min-height: calc(var(--mini-h) + 12px);
     border-radius: 11px;
     background-position: right 6px center, 0 0, 0 0;
     background-size: 34px 34px, 12px 12px, auto;
   }
   #game:has(.r7-card) .r7-canvas .empty-hint { font-size: 11px; padding: 6px 10px; }
-  #game:has(.r7-card) .hand { padding: 8px; border-radius: 13px; gap: 6px; }
+  #game:has(.r7-card) .hand { padding: 6px; border-radius: 13px; gap: 4px; margin-bottom: 4px; }
+  #game:has(.r7-rule-area) .play-panel { gap: 5px; }
   #game:has(.r7-card) .section-label-hand .section-label-sub { font-size: 10px; padding: 0 6px; }
 }

@@ -11,7 +11,7 @@
  * - 统一挑选策略评分最高的合法动作，同分时使用 Bot 的随机种子
  */
 
-import { choices as roseChoices, blade, roseView } from './blades-rose.js';
+import { roseBot } from './bots/blades-rose.js';
 import { red7Actions, red7Strategy } from './bots/red7.js';
 import { regicideActions, regicideStrategy } from './bots/regicide.js';
 import { take6Bot } from './bots/take6.js';
@@ -354,28 +354,7 @@ const BOTS = {
   red7: turnBot(red7Actions, red7Strategy),
   regicide: turnBot(regicideActions, regicideStrategy),
   take6: take6Bot,
-  blades_rose: {
-    enumerate: (G, ctx, id) => roseChoices(G, id).map(value => ({ move:'choose', args:[value] })),
-    getActor: (G, ctx, ids) => ctx.phase !== 'play' ? null : G.step === 'claim'
-      ? ids.find(id => roseChoices(G,id).length) ?? null : ids.includes(G.actor) ? G.actor : null,
-    strategy: (state, id, random) => {
-      const G = roseView({ G:state, playerID:id });
-      const red = blade(G.players[id].role);
-      const played = G.ids.filter(i => i !== id && G.plays[i]);
-      const danger = played.some(i => G.players[i].recognized);
-      const ambush = played.some(i => G.players[i].investigated || G.players[i].recognized);
-      return ([value]) => {
-        if (G.step !== 'play' && G.step !== 'replace') return random();
-        if (blade(value)) return ambush || played.length >= 2 ? 5 : random() * 2;
-        if (value === 'pass') return G.round === G.ids.length ? -1 : 1;
-        if (value === '幽魂') return danger || red ? 1.4 : 0;
-        if (red) return danger ? 3 : 0;
-        if (danger && G.round < G.ids.length) return 0;
-        if (value === '白蔷薇') return G.alive || G.round === G.ids.length || G.order.at(-1) === id ? 4 : random()*3;
-        return 2;
-      };
-    },
-  },
+  blades_rose: roseBot,
   blood_bound: bloodBot,
   courtisans: {
     enumerate: enumerateCourtisans,

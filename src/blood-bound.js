@@ -1,6 +1,6 @@
 import { readyBots } from './lobby.js';
 
-export const ATTACK_MS = 1500;
+export const ATTACK_MS = 2_000;
 export const RESPONSE_MS = 10_000;
 export const roles = ['审判者','长老','刺客','弄臣','炼金术士','灵媒','守护者','狂战士','法师','交际花'];
 export const clans = { rose: '玫瑰', beast: '野兽', order: '秘密结社', unknown: '未知' };
@@ -22,6 +22,11 @@ const guarded = (G, id) => G.ids.some(i => G.players[i].shield === id);
 
 export function clanSize(count) {
   return Math.floor(count / 2);
+}
+
+// One true curse plus 1, 2 or 3 decoys, based on occupied seats.
+export function curseCount(playerCount) {
+  return ({ 7:2, 9:3, 11:4 })[playerCount] ?? 0;
 }
 
 export function printedClues(rank, clan) {
@@ -226,11 +231,12 @@ function useSkill(G, id, action, target) {
   const other = G.players[target];
   if (action === 'peek' || action === 'curse') {
     (p.picks ??= []).push(target);
-    if (p.picks.length < (action === 'peek' ? 2 : 4)) return;
+    const total = action === 'peek' ? 2 : curseCount(G.ids.length);
+    if (p.picks.length < total) return;
     if (action === 'peek') p.seen = [...new Set([...p.seen, ...p.picks])];
     else p.picks.forEach((i,k) => { G.players[i].curse = k === 0 ? 'true' : 'false'; });
     delete p.picks;
-    log(G, seat(id) + (action === 'peek' ? '秘密查看了两张角色卡' : '分发了四张诅咒'));
+    log(G, seat(id) + (action === 'peek' ? '秘密查看了两张角色卡' : '分发了' + total + '枚诅咒（1 真、' + (total - 1) + ' 假）'));
     return finish(G);
   }
   log(G, seat(id) + '发动' + roles[p.card.rank] + '技能' + (target ? ' → ' + seat(target) : ''));

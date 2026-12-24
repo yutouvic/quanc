@@ -128,7 +128,7 @@
 .card-disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ========== 餐桌（家族列板） ========== */
-.table-board { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+.table-board { --mini-h: 26px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
 
 /* 牌行：左侧竖排区名 + 7 列网格 */
 .board-row { display: flex; gap: 6px; }
@@ -153,12 +153,20 @@
   --c: #888;
   display: flex; flex-direction: row; flex-wrap: wrap-reverse;
   justify-content: center; align-content: flex-start;
-  gap: 4px; min-height: 68px; padding: 4px;
+  gap: 4px; min-height: calc(var(--mini-h) + 10px); padding: 4px;
   border-radius: 8px;
   border: 1px dashed color-mix(in srgb, var(--c) 45%, transparent);
   background: color-mix(in srgb, var(--c) 7%, transparent);
 }
-.board-col-disfavored { flex-wrap: wrap; }
+/* 牌板由列头标识家族，刺客选牌面板仍保留完整小牌。 */
+.board-col .card-mini:not(.card-back) .card-emblem,
+.board-col .card-mini .card-fam { display: none; }
+.board-col .card-mini .card-type {
+  font-size: clamp(10px, 1.5vw, 12px); font-weight: 600;
+  padding: 0 2px; line-height: 1.45; white-space: nowrap;
+}
+.board-col .card-mini .card-weight { top: -3px; right: -2px; padding: 0 2px; line-height: 1.25; }
+.board-col-disfavored, .board-col-territory { flex-wrap: wrap; }
 .board-col-spy {
   --c: #7c8db5;
   border-style: solid;
@@ -252,7 +260,7 @@
   from { transform: rotateY(180deg); }
   to { transform: rotateY(0deg); }
 }
-.board-col, .territory-cards { perspective: 600px; }
+.board-col { perspective: 600px; }
 .card.card-flip { animation: card-flip 0.6s ease; }
 
 /* ========== 结束结算（Courtisans） ========== */
@@ -264,50 +272,6 @@
 .go-score { font-size: 18px; font-weight: 700; color: #ffd966; }
 .go-detail { font-size: 11px; opacity: 0.75; color: #ffd966; }
 
-/* 结算面板：每个玩家的 2 个任务 chip */
-.go-tasks { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.go-task {
-  background: rgba(0,0,0,0.25); border-radius: 6px; padding: 5px 8px;
-  border: 1px solid rgba(255,255,255,0.12); font-size: 11px;
-}
-.go-task.go-task-done { border-color: rgba(90,200,130,0.55); background: rgba(47,125,79,0.14); }
-.go-task-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
-.go-task-label { font-size: 10px; opacity: 0.65; text-transform: uppercase; letter-spacing: 1px; }
-.go-task-status { font-size: 11px; font-weight: 700; }
-.go-task-done .go-task-status { color: #7fe0a3; }
-.go-task:not(.go-task-done) .go-task-status { color: #cfcfcf; opacity: 0.7; }
-.go-task-name { font-size: 12px; font-weight: 600; }
-.go-task-desc { font-size: 10px; opacity: 0.65; line-height: 1.35; }
-
-/* 结算页：玩家 × 6 家族得分表（玩家名称 + 6 家族 + 总分，共 8 列） */
-.go-fam-table {
-  width: 100%; max-width: 720px;
-  margin-bottom: 10px; padding: 4px 8px;
-  background: rgba(0,0,0,0.25); border-radius: 8px;
-  font-size: 12px; font-variant-numeric: tabular-nums;
-  overflow-x: auto;
-}
-.go-fam-row {
-  display: grid; align-items: center; gap: 4px;
-  grid-template-columns: minmax(96px, 1.5fr) repeat(6, minmax(44px, 1fr)) minmax(52px, 0.8fr);
-  padding: 4px 2px;
-}
-.go-fam-row + .go-fam-row { border-top: 1px solid rgba(255,255,255,0.08); }
-.go-fam-head { align-items: stretch; }
-.go-fam-head .go-fam-cell {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-}
-.go-fam-icon { color: var(--c, #cfcfcf); font-size: 13px; line-height: 1; }
-.go-fam-label { color: #cfd2e1; font-size: 10px; }
-#game .go-fam-head .fate-badge { width: auto; height: auto; font-size: 12px; line-height: 1.4; }
-.go-fam-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.go-fam-name .player-tag { gap: 4px; }
-.go-fam-cell { text-align: center; font-weight: 600; }
-.go-fam-total { text-align: right; font-weight: 700; }
-.go-fam-cell.pos, .go-fam-total.pos { color: #7fe0a3; }
-.go-fam-cell.neg, .go-fam-total.neg { color: #f08f8f; }
-.go-fam-cell.zero, .go-fam-total.zero { color: #8c90a0; }
-.go-fam-head .go-fam-total { color: #ffd966; font-size: 10px; }
 .fate-badge { font-weight: 700; }
 .fate-favored .fate-badge { color: #7fe0a3; }
 .fate-disfavored .fate-badge { color: #f08f8f; }
@@ -325,7 +289,8 @@
   .board-side { width: 20px; }
   .board-side span { font-size: 11px; letter-spacing: 2px; }
   .board-grid { gap: 4px; }
-  .board-col { gap: 3px; padding: 3px; min-height: 58px; }
+  .table-board { --mini-h: 24px; }
+  .board-col { gap: 3px; padding: 3px; min-height: calc(var(--mini-h) + 8px); }
 }
 
 @media (max-width: 480px) {
@@ -344,24 +309,12 @@
   /* 餐桌板：侧标更窄、列更紧凑 */
   .board-side { width: 14px; }
   .board-side span { font-size: 10px; letter-spacing: 1px; }
-  .board-col { padding: 2px; gap: 2px; min-height: 50px; }
+  .table-board { --mini-h: 22px; }
+  .board-col { padding: 2px; gap: 2px; min-height: calc(var(--mini-h) + 6px); }
   .board-head-cell .chip-icon { font-size: 22px; }
 
   .task-panel { gap: 6px; margin-bottom: 8px; }
   .territory-score { font-size: 11px; }
-
-  /* 结算家族得分表：手机端压缩列宽，8 列尽量一屏放下 */
-  .go-fam-table { padding: 4px 6px; font-size: 11px; }
-  .go-fam-row {
-    gap: 2px; padding: 3px 0;
-    grid-template-columns: minmax(72px, 1.4fr) repeat(6, minmax(28px, 1fr)) minmax(38px, 0.7fr);
-  }
-  .go-fam-icon { font-size: 11px; }
-  .go-fam-label { font-size: 9px; }
-  #game .go-fam-head .fate-badge { font-size: 11px; }
-  .go-fam-head .go-fam-total { font-size: 9px; }
-  .go-fam-name .player-no { display: none; }
-  .go-fam-name .player-name { font-size: 11px; }
 }
 
 /* 触屏设备：取消悬停位移，避免点按后卡片“卡住”抬起 */
@@ -864,55 +817,106 @@ body:has(#courtisans-root)::before {
   color: var(--cs-gold-bright);
 }
 
-#game:has(#courtisans-root) :is(.go-row, .go-task, .go-fam-table) {
-  background: rgba(5, 16, 12, 0.5);
-  border-color: rgba(217, 178, 92, 0.18);
+.cs-ranking-title {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding-bottom: 6px;
 }
-
-#game:has(#courtisans-root) .go-fam-row + .go-fam-row {
-  border-color: rgba(217, 178, 92, 0.12);
+.cs-ranking-title::before, .cs-ranking-title::after {
+  content: ""; width: 64px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cs-gold));
 }
-
-#game:has(#courtisans-root) .go-score {
-  color: var(--cs-gold-bright);
+.cs-ranking-title::after { transform: rotate(180deg); }
+.cs-standings {
+  container-type: inline-size; list-style: none; display: grid; gap: 8px;
+  font-variant-numeric: tabular-nums;
 }
-
-#game:has(#courtisans-root) .go-detail {
-  color: rgba(243, 216, 148, 0.72);
+.cs-standing {
+  display: grid; grid-template-columns: 60px minmax(100px, 1.5fr) repeat(3, 1fr);
+  align-items: center; gap: 10px; padding: 12px 16px;
+  border: 1px solid var(--cs-line); border-radius: 10px; background: #05100c80;
 }
-
-#game:has(#courtisans-root) :is(.go-fam-head .go-fam-total, .go-fam-cell.pos, .go-fam-total.pos) {
-  color: #8fe0b0;
+.cs-winner {
+  background: linear-gradient(110deg, #d9b25c30, #d9b25c08);
+  border-color: #d9b25c99;
 }
-
-#game:has(#courtisans-root) :is(.go-fam-cell.neg, .go-fam-total.neg) {
-  color: #f0a08f;
+.cs-place {
+  text-align: center; font: bold 14px var(--cs-serif); padding: 5px 0;
+  color: var(--cs-muted); border-radius: 6px;
 }
-
-#game:has(#courtisans-root) :is(.go-fam-cell.zero, .go-fam-total.zero) {
-  color: #8c9a90;
+.cs-winner .cs-place {
+  color: #332309; background: linear-gradient(135deg, #f8e2a7, #c69a45);
 }
-
-#game:has(#courtisans-root) .go-fam-label {
+.cs-points {
+  display: grid; justify-items: center; gap: 2px; font-size: 12px;
   color: var(--cs-muted);
 }
-
-#game:has(#courtisans-root) .go-task {
-  border-radius: 8px;
+.cs-points b { font-size: 17px; line-height: 26px; color: var(--cs-text); }
+.cs-sum { color: var(--cs-gold-bright); }
+.cs-total { font-size: 21px; line-height: 26px; }
+.cs-actions { display: flex; gap: 10px; margin-top: 14px; }
+.cs-actions button, .cs-details button {
+  cursor: pointer; color: var(--cs-gold-bright); background: #0c221b;
+  border: 1px solid #d9b25c66; border-radius: 7px; min-height: 38px;
+  padding: 0 12px; font-size: 14px;
+}
+.cs-actions button:hover, .cs-details button:hover {
+  background: #25453a; border-color: var(--cs-gold);
+}
+.cs-actions button { flex: 1; min-height: 42px; }
+@container (max-width: 480px) {
+  .cs-standing { grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; }
+  .cs-place { grid-area: 1 / 1; width: 56px; }
+  .cs-standing .player-tag { grid-area: 1 / 1 / 2 / -1; margin-left: 68px; }
+  .cs-points { grid-row: 2; }
 }
 
-#game:has(#courtisans-root) .go-task.go-task-done {
-  background: rgba(24, 70, 52, 0.45);
-  border-color: rgba(111, 206, 159, 0.4);
+.cs-details {
+  margin: auto; width: min(760px, calc(100% - 20px)); max-height: calc(100dvh - 32px);
+  padding: clamp(12px, 4vw, 22px); background: #10281f; color: var(--cs-text);
+  border: 1px solid #d9b25c99; border-radius: 14px; box-shadow: 0 20px 60px #0009;
 }
-
-#game:has(#courtisans-root) .go-task-done .go-task-status {
-  color: #8fe0b0;
+.cs-details[open] { display: flex; flex-direction: column; }
+.cs-detail-body { overflow-y: auto; overscroll-behavior: contain; margin-top: 10px; }
+.cs-details::backdrop { background: #020907bc; }
+.cs-details header {
+  display: flex; align-items: center; justify-content: space-between;
 }
-
-#game:has(#courtisans-root) .go-task:not(.go-task-done) .go-task-status {
-  color: var(--cs-muted);
+.cs-details h3 { font: bold 21px var(--cs-serif); color: var(--cs-gold-bright); letter-spacing: 2px; }
+.cs-details button { font-size: 22px; }
+.cs-details table {
+  width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums;
+  text-align: center; font-size: 15px; color: var(--cs-muted);
 }
+.cs-details table :is(th, td) { padding: 12px 4px; border-bottom: 1px solid var(--cs-line); }
+.cs-details table th { color: var(--cs-text); font-size: 14px; }
+.cs-details table thead { background: #071b15; }
+.cs-territory-table thead th:not(:first-child, :last-child) { width: 11%; white-space: nowrap; }
+.cs-territory-table thead th > span { display: block; font-size: 20px; }
+.cs-details table small { display: block; margin-top: 3px; font-size: 12px; }
+.cs-details table .cs-neutral { color: var(--cs-muted); }
+.cs-details table tbody tr:nth-child(even) { background: #ffffff05; }
+.cs-details table tr > :last-child {
+  width: 13%; background: #d9b25c0d; color: var(--cs-gold-bright);
+  border-left: 1px solid var(--cs-line); font-weight: 700;
+}
+@media (max-width: 600px) {
+  .cs-details { padding: 12px 6px; }
+  .cs-details table :is(th, td) { padding: 10px 1px; }
+  .cs-details table th { font-size: 12px; }
+  .cs-details table .player-tag:has(.player-name:not(:empty)) .player-no { display: none; }
+  .cs-details table .player-name { overflow-wrap: anywhere; }
+  .cs-details table tr > :last-child { width: 34px; }
+}
+.cs-gain { color: #8fe0b0; }
+.cs-loss { color: #f0a08f; }
+.cs-rule { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--cs-muted); }
+.cs-task-table thead th:not(:first-child, :last-child) { width: 32%; }
+.cs-task-table td strong { color: var(--cs-text); font-size: 14px; }
+.cs-task-desc {
+  margin: 4px 3px; font-size: 12px; line-height: 1.45; color: #c2cfc5;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.cs-task-table td small { white-space: nowrap; }
 
 /* ---------- 结束回合浮层（挂在 body 上） ---------- */
 body:has(#courtisans-root) .end-turn-toast {
@@ -1075,7 +1079,15 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
 }
 
-/* ---------- 领地：金线分隔 + 得分胶囊 ---------- */
+/* 领地和餐桌行同宽，用内描边保持七列对齐。 */
+.board-territories { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+#game:has(#courtisans-root) .board-territories .territory {
+  border-inline: 0; padding: 0 0 4px;
+}
+#courtisans-root .board-territories .territory.active::after { top: 8px; right: 34px; }
+#courtisans-root .board-territories .turn-clock { top: 18px; right: 10px; }
+.board-col-territory .card-mini { max-width: 100%; }
+
 #game:has(#courtisans-root) .territory {
   border-color: rgba(217, 178, 92, 0.24);
   background:
@@ -1090,8 +1102,9 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
 #game:has(#courtisans-root) .territory-head {
   align-items: center;
   gap: 8px;
-  padding-bottom: 6px;
-  margin-bottom: 7px;
+  justify-content: flex-start;
+  padding: 6px 8px;
+  margin-bottom: 4px;
   border-bottom: 1px solid rgba(217, 178, 92, 0.16);
 }
 
@@ -1114,15 +1127,6 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
   color: var(--cs-gold-bright);
   box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.12);
   white-space: nowrap;
-}
-
-#game:has(#courtisans-root) .territory-cards .empty-hint {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px dashed rgba(217, 178, 92, 0.22);
-  border-radius: 999px;
-  color: rgba(160, 178, 166, 0.72);
-  font-size: 11px;
 }
 
 /* ---------- 任务：卷轴卡 + 金色菱形题标 ---------- */
@@ -1258,28 +1262,6 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
   #game:has(#courtisans-root) .territory-score {
     padding: 1px 6px;
     font-size: 10px;
-  }
-
-  /* 玩家领地：手机端每行固定 4 张牌，卡牌按列宽自适应撑满整行，消除右侧空隙 */
-  #game:has(#courtisans-root) .territory-cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  #game:has(#courtisans-root) .territory-cards .card-mini {
-    width: 100%;
-    height: auto;
-    align-self: start;
-    /* 必须用无单位比例：var(--mini-w) / var(--mini-h) 带单位会被判定为非法值，
-       导致 height:auto 时卡片高度退化，间谍牌背因内容少会塌成一条矮条 */
-    aspect-ratio: 46 / 62;
-  }
-
-  /* 空领地提示占满整行，避免被 4 等分网格压缩换行 */
-  #game:has(#courtisans-root) .territory-cards .empty-hint {
-    grid-column: 1 / -1;
-    justify-self: start;
   }
 
   #game:has(#courtisans-root) .task-item {

@@ -53,7 +53,8 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '225';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '243';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const red7MobileLayout = matchMedia('(max-width: 480px)');
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
 let psSelected = null;       // Presages 当前选中的手牌索引
@@ -212,11 +213,11 @@ async function kickMatch(matchID, playerID, credentials, targetPlayerID) {
   if (!res.ok) throw new Error(await readErrorMessage(res, '踢出房间失败'));
 }
 
-async function addBotMatch(matchID, playerID, credentials) {
+async function addBotMatch(matchID, playerID, credentials, count) {
   const res = await fetch(`${API_BASE}/games/${gameName()}/${matchID}/addBot`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ playerID: Number(playerID), credentials }),
+    body: JSON.stringify({ playerID: Number(playerID), credentials, count }),
   });
   if (!res.ok) throw new Error(await readErrorMessage(res, '添加机器人失败'));
   return res.json();
@@ -300,19 +301,6 @@ function miniCardNode(card, { onClick, disabled = false, title = '' } = {}) {
   return el('div', attrs, kids);
 }
 
-/** 一组区域牌 */
-function miniCardList(cards, opts = {}) {
-  const frag = document.createDocumentFragment();
-  if (cards.length === 0) {
-    frag.appendChild(el('span', { class: 'empty-hint', text: opts.emptyText || '暂无' }));
-    return frag;
-  }
-  cards.forEach((c, idx) => {
-    frag.appendChild(miniCardNode(c, typeof opts.perCard === 'function' ? opts.perCard(c, idx) : opts));
-  });
-  return frag;
-}
-
 // ---------- 渲染 ----------
 
 /** 根据 boardgame.io 推送的房间元数据构建「座位号 → 昵称」映射，玩家面板与结算面板共用。 */
@@ -343,9 +331,21 @@ function playerNameNode(id, nicknames, { me = false } = {}) {
   return el('span', { class: 'player-tag' }, kids);
 }
 
-function renderPlayers(G, ctx, playerID, fates) {
-  const container = $('#players');
-  container.innerHTML = '';
+// 餐桌和领地共用列顺序，背面间谍只进入最右列。
+function boardCardsRow(zone, label, cards) {
+  const columns = FAMILIES.map(f => el('div', {
+    class: `board-col board-col-${zone}`, style: `--c:${f.color}`,
+  }, cards.filter(c => !c.faceDown && c.family === f.id).map(c => miniCardNode(c))));
+  columns.push(el('div', { class: `board-col board-col-${zone} board-col-spy` },
+    cards.filter(c => c.faceDown && c.type === 'spy').map(c => miniCardNode(c))));
+  return el('div', { class: 'board-row', 'data-zone': zone }, [
+    el('div', { class: `board-side board-side-${zone}` }, [el('span', { text: label })]),
+    el('div', { class: 'board-grid' }, columns),
+  ]);
+}
+
+function territoryRows(G, ctx, playerID, fates) {
+  const container = el('div', { id: 'players', class: 'board-territories' });
   const nicknames = nicknameMap();
   for (const id of ctx.playOrder) {
     const p = G.players[id];
@@ -373,68 +373,15 @@ function renderPlayers(G, ctx, playerID, fates) {
         el('span', { class: 'territory-name' }, [playerNameNode(id, nicknames, { me: isMe })]),
         el('span', { class: 'territory-score', text: `得分 ${preview}` }),
       ]),
-      el('div', { class: 'territory-cards' }, [
-        miniCardList(p.territory, { emptyText: '领地暂无牌' }),
-      ]),
+      boardCardsRow('territory', '领地', p.territory),
     ]);
     container.appendChild(node);
   }
+  return container;
 }
 
-/**
- * 餐桌渲染：
- * - 得宠区 / 失宠区共用中间一条家族计分板（只显示得宠状态，不显示数字）；
- * - 6 个家族按 FAMILIES 顺序从左到右成列；未翻开的间谍暂存最右侧间谍列；
- * - 游戏结束间谍翻开（带 family）后，自动归入对应的家族列，间谍列保留为空。
- */
-function renderTable(G, fates) {
-  const container = $('#table');
-  container.innerHTML = '';
-
-  const favored = G.table.favored || [];
-  const disfavored = G.table.disfavored || [];
-
-  // 6 个家族列
-  const cols = FAMILIES.map(f => ({
-    kind: 'family',
-    family: f,
-    favored: favored.filter(c => c.family === f.id),
-    disfavored: disfavored.filter(c => c.family === f.id),
-  }));
-
-  // 间谍列始终显示；仅收集尚未翻开的间谍（faceDown），结束后翻开的间谍已归入家族列
-  cols.push({
-    kind: 'spy',
-    favored: favored.filter(c => c.type === 'spy' && c.faceDown),
-    disfavored: disfavored.filter(c => c.type === 'spy' && c.faceDown),
-  });
-
-  // 列数（间谍列始终存在，共 7 列）
-  const gridStyle = `grid-template-columns: repeat(${cols.length}, minmax(0, 1fr))`;
-
-  // 得宠（上）/ 失宠（下）牌行；得宠列 wrap-reverse 向上叠放，失宠列正常向下叠放
-  // data-zone 用于刺客结算时定位目标区域行
-  const cardsRow = (zoneKey, sideText, sideCls) =>
-    el('div', { class: 'board-row', 'data-zone': zoneKey }, [
-      el('div', { class: `board-side ${sideCls}` }, [el('span', { text: sideText })]),
-      el('div', { class: 'board-grid', style: gridStyle }, cols.map((col) => {
-        const cls = ['board-col', `board-col-${zoneKey}`];
-        if (col.kind === 'spy') cls.push('board-col-spy');
-        const style = col.kind === 'family' ? `--c:${col.family.color}` : '';
-        return el('div', { class: cls.join(' '), style }, col[zoneKey].map(c => miniCardNode(c)));
-      })),
-    ]);
-
-  // 中间共享计分板：家族图标 + 名称 + 得宠状态（无数值）
-  const headCells = cols.map((col) => {
-    if (col.kind === 'spy') {
-      return el('div', { class: 'board-head-cell board-head-spy' }, [
-        el('span', { class: 'chip-icon' }, [svgNode(TYPE_ICONS.spy)]),
-        el('span', { class: 'board-head-name', text: '间谍' }),
-        el('span', { class: 'fate-badge board-head-sub', text: '' }),
-      ]);
-    }
-    const f = col.family;
+function renderTable(G, ctx, playerID, fates) {
+  const headCells = FAMILIES.map(f => {
     const lbl = fateLabel(fates[f.id].fate);
     // 家族状态板直接使用文字状态：得宠 / 失宠 / 中立
     return el('div', { class: `board-head-cell ${lbl.cls}`, style: `--c:${f.color}` }, [
@@ -444,15 +391,21 @@ function renderTable(G, fates) {
     ]);
   });
 
-  const board = el('div', { class: 'table-board' }, [
-    cardsRow('favored', '得宠', 'board-side-favored'),
+  headCells.push(el('div', { class: 'board-head-cell board-head-spy' }, [
+    el('span', { class: 'chip-icon' }, [svgNode(TYPE_ICONS.spy)]),
+    el('span', { class: 'board-head-name', text: '间谍' }),
+    el('span', { class: 'fate-badge board-head-sub', text: '' }),
+  ]));
+
+  $('#table').replaceChildren(
+    boardCardsRow('favored', '得宠', G.table.favored),
     el('div', { class: 'board-row' }, [
       el('div', { class: 'board-side' }, [el('span', { text: '餐桌' })]),
-      el('div', { class: 'board-grid board-head', style: gridStyle }, headCells),
+      el('div', { class: 'board-grid board-head' }, headCells),
     ]),
-    cardsRow('disfavored', '失宠', 'board-side-disfavored'),
-  ]);
-  container.appendChild(board);
+    boardCardsRow('disfavored', '失宠', G.table.disfavored),
+    territoryRows(G, ctx, playerID, fates),
+  );
 }
 
 function renderHand(G, playerID, active) {
@@ -792,34 +745,85 @@ function scrollToGameover(box) {
   });
 }
 
-/** 构建结算面板中的单个任务 chip（标签 + 名称 + 描述 + 完成状态）。 */
-function goTaskChip(label, task, done) {
-  if (!task) return null;
-  return el('div', { class: `go-task ${done ? 'go-task-done' : ''}` }, [
-    el('div', { class: 'go-task-head' }, [
-      el('span', { class: 'go-task-label', text: label }),
-      el('span', { class: 'go-task-status', text: done ? '✓ +3' : '✗ 未完成' }),
-    ]),
-    el('div', { class: 'go-task-name', text: task.name }),
-    el('div', { class: 'go-task-desc', text: task.desc }),
+function taskDetails(G, ids, nicknames) {
+  const header = el('tr', {}, ['玩家', '餐桌任务', '领地任务', '任务总分'].map(text =>
+    el('th', { scope: 'col', text })));
+  const rows = ids.map(id => {
+    const { tasks } = G.players[id];
+    const result = G.results.taskResults[id];
+    return el('tr', {}, [
+      el('th', { scope: 'row' }, [playerNameNode(id, nicknames)]),
+      ...['table', 'territory'].map(category => {
+        const task = getTask(category, tasks?.[category]);
+        const done = result[category];
+        return el('td', {}, [
+          el('strong', { text: task?.name ?? '—' }),
+          el('div', { class: 'cs-task-desc', text: task?.desc ?? '' }),
+          el('small', { class: done ? 'cs-gain' : '', text: done ? '已完成 +3 分' : '未完成 0 分' }),
+        ]);
+      }),
+      el('td', { text: result.score }),
+    ]);
+  });
+  return el('table', { class: 'cs-task-table', 'aria-label': '各玩家任务得分' }, [
+    el('thead', {}, [header]),
+    el('tbody', {}, rows),
   ]);
 }
 
-/** 结算表格用：某玩家领地中各家族的得分（家族得宠 +权重 / 失宠 -权重 / 中立 0）。 */
-function familyScoreValues(territory, fates) {
-  const values = {};
-  for (const f of FAMILIES) {
-    const fate = fates[f.id] ? fates[f.id].fate : 'neutral';
-    let v = 0;
-    for (const c of territory || []) {
-      if (c.family !== f.id) continue;
-      const w = c.weight ?? 1;
-      if (fate === 'favored') v += w;
-      else if (fate === 'disfavored') v -= w;
-    }
-    values[f.id] = v;
-  }
-  return values;
+function territoryDetails(G, ids, nicknames) {
+  const { fates, territoryScores } = G.results;
+  const columns = FAMILIES.map(f => {
+    const fate = fates[f.id].fate;
+    const sign = fate === 'favored' ? 1 : fate === 'disfavored' ? -1 : 0;
+    return { family: f, fate, sign };
+  });
+  const header = el('tr', {}, [
+    el('th', { scope: 'col', text: '玩家' }),
+    ...columns.map(({ family, fate, sign }) => el('th', { scope: 'col' }, [
+      el('span', { style: `color:${family.color}` }, [svgNode(family.iconSvg)]),
+      family.name,
+      el('small', { class: sign > 0 ? 'cs-gain' : sign < 0 ? 'cs-loss' : 'cs-neutral', text: fateLabel(fate).label }),
+    ])),
+    el('th', { scope: 'col', text: '领地总分' }),
+  ]);
+  const rows = ids.map(id => el('tr', {}, [
+    el('th', { scope: 'row' }, [playerNameNode(id, nicknames)]),
+    ...columns.map(({ family, sign }) => {
+      const cards = G.players[id].territory.filter(card => card.family === family.id);
+      const weight = cards.reduce((sum, card) => sum + (card.weight ?? 1), 0);
+      const points = weight * sign;
+      return el('td', {
+        class: points > 0 ? 'cs-gain' : points < 0 ? 'cs-loss' : '',
+        text: points > 0 ? `+${points}` : points,
+        title: `${family.name} · ${cards.length} 张 · 权重 ${weight}`,
+      });
+    }),
+    el('td', { text: territoryScores[id] }),
+  ]));
+  return el('table', { class: 'cs-territory-table', 'aria-label': '各玩家领地得分' }, [
+    el('thead', {}, [header]),
+    el('tbody', {}, rows),
+  ]);
+}
+
+function showScoreDetails(title, sections) {
+  const dialog = el('dialog', { class: 'cs-details', 'aria-labelledby': 'cs-detail-title' }, [
+    el('header', {}, [
+      el('h3', { id: 'cs-detail-title', text: title }),
+      el('button', { type: 'button', text: '×', 'aria-label': '关闭', onClick: () => dialog.close() }),
+    ]),
+    el('div', { class: 'cs-detail-body' }, sections),
+  ]);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+  $('#gameover').appendChild(dialog);
+  dialog.showModal();
 }
 
 function renderGameover(G) {
@@ -830,73 +834,42 @@ function renderGameover(G) {
     gameoverScrolled = false;
     return;
   }
-  const { winners, scores, territoryScores, taskResults, fates } = G.results;
+  const { scores, territoryScores, taskResults } = G.results;
   const nicknames = nicknameMap();
-  box.style.display = 'block';
-  box.innerHTML = '';
-  box.appendChild(el('h2', { text: '游戏结束' }));
-  box.appendChild(el('p', { class: 'go-summary' }, [
-    el('span', { text: '获胜者：' }),
-    ...winners.flatMap((w, i) => (i === 0
-      ? [playerNameNode(w, nicknames)]
-      : [el('span', { text: '、' }), playerNameNode(w, nicknames)])),
-  ]));
-  const rows = Object.keys(scores).map(id => {
-    const scoreEl = el('span', { class: 'go-score', text: `${justEnded ? 0 : scores[id]} 分` });
-    if (justEnded) animateScore(scoreEl, scores[id]);
-    const tr = taskResults ? taskResults[id] : null;
-    const terr = territoryScores ? territoryScores[id] : undefined;
-    const detail = [];
-    if (terr !== undefined) detail.push(`领地 ${terr}`);
-    if (tr) detail.push(`任务 +${tr.score}`);
-    const children = [playerNameNode(id, nicknames), scoreEl];
-    if (detail.length) children.push(el('span', { class: 'go-detail', text: detail.join(' · ') }));
-    // 展示该玩家的 2 个任务（餐桌 / 领地）及完成状态
-    const pTasks = G.players[id] && G.players[id].tasks;
-    if (pTasks) {
-      const chips = [
-        goTaskChip('餐桌任务', getTask('table', pTasks.table), tr && tr.table),
-        goTaskChip('领地任务', getTask('territory', pTasks.territory), tr && tr.territory),
-      ].filter(Boolean);
-      if (chips.length) children.push(el('div', { class: 'go-tasks' }, chips));
-    }
-    return el('div', { class: 'go-row' }, children);
-  });
-  box.appendChild(el('div', { class: 'go-scores' }, rows));
-  // 家族得分表：玩家名称 + 6 个家族 + 总分，共 8 列
-  const famHead = el('div', { class: 'go-fam-row go-fam-head' }, [
-    el('div', { class: 'go-fam-name', text: '玩家' }),
-    ...FAMILIES.map(f => {
-      const lbl = fateLabel(fates[f.id] ? fates[f.id].fate : 'neutral');
-      return el('div', { class: `go-fam-cell ${lbl.cls}` }, [
-        el('span', { class: 'go-fam-icon', style: `--c:${f.color}` }, [svgNode(FAMILY_ICONS[f.id])]),
-        el('span', { class: 'go-fam-label', text: f.name }),
-        el('span', { class: 'fate-badge', text: lbl.label, title: lbl.label, 'aria-label': lbl.label }),
-      ]);
-    }),
-    el('div', { class: 'go-fam-total', text: '领地分' }),
-  ]);
-  const famRows = Object.keys(scores).map(id => {
-    const values = familyScoreValues(G.players[id] && G.players[id].territory, fates);
-    const total = FAMILIES.reduce((sum, f) => sum + values[f.id], 0);
-    const signCls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero');
-    return el('div', { class: 'go-fam-row' }, [
-      el('div', { class: 'go-fam-name' }, [playerNameNode(id, nicknames)]),
-      ...FAMILIES.map(f => {
-        const v = values[f.id];
-        return el('div', {
-          class: `go-fam-cell ${signCls(v)}`,
-          text: v > 0 ? `+${v}` : String(v),
-        });
-      }),
-      el('div', {
-        class: `go-fam-total ${signCls(total)}`,
-        text: total > 0 ? `+${total}` : String(total),
-      }),
+  const ids = Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+  let rank = 0;
+  const rows = ids.map((id, index) => {
+    if (!index || scores[id] !== scores[ids[index - 1]]) rank = index + 1;
+    const result = taskResults[id];
+    const total = el('strong', { class: 'cs-total', text: `${scores[id]} 分` });
+    if (justEnded) animateScore(total, scores[id]);
+    return el('li', { class: `cs-standing${rank === 1 ? ' cs-winner' : ''}` }, [
+      el('span', { class: 'cs-place', text: `第 ${rank} 名` }),
+      playerNameNode(id, nicknames),
+      el('span', { class: 'cs-points' }, ['领地分', el('b', { text: territoryScores[id] })]),
+      el('span', { class: 'cs-points' }, ['任务分', el('b', { text: result.score })]),
+      el('span', { class: 'cs-points cs-sum' }, ['总得分', total]),
     ]);
   });
-  box.appendChild(el('div', { class: 'go-fam-table' }, [famHead, ...famRows]));
-  box.appendChild(backToLobbyButton());
+
+  const detailButton = (title, buildSections) => el('button', {
+    type: 'button', text: title, 'aria-haspopup': 'dialog',
+    onClick: () => showScoreDetails(title, buildSections()),
+  });
+  const actions = el('div', { class: 'cs-actions' }, [
+    detailButton('领地详情', () => [
+      territoryDetails(G, ids, nicknames),
+      el('p', { class: 'cs-rule', text: '贵族权重为 2，其他牌为 1。得宠加分，失宠扣分，中立计 0 分。' }),
+    ]),
+    detailButton('任务详情', () => [taskDetails(G, ids, nicknames)]),
+  ]);
+  box.style.display = 'block';
+  box.replaceChildren(
+    el('h2', { class: 'cs-ranking-title', text: '最终排名' }),
+    el('ol', { class: 'cs-standings' }, rows),
+    actions,
+    backToLobbyButton(),
+  );
   scrollToGameover(box);
 }
 
@@ -907,8 +880,7 @@ function renderCourtisans(state) {
   justEnded = !!G.results && !prevEnded;
   prevEnded = !!G.results;
   const fates = computeFamilyFates(G.table);
-  renderPlayers(G, ctx, playerID, fates);
-  renderTable(G, fates);
+  renderTable(G, ctx, playerID, fates);
   renderTaskPanel(G, playerID);
   // 有刺客待结算时禁用选牌
   const canPick = !G.ended && ctx.currentPlayer === playerID && !G.pendingAssassin;
@@ -1001,6 +973,9 @@ function red7CardNode(card, { mini = false, selected = false, onClick = undefine
 /** 画布区：当前生效规则牌 + 7 种颜色规则一览（当前高亮）+ 弃牌堆历史。 */
 function renderRed7RuleArea(G) {
   const container = $('#table');
+  const canvasOpen = container.querySelector('.r7-canvas')?.open ?? false;
+  const previousRules = container.querySelector('.r7-rule-list');
+  const rulesOpen = previousRules?.open ?? (previousRules?.dataset.mobileOpen === 'true');
   container.innerHTML = '';
   const rule = RED7_COLORS[G.ruleColorIndex];
 
@@ -1020,26 +995,35 @@ function renderRed7RuleArea(G) {
   container.appendChild(el('div', { class: 'r7-rule', style: `--c:${rule.color}` }, curKids));
 
   // 7 种颜色规则一览（当前规则高亮）
-  container.appendChild(el('div', { class: 'r7-rule-list' }, [
-    el('div', { class: 'r7-rules' }, RED7_COLORS.map((c, i) => {
-      const active = i === G.ruleColorIndex;
-      return el('div', {
-        class: `r7-rule-card ${active ? 'r7-rule-card-active' : ''}`,
-        style: `--c:${c.color}`,
-      }, [
-        el('span', { class: 'r7-rule-card-name', text: c.name }),
-        el('span', { class: 'r7-rule-card-desc', text: c.rule }),
-      ]);
-    })),
-  ]));
-
-  // 比较规则提示：点数 7 最大 1 最小，点数相等则按颜色红>橙>黄>绿>青>蓝>紫。
-  container.appendChild(el('div', { class: 'r7-rule-hint' }, [
+  const rules = el('div', { class: 'r7-rules' }, RED7_COLORS.map((c, i) => {
+    const active = i === G.ruleColorIndex;
+    return el('div', {
+      class: `r7-rule-card ${active ? 'r7-rule-card-active' : ''}`,
+      style: `--c:${c.color}`,
+    }, [
+      el('span', { class: 'r7-rule-card-name', text: c.name }),
+      el('span', { class: 'r7-rule-card-desc', text: c.rule }),
+    ]);
+  }));
+  const comparisonHint = el('div', { class: 'r7-rule-hint' }, [
     el('span', { text: '比较卡牌：点数 7 最大、1 最小；点数相等则比颜色，红最大、紫最小。' }),
-  ]));
+  ]);
+  if (red7MobileLayout.matches) {
+    container.appendChild(el('details', { class: 'r7-rule-list', open: rulesOpen }, [
+      el('summary', { class: 'r7-disclosure-toggle', text: '七色规则一览' }),
+      rules,
+      comparisonHint,
+    ]));
+  } else {
+    container.append(
+      el('div', { class: 'r7-rule-list', 'data-mobile-open': String(rulesOpen) }, [rules]),
+      comparisonHint,
+    );
+  }
 
-  // 画布区弃牌堆（无独立标题，间距收紧）；仅最上方一张为当前生效规则牌，其余历史牌弱化
-  container.appendChild(el('div', { class: 'r7-canvas' }, [
+  // 默认收起画布弃牌堆，重绘时保留玩家的展开状态。
+  container.appendChild(el('details', { class: 'r7-canvas', open: canvasOpen }, [
+    el('summary', { class: 'r7-disclosure-toggle', text: '画布弃牌' }),
     G.canvas.length === 0
       ? el('span', { class: 'empty-hint', text: '尚未弃牌，当前为初始规则' })
       : el('div', { class: 'r7-canvas-cards' }, G.canvas.map((c, i) => {
@@ -4040,6 +4024,7 @@ function renderLobby(state) {
   const actionEl = $('#room-action');
   const statusEl = $('#room-status');
   seatsEl.innerHTML = '';
+  const previousCount = $('#bot-count')?.valueAsNumber;
   const previousStarter = $('#splendor-starter')?.value;
   actionEl.innerHTML = '';
   statusEl.textContent = '';
@@ -4120,6 +4105,7 @@ function renderLobby(state) {
     seatsEl.appendChild(el('div', { class: cls.join(' ') }, seatChildren));
   });
 
+  let startingPlayer;
   if (joined < minStart) {
     actionEl.appendChild(el('div', {
       class: 'room-hint',
@@ -4154,7 +4140,6 @@ function renderLobby(state) {
           config?.doubleRacers ?? false, value => client.moves.setConfig(value)));
       }
     }
-    let startingPlayer;
     if (gameName() === SplendorGame.name) {
       const picker = el('select', { id: 'splendor-starter' }, [
         el('option', { value: RANDOM_STARTER, text: '随机' }),
@@ -4166,47 +4151,67 @@ function renderLobby(state) {
         el('span', { text: '起始玩家' }), picker,
       ]));
     }
-    const startButton = el('button', {
-      class: 'btn btn-primary btn-start',
-      text: '开始游戏',
-      onClick: () => {
-        try {
-          if (startingPlayer) client.moves.startGame(startingPlayer.value);
-          else client.moves.startGame();
-        } catch (e) {
-          statusEl.textContent = `无法开始：${e.message}`;
-        }
-      },
-    });
-    actionEl.appendChild(startButton);
   } else {
     actionEl.appendChild(el('div', { class: 'room-hint room-ready-hint', text: '全部玩家已就位，等待房主开始游戏…' }));
   }
 
-  // 「添加 AI 机器人」对房主在任意大厅状态下可用（人未满 / 未就绪时正是需要它的时候）
-  if (isHost && joined < total) {
-    const botButton = el('button', {
-      class: 'btn btn-bot',
-      text: '添加 AI 机器人',
-      onClick: async (event) => {
-        const button = event.currentTarget;
-        button.disabled = true;
-        statusEl.textContent = '';
-        try {
-          if (filledSeats.length >= total) {
-            statusEl.textContent = '房间已满，无法添加更多机器人';
-            button.disabled = false;
-            return;
-          }
-          await addBotMatch(currentMatchID, roomInfo.playerID, roomInfo.credentials);
-        } catch (e) {
-          statusEl.textContent = e.message;
-          button.disabled = false;
-        }
-      },
-    });
-    actionEl.appendChild(botButton);
+  if (!isHost) return;
+  const startButton = el('button', {
+    class: 'btn btn-primary btn-start',
+    text: '开始游戏', disabled: !canStart,
+    onClick: () => {
+      try {
+        if (startingPlayer) client.moves.startGame(startingPlayer.value);
+        else client.moves.startGame();
+      } catch (e) {
+        statusEl.textContent = `无法开始：${e.message}`;
+      }
+    },
+  });
+  actionEl.appendChild(startButton);
+  if (joined === total) return;
+
+  const available = total - joined;
+  const count = el('input', {
+    id: 'bot-count', type: 'number', inputmode: 'numeric', min: 1, max: available,
+    'aria-label': '添加机器人数量',
+    onInput: () => adjust(0, true),
+    onBlur: () => adjust(0),
+  });
+  const minus = el('button', {
+    type: 'button', text: '−', 'aria-label': '减少机器人数量', onClick: () => adjust(-1),
+  });
+  const plus = el('button', {
+    type: 'button', text: '+', 'aria-label': '增加机器人数量', onClick: () => adjust(1),
+  });
+  function adjust(delta, editing = false) {
+    if (editing && !count.value) return;
+    const value = Math.trunc(count.valueAsNumber || 1) + delta;
+    count.value = Math.max(1, Math.min(available, value));
+    minus.disabled = count.valueAsNumber <= 1;
+    plus.disabled = count.valueAsNumber >= available;
   }
+  count.value = previousCount || 1;
+  adjust(0);
+  const botButton = el('button', {
+    class: 'btn btn-bot', text: '添加 AI 机器人',
+    onClick: async () => {
+      adjust(0);
+      controls.disabled = true;
+      statusEl.textContent = '';
+      try {
+        await addBotMatch(currentMatchID, roomInfo.playerID, roomInfo.credentials, count.valueAsNumber);
+      } catch (e) {
+        if (controls.isConnected) statusEl.textContent = e.message;
+      } finally {
+        controls.disabled = false;
+      }
+    },
+  });
+  const controls = el('fieldset', { class: 'bot-controls', 'aria-label': '添加 AI 机器人' }, [
+    el('div', { class: 'bot-stepper' }, [minus, count, plus]), botButton,
+  ]);
+  actionEl.appendChild(controls);
 }
 
 // ---------- 会话持久化（localStorage：刷新 / 关闭浏览器后仍可恢复） ----------
@@ -4699,6 +4704,11 @@ function bindGameEvents() {
 
   // 视口尺寸变化时重新检测标题是否需要左右滚动
   window.addEventListener('resize', updateGameTitleMarquee);
+  red7MobileLayout.addEventListener('change', () => {
+    if (inGameScreen && currentGame?.game.name === Red7Game.name && currentState?.G) {
+      renderRed7RuleArea(currentState.G);
+    }
+  });
 
   $('#end-game-btn').addEventListener('click', () => {
     // 本局已自然结束：任意玩家点击均可让全员回到房间大厅（可开始新一局）

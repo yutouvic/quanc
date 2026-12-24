@@ -1,4 +1,4 @@
-import { blade, choices, seat, spells } from './blades-rose.js';
+import { actionStatus, blade, choices, seat, spells } from './blades-rose.js';
 
 const labels = { claim:'申请拿取硬币', decline:'不申请', first:'首先行动', last:'最后行动', random:'随机出牌', skip:'放弃换牌', pass:'跳过' };
 const emblems = { 白蔷薇:'rose', 司教:'bishop', 信者:'bud', 巨刃:'great', 双刃:'double', 暗刃:'dark', 幽魂:'ghost' };
@@ -108,6 +108,44 @@ function showReveal(dialog, round, el, finish) {
   };
 }
 
+function renderVerdict(G,me,names,el,back,actions) {
+  const {winner,reason} = G.results;
+  const redWon = winner === '血刃';
+  const score = (label,value,goal) => el('div',{},[
+    el('span',{text:label}), el('b',{text:String(value)}), el('small',{text:' / '+goal}),
+  ]);
+  const groups = [redWon,!redWon].map(red => {
+    const won = red === redWon;
+    const members = G.ids.filter(id => blade(G.players[id].role) === red);
+    return el('section',{class:'br-faction','data-side':red ? 'blade' : 'rose'},[
+      el('h4',{},[
+        el('span',{text:red ? '血刃' : '白蔷薇'}),
+        el('small',{text:won ? '胜方' : '败方'}),
+      ]),
+      ...members.map(id => {
+        const role = G.players[id].role;
+        return el('div',{class:'br-member',title:names.get(id)},[
+          el('small',{text:seat(id)}),
+          el('b',{text:names.get(id) || '玩家'}),
+          ...(me === id ? [el('small',{class:'br-you',text:'你'})] : []),
+          el('img',{src:'assets/blades-rose-cards.svg#'+emblems[role],alt:''}),
+          el('span',{text:role}),
+        ]);
+      }),
+    ]);
+  });
+  actions.append(
+    el('header',{class:'br-verdict'},[
+      el('h3',{text:winner + '胜利'}),
+      el('p',{text:reason}),
+    ]),
+    el('div',{class:'br-tally'},[score('白蔷薇',Number(G.alive),1),
+      score('献祭',G.saved,G.goals[0]),score('击杀',G.killed,G.goals[1])]),
+    el('section',{class:'br-results','aria-label':'玩家身份'},groups),
+  );
+  if (G.players[me]) actions.append(back());
+}
+
 export function renderRose(state, client, names, el, back) {
   const {G, playerID:me, isConnected} = state;
   const table = document.querySelector('#br-table');
@@ -167,7 +205,15 @@ export function renderRose(state, client, names, el, back) {
   const spellLine = (number, prefix) => el('div',{class:'br-spell'},[
     crystal(number), text('span',prefix + spells[number]),
   ]);
-  const center = el('div',{class:'br-altar'},[
+  const hall = document.querySelector('#br-hall');
+  const victory = G.results && (G.results.winner === '血刃' ? 'blade' : 'rose');
+  if (victory) hall.dataset.victory = victory;
+  else delete hall.dataset.victory;
+  const center = victory ? el('div',{class:'br-altar br-finale'},[
+    el('img',{src:'assets/blades-rose-victory.svg#'+victory,alt:''}),
+    text('strong',G.results.winner+'胜利'),
+    text('small','第 '+G.round+' 轮 · 仪式终结'),
+  ]) : el('div',{class:'br-altar'},[
     text('small','第 ' + G.round + ' / ' + G.ids.length + ' 轮'),
     text('div','白蔷薇 ' + (G.alive ? 1 : 0) + '/1　献祭 ' + G.saved + '/' + G.goals[0] + '　击杀 ' + G.killed + '/' + G.goals[1]),
     ...(G.spell ? [spellLine(G.spell,'本轮 · ')] : []),
@@ -192,24 +238,23 @@ export function renderRose(state, client, names, el, back) {
   function drawSeats() {
     const seats = G.ids.map((id,index) => {
       const p = G.players[id];
-      const captain = id === G.coin;
+      const captain = !victory && id === G.coin;
       // 1 号座位固定在 12 点钟方向，其余按座位顺序顺时针排列。
       const a = index*2*Math.PI/G.ids.length;
       const tags = notes.marks[id] || [];
-      // 仅在司教自己的视角隐藏提示，其他人不能借提示差异辨认司教。
-      const showForced = G.forced?.includes(id) && !(id === me && p.role === '司教');
       const acted = id in G.plays;
-      const status = G.results || acted ? '' :
-        G.randomSeat === id ? '随机' : showForced ? '必出' : G.pair?.includes(id) ? '同行' : '';
+      const status = !G.results && (!acted || [6,7,9,10,11].includes(G.spell)) ? actionStatus(G,id) : '';
       const awake = seesCircle && (id === me || p.recognized);
+      const side = victory && (blade(p.role) ? 'blade' : 'rose');
       return el('div',{class:'br-seat' + (id === G.actor ? ' active' : ''),
+        'data-side':side, 'data-won':victory && side === victory,
         style:'left:'+(50+50*Math.sin(a))+'%;top:'+(50-50*Math.cos(a))+'%'},[
         text('i',String(Number(id)+1),captain ? 'br-number br-captain' : 'br-number'),
+        ...(status ? [text('small',status,'br-status')] : []),
         ...(id === G.actor && !G.results ? [el('i',{class:'turn-clock','aria-hidden':'true'})] : []),
         text('b',names.get(id) || '玩家','br-name'),
         el('span',{class:'br-stock'},[
           G.results ? '' : p.count+'张',crystal(p.used ? p.crystal : null, id === me ? p.crystal : null),
-          ...(status ? [text('small',status,'br-status')] : []),
         ]),
         ...(G.results ? [text('span',p.role,blade(p.role)?'br-red':'')] : []),
         ...(awake ? [el('button',{type:'button',class:'br-eye',
@@ -221,11 +266,11 @@ export function renderRose(state, client, names, el, back) {
           src:G.plays[id] ? 'assets/blades-rose-played.svg' : 'assets/blades-rose-pass.svg',
           alt:G.plays[id] ? '已出牌' : '已跳过',
         })] : []),
-        el('button',{type:'button',class:'br-edit',title:(captain ? '队长 · 持有奉献硬币 · ' : '')+name(id)+' · '+(tags.join('、') || '编辑私人标签'),
+        ...(!victory || tags.length ? [el('button',{type:'button',class:'br-edit',title:(captain ? '队长 · 持有奉献硬币 · ' : '')+name(id)+' · '+(tags.join('、') || '编辑私人标签'),
           'aria-label':(captain ? '队长 · ' : '')+name(id)+' · 编辑私人标签',
           onClick:() => editTags(document.querySelector('#br-tags'),notes,id,name(id),el,drawSeats)},[
           text('span',tags.length ? tags[0] : '＋ 标签','br-tag-label'),
-        ]),
+        ])] : []),
       ]);
     });
     table.replaceChildren(center,...seats);
@@ -257,15 +302,7 @@ export function renderRose(state, client, names, el, back) {
   const actions = document.querySelector('#br-action');
   actions.replaceChildren();
   if (G.results) {
-    actions.append(el('h3',{class:'br-victory','data-faction':G.results.winner === '血刃' ? 'blade' : 'rose',
-      text:G.results.winner + '胜利'}), text('p',G.results.reason,'br-victory-reason'));
-    actions.append(el('section',{class:'br-results','aria-label':'玩家身份',tabindex:0},G.ids.map(id => {
-      const {role} = G.players[id];
-      return el('div',{class:'br-result'},[
-        text('b',name(id)), text('span',role,blade(role) ? 'br-red' : ''),
-      ]);
-    })));
-    if (self) actions.append(back());
+    renderVerdict(G,me,names,el,back,actions);
   } else {
     actions.append(text('h3',G.step === 'claim' ? '第 1 轮 · 申请奉献硬币' :
       (me === G.actor ? '轮到你' : name(G.actor)) + ' · '+steps[G.step]));
@@ -295,13 +332,19 @@ export function renderRose(state, client, names, el, back) {
     (actionsPerRow * 32 + 8) + 'px');
   const label = id => el('span',{class:'br-seat-ref',text:seat(id),title:name(id)});
   document.querySelector('#br-rounds').replaceChildren(...rows.map(h => {
+    const oldPeek = h.spell === 11 && h.actions?.flatMap(a => a.tags).find(tag => /^偷窥\d+$/.test(tag));
     const actionItems = (h.actions ?? []).map(action => {
+      // Older saved rounds used longer action labels.
+      const tags = action.tags.filter(tag => tag !== '调查' && tag !== oldPeek)
+        .map(tag => tag === '重选' ? '换牌' : tag === '末位' ? '最后' :
+        tag.replace(/^跟随(\d+)号$/, '跟随$1'));
+      if (oldPeek === '偷窥' + (Number(action.id) + 1)) tags.push('被窥');
       const description = name(action.id) + ' · ' + (action.played ? '出牌' : '不出牌') +
-        (action.tags.length ? ' · ' + action.tags.join('、') : '');
+        (tags.length ? ' · ' + tags.join('、') : '');
       return el('span',{class:'br-round-action',title:description},[
         el('span',{class:'br-action-seat ' + (action.played ? 'played' : 'passed'),
           text:String(Number(action.id)+1),'aria-label':description}),
-        ...action.tags.map(tag => text('small',tag,'br-action-tag')),
+        ...tags.map(tag => text('small',tag,'br-action-tag')),
       ]);
     });
     const orderedCards = h.revealed && (h.spell === 2 ? h.revealed :

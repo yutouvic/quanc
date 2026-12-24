@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-115 -74 230 148">
+  <style>g:target {display:inline}</style>
+  <defs>
+    <linearGradient id="gold" x2=".25" y2="1">
+      <stop stop-color="#fff9d8"/><stop offset=".32" stop-color="#efbd67"/>
+      <stop offset=".55" stop-color="#91552f"/><stop offset=".8" stop-color="#ffda8b"/>
+      <stop offset="1" stop-color="#ad652e"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2=".5" y2="1">
+      <stop stop-color="white"/><stop offset=".5" stop-color="#fff5dc"/><stop offset="1" stop-color="#af8459"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0Q-1-14-11-19Q-12-7 0 0"/>
+    <g id="branch" fill="url(#gold)">
+      <path d="M-8 65Q-90 56-85-27Q-85 51-8 62"/>
+      <use href="#leaf" transform="translate(-85 -18) rotate(34)"/>
+      <use href="#leaf" transform="translate(-84 -3) rotate(-14)"/>
+      <use href="#leaf" transform="translate(-84 -3) rotate(68)"/>
+      <use href="#leaf" transform="translate(-80 15) rotate(-24)"/>
+      <use href="#leaf" transform="translate(-80 15) rotate(58)"/>
+      <use href="#leaf" transform="translate(-71 32) rotate(-38)"/>
+      <use href="#leaf" transform="translate(-71 32) rotate(43)"/>
+      <use href="#leaf" transform="translate(-57 46) rotate(-55)"/>
+      <use href="#leaf" transform="translate(-57 46) rotate(20)"/>
+      <use href="#leaf" transform="translate(-39 56) rotate(-74)"/>
+      <use href="#leaf" transform="translate(-39 56) rotate(1)"/>
+    </g>
+    <g id="petal" fill="url(#pearl)" stroke="#925930" stroke-width="1.3">
+      <path d="M0 4Q-43-25-20-41Q-8-50 0-44Q15-52 24-33Q30-21 0 4Z"/>
+      <path d="M-18-37Q-5-46 11-35Q-3-40-18-37" fill="#c49a5d" stroke="none"/>
+    </g>
+    <g id="bloom">
+      <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+      <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+    </g>
+    <g id="sword" stroke="#46202a" stroke-width="1.5" stroke-linejoin="round">
+      <path fill="url(#pearl)" d="M0-70 8-50 5 33H-5L-8-50Z"/>
+      <path fill="#a15b57" d="M0-64 6-50 3 27H0Z" stroke="none"/>
+      <path fill="url(#gold)" d="M-4 29-3 53-8 59 0 67 8 59 3 53 4 29Z"/>
+      <path fill="url(#gold)" d="M0 21Q8 31 26 23L20 35 7 34 0 40-7 34-20 35-26 23Q-8 31 0 21Z"/>
+      <path fill="#a4122f" d="M0 25 6 31 0 37-6 31Z"/>
+    </g>
+  </defs>
+  <use href="#branch"/><use href="#branch" transform="scale(-1 1)"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle r="53"/><circle r="58" stroke-width="6" stroke-dasharray="1 4.06"/>
+    <path d="M0-73 4-63 0-53-4-63ZM0 53 4 63 0 73-4 63Z" fill="#ffe8a9"/>
+  </g>
+  <g id="rose" display="none">
+    <use href="#bloom"/><use href="#bloom" transform="rotate(36) scale(.66)"/>
+    <use href="#bloom" transform="scale(.39)"/>
+    <circle r="9" fill="url(#gold)" stroke="#975b39"/><circle r="4" fill="#704033"/>
+  </g>
+  <g id="blade" display="none">
+    <use href="#sword" transform="rotate(-43)"/><use href="#sword" transform="rotate(43)"/>
+    <path d="M0-30C-2-20-13-9-13 0A13 13 0 1 0 13 0C13-9 2-20 0-30" fill="#bc1736" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M-3-12Q-16 2-4 6Q-9 1-3-12" fill="#ffc5a6"/>
+  </g>
+</svg>

@@ -292,40 +292,38 @@ async function handleAddBot(ctx, gameName, matchID, metadata) {
     return;
   }
 
-  // 找一个空座位（metadata.players 数组中没有 name 的项）
-  const gameConf = wrappedGames.find((g) => g.game.name === gameName);
-  const maxPlayers = gameConf?.game?.maxPlayers ?? 5;
-  let nextSeat = -1;
-  for (let i = 0; i < maxPlayers; i++) {
-    const seat = metadata.players?.[String(i)];
-    if (!seat || !seat.name) { nextSeat = i; break; }
-  }
-  if (nextSeat < 0) {
-    ctx.status = 403;
-    ctx.body = '房间已满，无法添加更多机器人';
+  const { count = 1 } = body;
+  if (!Number.isInteger(count) || count < 1) {
+    ctx.status = 400;
+    ctx.body = '机器人数量必须为正整数';
     return;
   }
-
-  const botName = randomBotName(metadata.players);
-  if (!botName) {
+  const players = { ...metadata.players };
+  const freeSeats = Object.keys(players).filter(id => !players[id]?.name);
+  if (count > freeSeats.length) {
     ctx.status = 409;
-    ctx.body = '房间内已无可用的机器人昵称';
+    ctx.body = `空位不足，当前还可添加 ${freeSeats.length} 个机器人`;
     return;
   }
-  const botCredentials = crypto.randomUUID();
-  const botID = String(nextSeat);
 
-  metadata.players[botID] = {
-    id: nextSeat,
-    name: botName,
-    credentials: botCredentials,
-    isBot: true,
-  };
-  await server.db.setMetadata(matchID, metadata);
+  const bots = [];
+  for (const playerID of freeSeats.slice(0, count)) {
+    const name = randomBotName(players);
+    if (!name) {
+      ctx.status = 409;
+      ctx.body = '房间内已无可用的机器人昵称';
+      return;
+    }
+    players[playerID] = {
+      id: Number(playerID), name, credentials: crypto.randomUUID(), isBot: true,
+    };
+    bots.push({ playerID, name, isBot: true });
+  }
+  await server.db.setMetadata(matchID, { ...metadata, players });
 
   // 成员变更后的 rooms.refresh 统一同步机器人座位和准备状态。
   ctx.status = 200;
-  ctx.body = { playerID: botID, name: botName, isBot: true };
+  ctx.body = count === 1 ? bots[0] : { bots };
 }
 
 // 成员变更与游戏 move 共用房间队列，成功后统一更新房主、准备状态和连接。

@@ -1,5 +1,6 @@
+import { inquisitorStrategy } from './blood-bound-inquisitor.js';
 import { inferTable } from './blood-bound-inference.js';
-import { bloodView, choices, level } from '../blood-bound.js';
+import { bloodView, choices, curseCount, level } from '../blood-bound.js';
 
 export const bloodBot = {
   getActor(G, ctx, bots) {
@@ -17,25 +18,26 @@ export const bloodBot = {
     const G = bloodView({ G:state, playerID:id });
     const me = G.players[id];
     const clan = me.card.clan;
-    const neutral = clan === 'order';
     const rival = clan === 'rose' ? 'beast' : 'rose';
     const predictions = inferTable(G, id);
     const table = {};
     for (const i of G.ids) {
       const p = G.players[i];
       const e = predictions[i];
-      const ally = neutral ? 0 : e[clan];
-      const enemy = neutral ? 0 : e[rival];
-      const allyChief = neutral ? 0 : e[clan + 'Chief'];
-      const enemyChief = neutral ? 0 : e[rival + 'Chief'];
+      const ally = e[clan];
+      const enemy = e[rival];
+      const allyChief = e[clan + 'Chief'];
+      const enemyChief = e[rival + 'Chief'];
       const rank = p.card?.rank ?? level(p) ?? p.evidence?.rank;
       table[i] = {
         ally, enemy, allyChief, enemyChief, rank, order:e.order,
         chief:e.roseChief + e.beastChief,
         wounds:p.tokens.length,
+        shielded:G.ids.some(j => G.players[j].shield === i),
         uncertainty:1 - e.rose ** 2 - e.beast ** 2 - e.order ** 2,
       };
     }
+    if (clan === 'order') return inquisitorStrategy(G, id, predictions, table);
     const self = table[id];
     const threatened = G.attack && table[G.attack.target];
     const attacker = G.attack && table[G.attack.from];
@@ -44,10 +46,27 @@ export const bloodBot = {
     // chief is exposed, waiting for certainty may give away the last hit.
     const danger = G.ids.reduce((risk, i) => {
       const t = table[i];
-      const shielded = G.ids.some(j => G.players[j].shield === i);
-      return risk + (shielded ? 0 : t.allyChief * (t.wounds === 3 ? 1 : t.wounds === 2 ? .4 : 0));
+      return risk + (t.shielded ? 0 : t.allyChief * (t.wounds === 3 ? 1 : t.wounds === 2 ? .4 : 0));
     }, 0);
     const captureThreshold = .76 - .24 * danger;
+
+    // Compare the exposed Elder after this wound to the possible successors.
+    // Infer again with reversed precedence instead of assuming the highest
+    // visible rank inherits. A face-down curse is a risk, never a certainty.
+    let successors;
+    function transferGain() {
+      successors ??= inferTable({ ...G, players:{ ...G.players, [id]:{ ...me, quill:true } } }, id);
+      function risk(i) {
+        const t = table[i];
+        const wounds = t.wounds + (i === id && G.step !== 'skill' ? 1 : 0);
+        const exposed = i === id || t.rank != null;
+        const physical = [0, 1, 3, 9][wounds] + (exposed ? 1 : 0) + (G.players[i].fan ? 1 : 0);
+        // Only one of the distributed curses is real. Fewer decoys raise the risk.
+        const curseRisk = G.players[i].curse ? 12 / curseCount(G.ids.length) : 0;
+        return physical * (t.shielded ? .1 : 1) + curseRisk;
+      }
+      return risk(id) - G.ids.reduce((sum, i) => sum + successors[i][clan + 'Chief'] * risk(i), 0);
+    }
 
     function damage(target, action) {
       const t = table[target];
@@ -56,14 +75,6 @@ export const bloodBot = {
         // A wrong capture ends the game against us, including a friendly
         // capture or taking the Inquisitor. Never trade this for mere damage.
         return 150 * (t.enemyChief - captureThreshold) - 10 * t.order;
-      }
-      if (neutral) {
-        // The Inquisitor wants a wounded rival chief and a surviving cursed chief.
-        const cursed = G.ids.find(i => G.players[i].curse === 'true');
-        if (!cursed) return 3 * t.uncertainty + (t.rank == null ? 2 : 0);
-        const c = predictions[cursed];
-        const e = predictions[target];
-        return 8 * (c.beast * e.roseChief + c.rose * e.beastChief) - (target === cursed ? 10 : 0);
       }
       const probe = 3 * t.uncertainty + (t.rank == null ? 1 : 0);
       const pressure = (10 + 2 * t.wounds) * t.enemyChief + 3 * t.enemy;
@@ -78,16 +89,58 @@ export const bloodBot = {
       // Rotate to a trusted ally who has a different private hint. Do not
       // bounce the dagger back and forth indefinitely when the table is solved.
       if (G.passes >= 2) return -200;
-      if (neutral) return -2;
       if (t.ally < .7) return -9 + 4 * t.ally;
       const safe = t.ally - t.allyChief;
       return 2 * t.ally + 1.5 * safe + 2 * self.allyChief * self.wounds
         - t.allyChief * t.wounds - 4 * (G.passes || 0);
     }
 
+    // The Alchemist keeps the dagger. Forced damage cannot activate a skill,
+    // whereas healing can return a rank and make a second activation possible.
+    function alchemy(target) {
+      const t = table[target];
+      const p = G.players[target];
+      const rank = level(p);
+      const canReset = rank !== undefined && !(p.quill || p.shield);
+      const heal = t.wounds && t.ally >= .65
+        ? t.ally * (1 + t.wounds + (canReset ? 1.5 : 0)) + 6 * t.allyChief
+          - 5 * t.enemy - 6 * t.enemyChief - 4 * t.order
+        : -1;
+      // A fourth wound ends the game even when it comes from a skill.
+      let harm = -1;
+      if (!t.shielded && t.wounds === 3) {
+        harm = damage(target, 'harm');
+      } else if (!t.shielded && t.enemy >= (t.wounds === 2 ? .7 : .8)) {
+        const denySkill = t.wounds === 2 && rank === undefined;
+        const stripShield = t.wounds === 2 && p.shield;
+        harm = t.enemy * (2 + (denySkill || stripShield ? 3 : 0))
+          + (4 + t.wounds) * t.enemyChief - 5 * t.ally - 8 * t.allyChief - 6 * t.order;
+      }
+      return { heal, harm };
+    }
+
+    function alchemistOffer() {
+      const { heal, harm } = alchemy(G.attack.target);
+      const t = threatened;
+      if (t.wounds === 3) {
+        // Intercept a likely defeat, but let an enemy's mistaken capture stand.
+        if (harm > 0) return 10;
+        const loss = attacker.ally * (1 - t.enemyChief) + attacker.enemy * (t.allyChief + t.order);
+        const win = attacker.ally * t.enemyChief + attacker.enemy * (1 - t.allyChief - t.order);
+        return 10 * (loss - win);
+      }
+      // Blocking an ordinary hit just to reproduce it wastes a one-use skill.
+      // At two wounds a forced third can suppress a skill or break a shield,
+      // leaving the dagger in our hands for a follow-up attack.
+      const rescue = 5 * t.allyChief + Math.max(0, heal);
+      const ambush = t.wounds === 2 ? Math.max(0, harm) : 0;
+      const cost = 2.5 + self.wounds * .9 + self.allyChief * (4 + 3 * self.wounds);
+      return Math.max(rescue, ambush) - cost;
+    }
+
     function volunteer() {
-      // Intervening lets the Inquisitor distribute curses before a fatal blow.
-      if (neutral) return G.ids.some(i => G.players[i].curse) ? -1 : 1;
+      if (self.rank === 4) return alchemistOffer();
+      if (self.rank === 1 && !me.quill && threatened.wounds < 3) return -1;
       if (threatened.wounds === 3) {
         // A friendly attacker about to capture the wrong person also needs saving.
         const wrongHit = attacker.ally * (1 - threatened.enemyChief);
@@ -99,14 +152,14 @@ export const bloodBot = {
       }
       const protect = 7 * threatened.allyChief + threatened.ally * (1 + threatened.wounds);
       const cost = 1.9 + self.allyChief * (3 + self.wounds) + self.wounds * .65;
-      const heal = self.rank === 4 && threatened.wounds ? 3 * threatened.ally : 0;
-      return protect + heal - cost - 3 * threatened.enemy - 2 * threatened.order;
+      return protect - cost - 3 * threatened.enemy - 2 * threatened.order;
     }
 
     function wantsHelp() {
-      if (neutral) return -1;
       // A non-chief can win by allowing the opposing clan to make a wrong capture.
       if (self.wounds === 3) return 8 * (self.allyChief + attacker.ally - .5);
+      // A safe handover is preferable to forcing a teammate to reveal.
+      if (self.rank === 1 && !me.quill && level(me) === undefined && transferGain() > 1) return -1;
       if (self.wounds >= 2 || (self.wounds === 1 && self.allyChief > .5)) return 2;
       return self.allyChief > .8 && self.rank !== 1 ? 1 : -1;
     }
@@ -131,11 +184,10 @@ export const bloodBot = {
             return second && t.enemy > .75 && damage(target, skill) > 4;
           case 'shield':
             return t.allyChief > .6 && t.wounds >= (second ? 1 : 2);
-          case 'quill': return second;
+          case 'quill': return (second || !!me.curse) && transferGain() > 0;
           case 'peek': return second && !G.players[target].card && t.uncertainty > .25;
           case 'staff': return second && t.ally > .75 && t.wounds < 2;
           case 'fan': return second && t.enemyChief > .5 && t.wounds >= 2;
-          case 'curse': return second || (t.chief > .8 && t.wounds < 2);
           default: return false;
         }
       });
@@ -149,28 +201,29 @@ export const bloodBot = {
         case 'attack':
         case 'strike':
         case 'force':
-        case 'harm':
         case 'revenge': return damage(target, action);
+        case 'harm':
+        case 'heal': return alchemy(target)[action];
         case 'ask': return wantsHelp();
         case 'offer': return volunteer();
         case 'accept': {
           if (wantsHelp() <= 0) return -1;
           const trust = 5 * t.ally - 3 * t.enemy - 2 * t.order;
           const cost = t.allyChief * (2 + t.wounds);
-          return (self.wounds === 3 ? 8 : 1) + trust - cost + (t.rank === 4 ? 2 : 0);
+          // A known Alchemist can either heal us or inflict the very same hit.
+          const potion = t.rank === 4 ? (self.wounds ? 3 * t.ally : 0) - 5 * t.enemy : 0;
+          return (self.wounds === 3 ? 8 : 1) + trust - cost + potion;
         }
         case 'rank': return revealRank() ? 3 : -1;
         case 'rose':
-        case 'beast': return neutral ? 1.2 : .5;
+        case 'beast': return .5;
         case 'unknown': return 1;
         case 'return': return typeof me.tokens[target] === 'number' ? 2 : 1;
         case 'peek': return G.players[target].card ? -1 : 5 * t.uncertainty + 2 * t.chief + (t.rank == null ? 1 : 0);
-        case 'curse': return me.picks.length ? 1 - t.chief : t.chief * (4 - t.wounds);
-        case 'heal':
         case 'shield': return 8 * t.allyChief + t.ally * (3 + t.wounds) - 4 * t.enemy - 3 * t.order;
         case 'fan': return 6 * t.enemyChief + t.enemy - 3 * t.ally;
         case 'staff': return 3 * t.allyChief + t.ally - t.enemy;
-        case 'quill': return 2;
+        case 'quill': return transferGain() > 0 ? 2 : -1;
         default: return 0; // take, decline or skip
       }
     };
