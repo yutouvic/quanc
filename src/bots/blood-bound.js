@@ -1,6 +1,6 @@
 import { inquisitorStrategy } from './blood-bound-inquisitor.js';
 import { inferTable } from './blood-bound-inference.js';
-import { bloodView, choices, curseCount, level } from '../blood-bound.js';
+import { bloodView, choices, curseCount, level, printedClues } from '../blood-bound.js';
 
 export const bloodBot = {
   getActor(G, ctx, bots) {
@@ -164,6 +164,40 @@ export const bloodBot = {
       return self.allyChief > .8 && self.rank !== 1 ? 1 : -1;
     }
 
+    // Use the same assessment when deciding whether to reveal and when
+    // picking a target. Chief odds already include hidden ranks and both quills.
+    function equipmentScore(action, target) {
+      const t = table[target];
+      const p = G.players[target];
+      const offensive = action === 'fan';
+      const side = offensive ? rival : clan;
+      const affinity = offensive ? t.enemy : t.ally;
+      const wrongSide = offensive ? t.ally : t.enemy;
+      const chief = offensive ? t.enemyChief : t.allyChief;
+      // Among fallback targets prefer small ranks normally, large ranks only
+      // in deals where THIS target's clan has reversed succession.
+      const reversed = predictions[target][side + 'Quill'];
+      const high = t.rank == null ? .5 : (t.rank - 1) / 8;
+      const priority = (affinity - reversed) * (1 - high) + reversed * high;
+      const base = 12 * chief + 2 * priority + affinity - 5 * wrongSide - 5 * t.order;
+      // A quill holder is a publicly retired chief, even after healing.
+      if (p.quill) return -1;
+      if (action === 'shield') {
+        return base + chief * (2 * t.wounds + (p.fan ? 2 : 0)) + .4 * affinity * t.wounds;
+      }
+      if (action === 'fan') {
+        // A shield prevents attacks entirely until its Guardian loses the sword.
+        return (base + chief * t.wounds * 2) * (t.shielded ? .2 : 1);
+      }
+      // A staff can only conceal a remaining coloured token. Roles with
+      // two printed question marks gain nothing from it.
+      const spent = p.tokens.filter(token => typeof token === 'string');
+      const colours = spent.filter(token => token !== 'unknown').length;
+      if (spent.length >= 2 || (t.rank != null &&
+          printedClues(t.rank, side).filter(token => token === side).length <= colours)) return -1;
+      return base * (colours || p.evidence?.[side] ? .35 : 1);
+    }
+
     function revealRank() {
       // Concealing rank keeps intervention available. Forced damage cannot
       // trigger skills, and a mandatory rank is already the only legal move.
@@ -183,11 +217,15 @@ export const bloodBot = {
             }
             return second && t.enemy > .75 && damage(target, skill) > 4;
           case 'shield':
-            return t.allyChief > .6 && t.wounds >= (second ? 1 : 2);
+            return equipmentScore(skill, target) > 0 && t.allyChief > .6 &&
+              (t.wounds >= (second ? 1 : 2) || G.players[target].fan);
           case 'quill': return (second || !!me.curse) && transferGain() > 0;
           case 'peek': return second && !G.players[target].card && t.uncertainty > .25;
-          case 'staff': return second && t.ally > .75 && t.wounds < 2;
-          case 'fan': return second && t.enemyChief > .5 && t.wounds >= 2;
+          case 'staff':
+            return second && (t.ally > .75 || t.allyChief > .6) && equipmentScore(skill, target) > 0;
+          case 'fan':
+            return !t.shielded && t.enemyChief > .5 && t.wounds >= (second ? 1 : 3)
+              && equipmentScore(skill, target) > 0;
           default: return false;
         }
       });
@@ -220,9 +258,9 @@ export const bloodBot = {
         case 'unknown': return 1;
         case 'return': return typeof me.tokens[target] === 'number' ? 2 : 1;
         case 'peek': return G.players[target].card ? -1 : 5 * t.uncertainty + 2 * t.chief + (t.rank == null ? 1 : 0);
-        case 'shield': return 8 * t.allyChief + t.ally * (3 + t.wounds) - 4 * t.enemy - 3 * t.order;
-        case 'fan': return 6 * t.enemyChief + t.enemy - 3 * t.ally;
-        case 'staff': return 3 * t.allyChief + t.ally - t.enemy;
+        case 'shield':
+        case 'fan':
+        case 'staff': return equipmentScore(action, target);
         case 'quill': return transferGain() > 0 ? 2 : -1;
         default: return 0; // take, decline or skip
       }

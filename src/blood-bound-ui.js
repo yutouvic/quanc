@@ -325,7 +325,12 @@ function settlement(G, me, name, names, el, text, clanIcon, back) {
       text('h2', r.winner === 'order' ? '审判者独胜' : clans[r.winner] + '氏族获胜'),
       text('p', r.reason),
     ]),
-    back(),
+    el('div', { class:'bb-result-actions' }, [
+      el('div', { class:'bb-capture' }, [
+        text('b', name(r.source)), text('span','捕获'), text('b', name(r.victim)),
+      ]),
+      back(),
+    ]),
   ]);
   const groups = el('div', { class:'bb-rosters' });
   const sides = [...new Set([r.winner, 'rose', 'beast', 'order'])];
@@ -346,26 +351,31 @@ function settlement(G, me, name, names, el, text, clanIcon, back) {
       if (id === r.source) marks.append(text('span','捕获者','source'));
       if (p.curse) marks.append(text('span', p.curse === 'true' ? '真咒' : '假咒', 'curse-' + p.curse));
       group.append(el('div', { class:'bb-result-row' + (id === me ? ' mine' : '') }, [
-        text('i', no(id)), el('b', { text:names.get(id) || '玩家', title:name(id) }),
-        ...(id === me ? [text('em','你')] : []),
-        el('span', { class:'bb-result-role' }, [roleIcon(rank, el), (rank ? rank + ' · ' : '') + roles[rank]]),
+        text('i', no(id)),
+        el('b', { class:'bb-result-player', text:names.get(id) || '玩家', title:name(id) }),
+        el('span', { class:'bb-result-role' }, [
+          roleIcon(rank, el), text('span', String(rank || '')), roles[rank],
+        ]),
         marks,
       ]));
     }
     groups.append(group);
   }
-  return [banner, el('div', { class:'bb-capture' }, [
-    text('b', name(r.source)), text('span','捕获'), text('b', name(r.victim)),
-  ]), groups];
+  return [banner, groups];
 }
 
 export function renderBloodBound({ G, playerID: me, isConnected }, client, names, el, back) {
   const $ = id => document.getElementById('bb-' + id);
   const text = (tag, value, cls = '') => el(tag, { class: cls, text: value });
   const clanIcon = clan => el('span', { class:'bb-clan-icon ' + clan, role:'img', 'aria-label':clans[clan] });
-  const hintBadge = () => el('span', { class:'bb-hint ' + self.hint, title:'私密开局线索 · ' + clans[self.hint] }, [clanIcon(self.hint)]);
   const name = id => no(id) + ' ' + (names.get(id) || '');
   const self = G.players[me];
+  const hintBadge = id => {
+    const own = id === me;
+    const hint = own ? self.card.hint : self.hint;
+    const title = (own ? '我的开局线索' : name(id) + '的开局线索') + ' · ' + clans[hint];
+    return el('span', { class:'bb-hint ' + hint, title }, [clanIcon(hint)]);
+  };
   const r = G.results;
   const n = G.ids.length;
   const moves = choices(G, me);
@@ -423,7 +433,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     const [x,y] = positions[id] = [50 + 50*Math.sin(angle), 50 - 50*Math.cos(angle)];
     const current = !r && G.dagger === id;
     const target = !r && G.attack?.target === id && ['offers','respond'].includes(G.step);
-    const hint = !r && id === self.left;
+    const hint = !r && (id === me || id === self.left);
     const selectable = targeting && id !== me;
     const acting = !r && (G.step === 'respond' ? G.attack.waiting.includes(id) : id === actor);
     const face = el(selectable ? 'button' : 'div', {
@@ -453,7 +463,7 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
       el('div', { class:'bb-wounds', 'aria-label':p.tokens.length + '伤' }, marks));
     seat.append(face);
     if (acting) seat.append(el('i', { class:'bb-clock', 'aria-hidden':'true' }));
-    if (hint) face.append(hintBadge());
+    if (hint) face.append(hintBadge(id));
     if (status) seat.append(el('em', { class:'bb-status ' + status, text:STATUS_LABEL[status] || '' }));
     const footer = el('div', { class:'bb-seat-footer' });
     if (!r) {
@@ -486,7 +496,10 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     ]), text('p', skillDescription(self.card.rank, n)),
     ...(usingSkill ? [skillPanel(G, self, moves, isConnected, client, names, el, text, clanIcon)] : []),
     clueButtons(self, isConnected && G.step === 'reveal' ? moves : [], client, el, clanIcon),
-    el('div', { class:'bb-intel' }, [name(self.left) + ' · 开局线索', hintBadge()]),
+    el('div', { class:'bb-intel bb-opening' }, [
+      text('span','开局线索'), el('span', {}, ['我', hintBadge(me)]),
+      el('span', { title:name(self.left) }, [text('b', name(self.left)), hintBadge(self.left)]),
+    ]),
     ...self.seen.map(id => text('div', name(id) + ' · ' + identity(G.players[id]), 'bb-intel bb-' + G.players[id].card.clan)),
   ]));
   const skillKey = usingSkill ? G.turn + '-' + G.step : '';
@@ -550,10 +563,10 @@ export function renderBloodBound({ G, playerID: me, isConnected }, client, names
     }
     $('rules').append(
       text('p','短匕持有者攻击或传匕。受伤亮一枚代币，第四伤立即被捕。挡刀者必须亮等级并接匕。仅攻击中亮等级可发动技能。'),
-      text('p','受袭后同时决定是否请求或提供挡刀，10 秒未选视为否。受击者可在报名者中选一人或拒绝。已亮等级者不能报名。'),
-      text('p','匕首形座号表示持刀者，座位上方的圆形阵营徽记是私密开局线索。装备标签位于座位下方。'),
+      text('p','受袭后同时决定是否请求或提供挡刀，' + RESPONSE_MS / 1000 + ' 秒未选视为否。受击者可在报名者中选一人或拒绝。已亮等级者不能报名。'),
+      text('p','匕首形座号表示持刀者，你和左邻座位上方的圆形徽记分别显示各自的开局线索。装备标签位于座位下方。'),
       text('p','族长为本族数字最小者，羽笔生效后改为最大者。捕获敌方族长才获胜，误捕则输。奇数局有审判者。左邻线索可能有假。'),
-      text('p','玫瑰为红，野兽为蓝，两族人数相等。私密线索只对你可见，可能与真实身份不同。'),
+      text('p','玫瑰为红，野兽为蓝，两族人数相等。弄臣的开局线索显示敌族，审判者的开局线索随机显示玫瑰或野兽。'),
       text('p','每人可亮一次等级。1、5、6 另有两枚本族标记，2、3、4 有两个问号，7、8、9 各有一枚本族标记和一个问号。'),
       text('p','伤痕显示等级数字、玫瑰图标、狼首图标（野兽）或 ?（未知）。✝ 为审判者。'),
       text('p','座位从正上方按号顺时针排列，闹钟提示谁需要操作。点击座位下方的阵营标签记录私人推断。未知、玫瑰、野兽三选一。'));

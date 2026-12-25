@@ -75,7 +75,7 @@ export function inferTable(view, id) {
   const beasts = clanDeals(seats, 'beast', sizes, quota, quills);
   const orders = ids.length % 2 ? seats.flatMap(({ p, hint }, i) =>
     compatible(p, hint, 'order', 0) ? [{ bit:1 << i, weight:hint ? .5 : 1 }] : []) : [{ bit:0, weight:1 }];
-  const estimates = ids.map(() => ({ rose:0, beast:0, order:0, roseChief:0, beastChief:0 }));
+  const estimates = ids.map(() => ({ rose:0, beast:0, order:0, roseChief:0, beastChief:0, roseQuill:0, beastQuill:0 }));
   // Only the Inquisitor needs the joint probability of two opposing chiefs.
   // Multiplying their marginal probabilities could pair two members of the same clan.
   const pairs = me.card.clan === 'order' ? ids.map(() => new Float64Array(ids.length)) : null;
@@ -83,7 +83,8 @@ export function inferTable(view, id) {
   for (const { bit, weight } of orders) {
     for (const [mask, rose] of roses) {
       if (mask & bit) continue;
-      const beast = beasts.get(all ^ mask ^ bit);
+      const beastMask = all ^ mask ^ bit;
+      const beast = beasts.get(beastMask);
       if (!beast) continue;
       const mass = weight * rose.count * beast.count;
       total += mass;
@@ -101,9 +102,13 @@ export function inferTable(view, id) {
         if (seat === bit) e.order += mass;
         else if (seat & mask) {
           e.rose += mass;
+          // Joint probability: this seat belongs to this clan AND its Elder
+          // has used the quill. An uncoloured Elder can belong to either side.
+          if (mask & quills) e.roseQuill += mass;
           e.roseChief += weight * rose.chiefs[i] * beast.count;
         } else {
           e.beast += mass;
+          if (beastMask & quills) e.beastQuill += mass;
           e.beastChief += weight * beast.chiefs[i] * rose.count;
         }
       });

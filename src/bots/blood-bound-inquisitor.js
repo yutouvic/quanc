@@ -1,4 +1,4 @@
-import { curseCount } from '../blood-bound.js';
+import { curseCount, printedClues } from '../blood-bound.js';
 
 // Use only the Inquisitor's own view. Each pair weight includes the probability
 // that the proposed true-curse recipient is still a chief.
@@ -9,7 +9,9 @@ export function inquisitorStrategy(G, id, predictions, table) {
   // A quill can invalidate the true curse. Only being captured can then win.
   const seekCapture = cursed && table[cursed].chief === 0;
   const urgency = others.some(i => table[i].wounds === 3 && !table[i].shielded);
-  const confident = others.some(i => table[i].chief >= .7);
+  const urgentChief = others.some(i => table[i].wounds >= 2 && !table[i].shielded && table[i].chief >= .7);
+  const readyToCurse = urgency || urgentChief || (me.tokens.length > 0 &&
+    others.some(i => table[i].chief >= .85));
 
   function exposure(i) {
     const t = table[i];
@@ -24,14 +26,34 @@ export function inquisitorStrategy(G, id, predictions, table) {
     return table[i].chief * (2 - exposure(i)) + vulnerableRival;
   }
 
+  // The neighbour knows our printed hint. Keep the same cover even after
+  // healing: returned tokens remain public evidence.
+  const hint = me.card.hint;
+  const cover = ['rose','beast'].find(c => me.tokens.includes(c) || me.evidence?.[c]) || hint;
   function bluff(action) {
-    // Opposite colours would unambiguously identify the Inquisitor.
-    const shown = me.tokens.find(t => t === 'rose' || t === 'beast');
-    if (shown) return action === shown ? 2 : action === 'unknown' ? 1 : -1;
-    if (me.tokens.includes('unknown')) return action === 'unknown' ? 2 : 1;
-    const source = predictions[G.damage.source];
-    // Look like an enemy to the aggressor, inviting more attacks.
-    return action === 'unknown' ? 1 : 1.2 + (action === 'rose' ? source.beast : source.rose);
+    if (action !== 'unknown' && action !== cover) return -1;
+    if (me.staff) return 1;
+    // Count roles that still fit both the opening hint and the proposed clues.
+    // A Jester shows the opposite hint but can only reveal question marks.
+    const shown = [...me.tokens, action];
+    const count = symbol => Math.max(me.evidence?.[symbol] || 0, shown.filter(t => t === symbol).length);
+    const colours = count(cover);
+    const unknowns = count('unknown');
+    let plausible = 0;
+    for (let rank = 1; rank <= 9; rank++) {
+      const side = rank === 3 ? (hint === 'rose' ? 'beast' : 'rose') : hint;
+      const slots = printedClues(rank, side);
+      if (colours > slots.filter(t => t === cover).length ||
+          unknowns > slots.filter(t => t === 'unknown').length) continue;
+      // Another player may already have shown this rank in the same clan.
+      const occupied = others.reduce((sum,i) =>
+        table[i].rank === rank ? sum + predictions[i][side] : sum, 0);
+      plausible += Math.max(0, 1 - occupied);
+    }
+    // Establish the printed colour first, then prefer a mixed pair when
+    // equally plausible. If no cover is left, avoid contradictory colours.
+    const preferred = me.tokens.includes(cover) ? 'unknown' : cover;
+    return 1 + plausible + (action === preferred ? .5 : 0);
   }
 
   return ([choice]) => {
@@ -41,14 +63,15 @@ export function inquisitorStrategy(G, id, predictions, table) {
       case 'rank':
         // Forced wounds cannot trigger a curse. Otherwise avoid losing the
         // chance to distribute it to a later forced reveal or capture.
-        return G.damage.attack && !cursed && (urgency || confident || me.tokens.length) ? 4 : -1;
+        return G.damage.attack && !cursed && readyToCurse ? 12 : -1;
       case 'rose':
       case 'beast':
       case 'unknown': return bluff(action);
       case 'offer': {
         const victim = table[G.attack.target];
-        return !cursed && (victim.wounds === 3 || urgency || confident ||
-          (victim.wounds === 2 && victim.chief >= .4)) ? 1 : -1;
+        // Blocking forces a rank reveal. Save it for an actual capture threat.
+        return !cursed && (victim.wounds === 3 || (victim.wounds === 2 && victim.chief >= .4)
+          || (urgency && me.tokens.length > 0)) ? 1 : -1;
       }
       case 'ask':
       case 'accept': return -1; // Getting captured is an independent win.
@@ -65,7 +88,10 @@ export function inquisitorStrategy(G, id, predictions, table) {
       }
       case 'attack': {
         const probe = 2 * t.uncertainty + (t.rank == null ? 1 : 0);
-        if (!cursed) return probe - (t.wounds === 2 ? 2 : 0);
+        if (!cursed) {
+          const apparentAlly = predictions[target][cover];
+          return probe - (t.wounds === 2 ? 2 : 0) - apparentAlly;
+        }
         if (seekCapture) {
           // Provoke an unrevealed Berserker's retaliation without pushing
           // another chief into capture range. A healed rank may be shown again.

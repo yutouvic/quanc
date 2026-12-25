@@ -1,7 +1,7 @@
 import { readyBots } from './lobby.js';
 
 export const ATTACK_MS = 2_000;
-export const RESPONSE_MS = 10_000;
+export const RESPONSE_MS = 30_000;
 export const roles = ['审判者','长老','刺客','弄臣','炼金术士','灵媒','守护者','狂战士','法师','交际花'];
 export const clans = { rose: '玫瑰', beast: '野兽', order: '秘密结社', unknown: '未知' };
 const rival = clan => clan === 'rose' ? 'beast' : 'rose';
