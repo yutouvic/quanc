@@ -3,13 +3,12 @@ body:has(#bb):not(.library-home,.lobby-home) {
 }
 #game:has(#bb) {
   color: #f3e2c7;
-  padding-top: 14px;
   max-width: 1440px;
   font-family: Georgia,"Songti SC","STSong",serif;
   --brass: #ab7c53;
   --gold: #f3ce90;
 }
-#game:has(#bb) .game-header { margin: 0 0 16px; padding-bottom: 10px; border-color: #97694077 }
+#game:has(#bb) .game-header { border-color: #97694077 }
 #game:has(#bb) #game-title { color: var(--gold); letter-spacing: .16em }
 #game:has(#bb) :is(.btn,.match-id), #bb button:not(.bb-face) {
   color: var(--gold); background: #261824; border: 1px solid #855f49; border-radius: 4px;

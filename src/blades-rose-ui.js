@@ -146,7 +146,7 @@ function renderVerdict(G,me,names,el,back,actions) {
   if (G.players[me]) actions.append(back());
 }
 
-export function renderRose(state, client, names, el, back) {
+export function renderRose(state, client, names, el, back, turnClock) {
   const {G, playerID:me, isConnected} = state;
   const table = document.querySelector('#br-table');
   if (!table || !G.lobby.started) return;
@@ -185,7 +185,7 @@ export function renderRose(state, client, names, el, back) {
     playback.running = true;
     showReveal(document.querySelector('#br-reveal'),round,el,()=>{
       playback.running = false;
-      if (table.isConnected && table.playback === playback) renderRose(playback.latest,client,names,el,back);
+      if (table.isConnected && table.playback === playback) renderRose(playback.latest,client,names,el,back,turnClock);
     });
     return;
   }
@@ -251,7 +251,7 @@ export function renderRose(state, client, names, el, back) {
         style:'left:'+(50+50*Math.sin(a))+'%;top:'+(50-50*Math.cos(a))+'%'},[
         text('i',String(Number(id)+1),captain ? 'br-number br-captain' : 'br-number'),
         ...(status ? [text('small',status,'br-status')] : []),
-        ...(id === G.actor && !G.results ? [el('i',{class:'turn-clock','aria-hidden':'true'})] : []),
+        ...(id === G.actor && !G.results ? [turnClock()] : []),
         text('b',names.get(id) || '玩家','br-name'),
         el('span',{class:'br-stock'},[
           G.results ? '' : p.count+'张',crystal(p.used ? p.crystal : null, id === me ? p.crystal : null),

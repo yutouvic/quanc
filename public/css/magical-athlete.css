@@ -1368,7 +1368,7 @@ body:has(.ma-layout) {
 }
 
 #game:has(.ma-layout) .game-header {
-  padding: 0 4px 14px;
+  padding-inline: 4px;
   border-bottom: 2px dashed var(--line);
 }
 #game:has(.ma-layout) .game-header h1 {
@@ -1880,10 +1880,6 @@ body:has(.ma-layout) .ma-dice-name { color: var(--ink, #5a4635); }
 }
 
 /* 比赛区的间距更紧，行动按钮保留原来的触控高度。 */
-#game:has(.ma-layout[data-phase="race"]) .game-header {
-  margin-bottom: clamp(8px, 1vw, 14px);
-}
-
 #game .ma-layout[data-phase="race"] {
   gap: clamp(6px, 1vw, 10px);
 }
@@ -1942,7 +1938,7 @@ body:has(.ma-layout) .ma-dice-name { color: var(--ink, #5a4635); }
 }
 
 @media (max-width: 480px) {
-  #game:has(.ma-layout) .game-header { padding: 0 0 12px; }
+  #game:has(.ma-layout) .game-header { padding-inline: 0; }
   #game:has(.ma-layout) .ma-status-item { max-width: 100%; border-radius: 16px; }
   #game:has(.ma-layout) .ma-player { padding: 13px; }
   #game:has(.ma-layout) .ma-track-legend { gap: 6px; margin-top: 7px; }

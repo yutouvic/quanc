@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>游戏合集</title>
-  <link rel="stylesheet" href="css/base.css?v=16" />
+  <link rel="stylesheet" href="css/base.css?v=19" />
   <link id="card-designs" rel="stylesheet" href="css/card-designs.css?v=2" />
   <link rel="stylesheet" href="css/library.css?v=31" />
-  <link rel="stylesheet" href="css/table-theme.css?v=5" />
+  <link rel="stylesheet" href="css/table-theme.css?v=7" />
 </head>
 <body>
   <!-- 游戏库：选择游戏 -->
@@ -345,7 +345,7 @@
           <section aria-labelledby="sp-bank-title">
             <h2 id="sp-bank-title">筹码库存</h2>
             <div id="sp-bank" class="sp-bank-tokens"></div>
-            <div id="sp-bank-actions" class="sp-bank-actions"></div>
+            <p id="sp-bank-hint" class="sp-bank-hint" hidden></p>
             <section id="sp-mandatory" class="end-turn-toast sp-mandatory" tabindex="-1" aria-label="退回超额筹码" hidden></section>
             <div id="sp-turn-actions" class="sp-turn-actions" role="group" aria-label="回合操作" hidden></div>
           </section>
@@ -365,7 +365,7 @@
             <div id="sp-reserve" class="sp-compact-cards"></div>
           </section>
 
-          <details class="sp-panel sp-report" open>
+          <details class="sp-panel sp-report">
             <summary>战报</summary>
             <p id="sp-report-empty" class="sp-muted">暂无战报</p>
             <ol id="sp-reports" class="sp-reports" tabindex="0" aria-label="战报记录" hidden></ol>
@@ -386,6 +386,6 @@
     </div>
   </template>
 
-  <script src="client.js?v=325"></script>
+  <script src="client.js?v=333"></script>
 </body>
 </html>

@@ -53,7 +53,7 @@ let prevEnded = false;       // 上一帧是否已结束（用于一次性触发
 let justEnded = false;       // 本帧是否为游戏结束瞬间
 let prevCardLocations = new Map(); // 上一帧的「卡牌 id → 逻辑位置」映射，用于 diff 出移动/新增/消失以播放飞行动画
 const loadedCSS = new Set(); // 已动态加载的游戏 CSS 路径（去重）
-const CSS_VERSION = '243';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
+const CSS_VERSION = '251';    // CSS 版本号：样式更新时递增，防止浏览器缓存旧样式
 const red7MobileLayout = matchMedia('(max-width: 480px)');
 let rgSelected = [];         // Regicide 手牌多选索引（连招 / 承伤弃牌共用）
 let prevRgForced = false;    // Regicide 上一帧是否处于强制结算（用于自动定位只触发一次）
@@ -92,7 +92,18 @@ function el(tag, attrs = {}, children = []) {
 }
 
 function turnClock() {
-  return el('i', { class: 'turn-clock', 'aria-hidden': 'true' });
+  // 服务端推送会重建座位，按同一页面时间轴续播钟身和指针。
+  const elapsed = document.timeline.currentTime ?? 0;
+  return el('i', {
+    class: 'turn-clock', 'aria-hidden': 'true', style: `--clock-delay:${-elapsed}ms`,
+  });
+}
+
+// 本地选牌只改手牌高亮和相关操作区，保留桌面与当前玩家节点。
+function updateHandSelection(className, selected) {
+  Array.from($('#hand').children).forEach((card, index) => {
+    card.classList.toggle(className, selected.includes(index));
+  });
 }
 
 /** 将纹章 SVG 字符串注入为 .ico 容器（颜色/尺寸由 CSS 控制）。 */
@@ -430,7 +441,11 @@ function renderHand(G, playerID, active) {
   me.hand.forEach((card, idx) => {
     container.appendChild(handCardNode(card, {
       selected: selectedIndex === idx,
-      onClick: active ? () => { selectedIndex = (selectedIndex === idx ? null : idx); renderGame(currentState); } : undefined,
+      onClick: active ? () => {
+        selectedIndex = selectedIndex === idx ? null : idx;
+        updateHandSelection('card-selected', [selectedIndex]);
+        renderPlayPanel(currentState);
+      } : undefined,
     }));
   });
 }
@@ -1116,7 +1131,8 @@ function renderRed7Hand(G, playerID, isMyTurn) {
       onClick: isMyTurn ? () => {
         // 统一「点击选中 → 在行动面板确认」：mustPlay 也先选中，由 tip 框内的按钮确认
         selectedIndex = (selectedIndex === idx ? null : idx);
-        renderGame(currentState);
+        updateHandSelection('r7-card-selected', [selectedIndex]);
+        renderRed7PlayPanel(currentState);
       } : undefined,
     }));
   });
@@ -1171,7 +1187,7 @@ function renderRed7PendingPanel(state) {
             selected: picked,
             onClick: () => {
               pendingPick = { type: 'action1', targetPlayerID: id, paletteIndex: idx };
-              renderGame(currentState);
+              renderRed7PendingPanel(currentState);
             },
           });
         })),
@@ -1203,7 +1219,7 @@ function renderRed7PendingPanel(state) {
         selected: picked,
         onClick: () => {
           pendingPick = { type: 'action7', paletteIndex: idx };
-          renderGame(currentState);
+          renderRed7PendingPanel(currentState);
         },
       });
     })));
@@ -1716,7 +1732,9 @@ function renderRegicideHand(G, playerID, isMyTurn) {
             const pos = rgSelected.indexOf(idx);
             if (pos >= 0) rgSelected.splice(pos, 1);
             else rgSelected.push(idx);
-            renderGame(currentState);
+            updateHandSelection('rg-card-selected', rgSelected);
+            $('#table .rg-suits').replaceWith(rgSuitBoard(G, playerID));
+            renderRegicidePanel(currentState);
           }
         : undefined,
     }));
@@ -2252,6 +2270,11 @@ function statePlayerID() {
   return currentState ? currentState.playerID : '';
 }
 
+function updatePresagesSelection() {
+  updateHandSelection('ps-card-selected', [psSelected]);
+  renderPresagesPanel(currentState);
+}
+
 /** Presages 手牌区：普通选中出牌，或在待结算时直接点选手牌完成选择。 */
 function renderPresagesHand(state) {
   const G = state.G;
@@ -2285,7 +2308,7 @@ function renderPresagesHand(state) {
           clickable = true;
           onClick = () => {
             psSelected = psSelected === index ? null : index;
-            renderGame(currentState);
+            updatePresagesSelection();
           };
         }
       } else if (t === 'secretReveal' || t === 'absoluteMine' || t === 'absoluteTheirs') {
@@ -2322,7 +2345,7 @@ function renderPresagesHand(state) {
             psSelected = index;
             psDreamTarget = '';
           }
-          renderGame(currentState);
+          updatePresagesSelection();
         };
       } else {
         dimmed = true;
@@ -2463,7 +2486,7 @@ function renderPresagesPanel(state) {
           el('button', {
             class: 'btn btn-ghost',
             text: '取消',
-            onClick: () => { psSelected = null; renderGame(currentState); },
+            onClick: () => { psSelected = null; updatePresagesSelection(); },
           }),
         ]));
       } else {
@@ -2552,7 +2575,7 @@ function renderPresagesPanel(state) {
     const targets = [playerID, ...G.playOrder.filter(id => id !== playerID && !G.playedSet[id])];
     showTargets('选择将《梦》打在谁面前（选自己不发动效果）', targets, id => {
       psDreamTarget = id === playerID ? '' : id;
-      renderGame(currentState);
+      updatePresagesSelection();
     }, psDreamTarget || playerID);
   }
 
@@ -2571,7 +2594,7 @@ function renderPresagesPanel(state) {
     el('button', {
       class: 'btn btn-ghost',
       text: '取消',
-      onClick: () => { psSelected = null; psDreamTarget = ''; renderGame(currentState); },
+      onClick: () => { psSelected = null; psDreamTarget = ''; updatePresagesSelection(); },
     }),
   ]));
 }
@@ -3456,7 +3479,7 @@ function renderSplendor(state) {
 }
 
 const GAME_RENDERERS = {
-  [BladesRoseGame.name]: state => renderRose(state, client, nicknameMap(), el, backToLobbyButton),
+  [BladesRoseGame.name]: state => renderRose(state, client, nicknameMap(), el, backToLobbyButton, turnClock),
   [BloodBoundGame.name]: state => renderBloodBound(state, client, nicknameMap(), el, backToLobbyButton),
   [CourtisansGame.name]: renderCourtisans,
   [Red7Game.name]: renderRed7,

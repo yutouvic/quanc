@@ -312,8 +312,8 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
 .btn-leave:hover { background: #6e3a3a; }
 
 /* ========== 游戏界面布局 ========== */
-.game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.game-header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.game-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.game-header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
 
 /* 游戏标题：手机端过长时定宽左右滚动（is-overflow 由 JS 检测写入） */
 #game-title { min-width: 0; }
@@ -351,13 +351,13 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
   position:absolute;top:0;right:0;width:clamp(22px,2.15em,33px);aspect-ratio:1;
   pointer-events:none;overflow:visible;z-index:2;
   background:url(../assets/blades-rose-clock.svg) center / contain no-repeat;
-  filter:drop-shadow(0 2px 2px #120710ab) drop-shadow(0 0 4px #ffb94888);
+  /* 钟身和指针只做变换，避免指针转动时重复合成两层投影。 */
   transform-origin:50% 88%;transform:translate(25%,-52%);
-  animation:turn-clock-hop 1.8s ease-in-out infinite;
+  animation:turn-clock-hop 1.8s ease-in-out var(--clock-delay, 0ms) infinite;
 }
 .turn-clock::before,.turn-clock::after {
   content:"";position:absolute;bottom:45.8333%;left:50%;border-radius:99px;
-  transform-origin:50% 100%;animation:turn-clock-turn var(--period) linear infinite;
+  transform-origin:50% 100%;animation:turn-clock-turn var(--period) linear var(--clock-delay, 0ms) infinite;
   transform:rotate(var(--start));
 }
 .turn-clock::before {
@@ -555,9 +555,9 @@ label input::placeholder { color: rgba(255, 255, 255, 0.35); }
   .game-card { padding: 18px; gap: 14px; }
 
   /* 头部单行布局：标题过长时定宽左右滚动，操作按钮以图标代替文字 */
-  .game-header { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; }
-  .game-header-right { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
-  #game-title { flex: 1 1 auto; overflow: hidden; }
+  .game-header { gap: 6px; }
+  .game-header-right { flex: none; flex-wrap: nowrap; gap: 8px; }
+  #game-title { overflow: hidden; }
   #game-title .game-title-text { max-width: 100%; white-space: nowrap; }
   #game-title.is-overflow .game-title-text { animation: game-title-marquee 8s ease-in-out infinite alternate; }
   .btn-icon-btn { padding: 7px 10px; min-width: 36px; }

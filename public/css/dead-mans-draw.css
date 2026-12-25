@@ -4,8 +4,6 @@ body:has(#dead-mans-draw):not(.library-home, .lobby-home) {
 #game:has(#dead-mans-draw) .game-header {
   color: #f1d7a6;
   border-color: #9bbfb23d;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
 }
 #game:has(#dead-mans-draw) :is(#game-title, .match-info) { color: #f5deb3; }
 #dead-mans-draw {

@@ -574,8 +574,8 @@ body:has(#courtisans-root)::before {
 }
 
 #game:has(#courtisans-root) .territory.active::before {
-  box-shadow: 0 0 0 1px rgba(243, 216, 148, 0.5), 0 0 28px rgba(217, 178, 92, 0.55);
-  animation: turn-glow 2.2s ease-in-out infinite;
+  animation: none;
+  box-shadow: inset 0 0 0 1px rgba(243, 216, 148, 0.75), inset 0 0 12px rgba(217, 178, 92, 0.14);
 }
 
 #game:has(#courtisans-root) .territory[data-turn-text]:not([data-turn-text=""])::after {
@@ -1084,8 +1084,9 @@ body:has(#courtisans-root) .end-turn-toast-close:hover {
 #game:has(#courtisans-root) .board-territories .territory {
   border-inline: 0; padding: 0 0 4px;
 }
-#courtisans-root .board-territories .territory.active::after { top: 8px; right: 34px; }
-#courtisans-root .board-territories .turn-clock { top: 18px; right: 10px; }
+/* 24px 闹钟右摆时最多向外伸出约 14px，留足空间避免牌桌底部反复出现横向滚动条。 */
+#courtisans-root .board-territories .territory.active::after { top: 8px; right: 40px; }
+#courtisans-root .board-territories .turn-clock { top: 18px; right: 16px; }
 .board-col-territory .card-mini { max-width: 100%; }
 
 #game:has(#courtisans-root) .territory {

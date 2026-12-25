@@ -183,7 +183,7 @@ export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
     ]);
   }
 
-  function render(state, root, moves, names) {
+  function render(state, root, moves, names, localSelection = false) {
     const { G, ctx, playerID } = state;
     const player = G.players[playerID];
     if (!player) return;
@@ -208,7 +208,7 @@ export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
     }
 
     const name = id => names.get(id) || `玩家 ${Number(id) + 1}`;
-    const redraw = () => render(state, root, moves, names);
+    const redraw = () => render(state, root, moves, names, true);
     const focusKey = root.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const openDeeds = new Set([...root.querySelectorAll('.sp-deeds[open]')].map(node => node.dataset.player));
     const availableCount = Math.min(3, availableColors(G.bank).length);
@@ -230,14 +230,6 @@ export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
     }
 
     get('target').textContent = WIN_PRESTIGE;
-    const turnActions = get('turn-actions');
-    turnActions.hidden = !active;
-    turnActions.replaceChildren(...(active ? [
-      button(`回退（剩 ${G.undoLeft} 次）`, () => moves.undoTurn(), {
-        disabled: G.step === 'action' || G.undoLeft <= 0, key: 'undo-turn',
-      }),
-      button('结束回合', () => moves.endTurn(), { primary: true, disabled: !canEnd, key: 'end-turn' }),
-    ] : []));
 
     get('bank').replaceChildren(...TOKENS.map(color => {
       const count = selectedGems.filter(value => value === color).length;
@@ -269,27 +261,37 @@ export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
       return node;
     }));
 
-    const bankActions = get('bank-actions');
-    bankActions.hidden = !canAct;
-    bankActions.replaceChildren(...(canAct ? [
-      el('p', { text: selectedGems.length ? `已选 ${selectedGems.map(color => LABELS[color]).join('、')}`
-        : availableCount ? `${availableCount}种宝石各拿1枚。同种宝石拿2枚(该宝石库存≧4时)。` : '普通宝石库存已空。' }),
-      button('拿取宝石', () => {
-        const colors = [...selectedGems];
-        const total = heldCount + colors.length;
-        if (total > TOKEN_LIMIT) {
-          confirmAction('拿取', `拿取后将持有 ${total} 枚筹码，需要退回 ${total - TOKEN_LIMIT} 枚。确定拿取吗？`,
-            () => moves.takeGems(colors));
-        } else {
-          moves.takeGems(colors);
-        }
-      }, {
+    const bankHint = get('bank-hint');
+    bankHint.hidden = !canAct;
+    bankHint.textContent = selectedGems.length ? `已选 ${selectedGems.map(color => LABELS[color]).join('、')}`
+      : availableCount ? `${availableCount}种宝石各拿1枚。同种宝石拿2枚(该宝石库存≧4时)。` : '普通宝石库存已空。';
+
+    function takeSelectedGems() {
+      const colors = [...selectedGems];
+      const total = heldCount + colors.length;
+      if (total > TOKEN_LIMIT) {
+        confirmAction('拿取', `拿取后将持有 ${total} 枚筹码，需要退回 ${total - TOKEN_LIMIT} 枚。确定拿取吗？`,
+          () => moves.takeGems(colors));
+      } else {
+        moves.takeGems(colors);
+      }
+    }
+
+    const turnActions = get('turn-actions');
+    turnActions.hidden = !active;
+    turnActions.replaceChildren();
+    if (canAct) {
+      const action = canTakeTurnAction(G, player, G.deckCounts) ? button('拿取宝石', takeSelectedGems, {
         primary: true, disabled: !canTakeGems(G.bank, selectedGems), key: 'take',
+      }) : button('跳过回合', () => moves.passTurn(), { key: 'pass' });
+      turnActions.append(action);
+    }
+    if (active) turnActions.append(
+      button(`回退（剩 ${G.undoLeft} 次）`, () => moves.undoTurn(), {
+        disabled: G.step === 'action' || G.undoLeft <= 0, key: 'undo-turn',
       }),
-      ...(canTakeTurnAction(G, player, G.deckCounts) ? [] : [
-        button('跳过回合', () => moves.passTurn(), { key: 'pass' }),
-      ]),
-    ] : []));
+      button('结束回合', () => moves.endTurn(), { primary: true, disabled: !canEnd, key: 'end-turn' }),
+    );
 
     const mandatory = get('mandatory');
     mandatory.hidden = !active || G.step !== 'return';
@@ -362,7 +364,8 @@ export function createSplendorRenderer({ el, backToLobbyButton, turnClock }) {
     const { playOrder } = G;
     const ledgerStart = Math.max(0, playOrder.indexOf(playerID));
     const ledgerOrder = [...playOrder.slice(ledgerStart), ...playOrder.slice(0, ledgerStart)];
-    get('players').replaceChildren(...ledgerOrder.map(id => {
+    // 本地选择筹码或卡牌不会改变玩家账本，保留展开状态及闹钟动画。
+    if (!localSelection) get('players').replaceChildren(...ledgerOrder.map(id => {
       const entry = G.players[id];
       const isMe = id === playerID;
       const isCurrent = id === ctx.currentPlayer && !G.results;

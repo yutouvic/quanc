@@ -2,11 +2,11 @@ body:has(#br-hall):not(.library-home,.lobby-home) {
   background:radial-gradient(ellipse at 30% 35%,#332438,#100e19 75%) fixed;
 }
 #game:has(#br-hall) {
-  max-width:1450px; color:#eee1ca; padding-top:12px;
+  max-width:1450px; color:#eee1ca;
   font-family:Georgia,"Songti SC",STSong,serif;
   --gilt:#edc887; --rim:#936d48;
 }
-#game:has(#br-hall) .game-header {border-color:var(--rim); margin-bottom:12px}
+#game:has(#br-hall) .game-header {border-color:var(--rim)}
 #game:has(#br-hall) :is(#game-title,.match-id) {color:var(--gilt)}
 #game:has(#br-hall) .match-id {background:#231827;border-color:var(--rim)}
 #br-hall {display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,29vw,410px);gap:22px;font-size:14px;line-height:1.55}
